@@ -1,3 +1,5 @@
+import { ApiError, postJson, requestJson, requestWithoutContent } from "./http";
+
 export type SessionState = "Starting" | "Running" | "Stopped" | "Failed";
 
 export interface Session {
@@ -9,19 +11,45 @@ export interface Session {
   readonly failureReason: string | null;
 }
 
-export function sessionPath(sessionId: string): string {
-  return `/api/sessions/${encodeURIComponent(sessionId)}`;
+const sessionsPath = "/api/sessions";
+const sessionIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isSessionId(value: string): boolean {
+  return sessionIdPattern.test(value);
 }
 
-export async function fetchSession(sessionId: string, signal: AbortSignal): Promise<Session | null> {
-  const response = await fetch(sessionPath(sessionId), { signal });
-  if (response.status === 404) {
-    return null;
-  }
+export function sessionPath(sessionId: string): string {
+  return `${sessionsPath}/${encodeURIComponent(sessionId)}`;
+}
 
-  if (!response.ok) {
-    throw new Error(`Loading session ${sessionId} failed with status ${String(response.status)}.`);
-  }
+export function listSessions(signal?: AbortSignal): Promise<Session[]> {
+  return requestJson<Session[]>(sessionsPath, { signal });
+}
 
-  return (await response.json()) as Session;
+export async function fetchSession(sessionId: string, signal?: AbortSignal): Promise<Session | null> {
+  try {
+    return await requestJson<Session>(sessionPath(sessionId), { signal });
+  } catch (error) {
+    if (error instanceof ApiError && error.isNotFound) {
+      return null;
+    }
+
+    throw error;
+  }
+}
+
+export function startSession(repositoryId: string): Promise<Session> {
+  return requestJson<Session>(sessionsPath, postJson({ repositoryId }));
+}
+
+export function restartSession(sessionId: string): Promise<Session> {
+  return requestJson<Session>(`${sessionPath(sessionId)}/start`, postJson());
+}
+
+export function stopSession(sessionId: string): Promise<Session> {
+  return requestJson<Session>(`${sessionPath(sessionId)}/stop`, postJson());
+}
+
+export function deleteSession(sessionId: string): Promise<void> {
+  return requestWithoutContent(sessionPath(sessionId), { method: "DELETE" });
 }

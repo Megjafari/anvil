@@ -1,0 +1,67 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  deleteSession,
+  fetchSession,
+  listSessions,
+  restartSession,
+  startSession,
+  stopSession,
+  type Session,
+} from "../../api/sessions";
+
+const sessionsKey = ["sessions"] as const;
+const refreshIntervalMs = 5_000;
+
+function sessionKey(sessionId: string) {
+  return [...sessionsKey, sessionId] as const;
+}
+
+export function useSessions() {
+  return useQuery({
+    queryKey: sessionsKey,
+    queryFn: ({ signal }) => listSessions(signal),
+    refetchInterval: refreshIntervalMs,
+  });
+}
+
+export function useSession(sessionId: string) {
+  return useQuery({
+    queryKey: sessionKey(sessionId),
+    queryFn: ({ signal }) => fetchSession(sessionId, signal),
+    refetchInterval: refreshIntervalMs,
+  });
+}
+
+export function useStartSession() {
+  return useSessionMutation(startSession);
+}
+
+export function useRestartSession() {
+  return useSessionMutation(restartSession);
+}
+
+export function useStopSession() {
+  return useSessionMutation(stopSession);
+}
+
+export function useDeleteSession() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: deleteSession,
+    onSuccess: async (_, sessionId) => {
+      queryClient.removeQueries({ queryKey: sessionKey(sessionId) });
+      await queryClient.invalidateQueries({ queryKey: sessionsKey });
+    },
+  });
+}
+
+function useSessionMutation(change: (id: string) => Promise<Session>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: change,
+    onSuccess: async (session) => {
+      queryClient.setQueryData(sessionKey(session.id), session);
+      await queryClient.invalidateQueries({ queryKey: sessionsKey, exact: true });
+    },
+  });
+}

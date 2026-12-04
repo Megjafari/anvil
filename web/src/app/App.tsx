@@ -1,18 +1,17 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
-import { TerminalView } from "../features/terminal/TerminalView";
-import { sessionIdFromUrl } from "./sessionIdFromUrl";
+import { createBrowserRouter, RouterProvider } from "react-router";
+import { createQueryClient } from "./queryClient";
+import { routes } from "./routes";
+
+const router = createBrowserRouter(routes);
 
 export function App() {
-  const [sessionId] = useState(sessionIdFromUrl);
+  const [queryClient] = useState(createQueryClient);
 
-  if (!sessionId) {
-    return (
-      <main className="empty-state">
-        <p>No session selected.</p>
-        <p className="hint">Open a session with ?session=&lt;id&gt;.</p>
-      </main>
-    );
-  }
-
-  return <TerminalView sessionId={sessionId} />;
+  return (
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>
+  );
 }
