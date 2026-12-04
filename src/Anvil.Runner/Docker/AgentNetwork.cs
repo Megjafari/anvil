@@ -1,10 +1,14 @@
+using System.Net;
 using Docker.DotNet;
 using Docker.DotNet.Models;
 using Microsoft.Extensions.Options;
 
 namespace Anvil.Runner.Docker;
 
-public sealed class AgentNetwork(IDockerClient docker, IOptions<SessionContainerOptions> options) : IDisposable
+public sealed class AgentNetwork(
+    IDockerClient docker,
+    IOptions<SessionContainerOptions> options,
+    ILogger<AgentNetwork> logger) : IDisposable
 {
     private readonly string _name = options.Value.Network;
     private readonly SemaphoreSlim _creation = new(1, 1);
@@ -50,7 +54,19 @@ public sealed class AgentNetwork(IDockerClient docker, IOptions<SessionContainer
         return networks.Any(network => network.Name == _name);
     }
 
-    private Task CreateAsync(CancellationToken cancellationToken) =>
+    private async Task CreateAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await CreateNetworkAsync(cancellationToken);
+        }
+        catch (DockerApiException exception) when (exception.StatusCode == HttpStatusCode.Conflict)
+        {
+            logger.LogInformation("Network {Network} was created by someone else in the meantime", _name);
+        }
+    }
+
+    private Task CreateNetworkAsync(CancellationToken cancellationToken) =>
         docker.Networks.CreateNetworkAsync(
             new NetworksCreateParameters
             {
