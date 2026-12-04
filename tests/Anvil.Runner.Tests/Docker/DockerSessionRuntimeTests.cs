@@ -80,4 +80,42 @@ public sealed class DockerSessionRuntimeTests
         Assert.Null(await session.Runtime.FindAsync(session.Id, Cancellation));
         Assert.Equal(0, await session.CheckoutContainerCountAsync());
     }
+
+    [Fact]
+    public async Task FindAsync_ReportsWhatTheHooksWrote()
+    {
+        await using var session = DockerTestSession.CreateOrSkip();
+        await session.StartAsync();
+
+        await session.ExecuteAsync("anvil-activity", "WaitingForInput");
+        var found = await session.Runtime.FindAsync(session.Id, Cancellation);
+
+        Assert.Equal(SessionActivity.WaitingForInput, found?.Activity);
+    }
+
+    [Fact]
+    public async Task FindAsync_IgnoresAReportItCannotRead()
+    {
+        await using var session = DockerTestSession.CreateOrSkip();
+        await session.StartAsync();
+
+        await session.ExecuteAsync("sh", "-c", "mkdir -p ~/.anvil && echo nonsense > ~/.anvil/activity.json");
+        var found = await session.Runtime.FindAsync(session.Id, Cancellation);
+
+        Assert.Equal(SessionState.Running, found?.State);
+        Assert.Null(found?.Activity);
+    }
+
+    [Fact]
+    public async Task FindAsync_IgnoresAnOversizedReport()
+    {
+        await using var session = DockerTestSession.CreateOrSkip();
+        await session.StartAsync();
+
+        await session.ExecuteAsync("sh", "-c", "mkdir -p ~/.anvil && head -c 1048576 /dev/zero > ~/.anvil/activity.json");
+        var found = await session.Runtime.FindAsync(session.Id, Cancellation);
+
+        Assert.Equal(SessionState.Running, found?.State);
+        Assert.Null(found?.Activity);
+    }
 }
