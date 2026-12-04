@@ -1,4 +1,5 @@
 {
+  "attribution": { "commit": "", "pr": "", "sessionUrl": false },
   "hooks": {
     "SessionStart": [{ "hooks": [{ "type": "command", "command": "anvil-activity Idle" }] }],
     "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "anvil-activity Working" }] }],
