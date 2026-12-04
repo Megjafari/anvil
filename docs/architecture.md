@@ -41,14 +41,14 @@ The runner is still the most privileged part of the system. In a later step the 
 
 1. The user starts a session for a repository.
 2. The API stores the session as `Starting` and asks the runner to create it.
-3. The runner refreshes its mirror of the repository, makes a fresh clone for the session on a new branch `anvil/<session-id>`, and starts a container with that clone mounted at `/workspace`.
+3. The runner starts a short-lived checkout container from the agent image. It refreshes the runner's mirror of the repository, clones it into the session's workspace volume on a new branch `anvil/<session-id>`, and exits. The runner then starts the session container with that clone mounted at `/workspace`. If the checkout fails, the session becomes `Failed` with the reason.
 4. The container entrypoint starts a tmux session running `claude`.
 5. The runner reports `Running`. The API pushes the change to the browser over SignalR.
 6. Stopping kills the container. The clone is kept until the user deletes the session, so no work is lost.
 
 ### Clone per session, not worktree
 
-A Git worktree shares the main repository's `.git` directory. Mounting that into a container would give every session write access to every other session's branches and objects. A local clone from the runner's mirror is almost as cheap, because Git hardlinks objects on the same filesystem, and it keeps each session's history to itself.
+A Git worktree shares the main repository's `.git` directory. Mounting that into a container would give every session write access to every other session's branches and objects. A local clone from the runner's mirror only fetches what changed since the last session, and it keeps each session's history to itself. The mirrors live in a volume that only checkout containers mount; session containers never see it. Starting a stopped session again skips the checkout, so the work in its workspace stays as it was.
 
 ## Terminal
 
@@ -114,12 +114,12 @@ Every session container:
 | Secret | Used by | Source |
 | --- | --- | --- |
 | Claude Code token | Session containers | Long-lived token from the user's subscription, stored by the runner and passed in as an environment variable |
-| GitHub fine-grained PAT | Runner for clone and fetch, session containers for push | Stored by the runner, scoped to selected repositories |
+| GitHub fine-grained PAT | Checkout containers for fetch, session containers for push | Environment variable on the runner, scoped to selected repositories. A git credential helper in the agent image hands it only to `https://github.com`, so it never ends up in a URL or `.git/config` |
 | Runner API key | `anvil-api` to `anvil-runner` | Environment variable on both |
 | Database credentials | `anvil-api` | Environment variable |
 | Telegram bot token | `anvil-api` | Environment variable |
 
-The API never sees the Claude or GitHub tokens after they are saved.
+The API never sees the Claude or GitHub tokens.
 
 ## Recovery
 
