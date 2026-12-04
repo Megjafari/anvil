@@ -21,6 +21,22 @@ describe("SessionsPage", () => {
     expect(link).toHaveTextContent("Failed");
   });
 
+  it("lists a session that needs you first", async () => {
+    const api = new FakeAnvilApi().install();
+    const anvil = api.addRepository("anvil");
+    const blog = api.addRepository("blog");
+    api.addSession(anvil, "Running", { activity: "Working", createdAt: "2026-12-04T11:00:00Z" });
+    api.addSession(blog, "Running", { activity: "WaitingForInput", createdAt: "2026-12-04T09:00:00Z" });
+    renderApp("/");
+
+    const links = await screen.findAllByRole("link", { name: /anvil|blog/ });
+    expect(links.map((link) => link.textContent)).toEqual([
+      expect.stringContaining("Needs you"),
+      expect.stringContaining("Working"),
+    ]);
+    expect(links[0]).toHaveTextContent("blog");
+  });
+
   it("starts a session for the chosen repository and opens it", async () => {
     const api = new FakeAnvilApi().install();
     api.addRepository("anvil");
