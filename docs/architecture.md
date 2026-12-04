@@ -1,0 +1,161 @@
+# Architecture
+
+Anvil runs Claude Code sessions in isolated containers on a home server and lets a single user drive them from a browser over Tailscale.
+
+## Components
+
+```mermaid
+flowchart LR
+    Browser["Browser<br/>React + xterm.js"]
+    Api["anvil-api<br/>ASP.NET Core"]
+    Db[(PostgreSQL)]
+    Runner["anvil-runner<br/>ASP.NET Core"]
+    Docker["Docker Engine"]
+    Agent1["session container<br/>tmux + Claude Code"]
+    Agent2["session container<br/>tmux + Claude Code"]
+
+    Browser -- "HTTPS, WebSocket, SignalR" --> Api
+    Api --> Db
+    Api -- "HTTP + WebSocket, internal network" --> Runner
+    Runner -- "Docker socket" --> Docker
+    Docker --> Agent1
+    Docker --> Agent2
+```
+
+| Component | Responsibility | Knows about |
+| --- | --- | --- |
+| `web` | Dashboard, repositories, sessions, terminal | `anvil-api` only |
+| `anvil-api` | Auth, repositories, sessions, persistence, live events, terminal proxy | PostgreSQL, `anvil-runner` |
+| `anvil-runner` | Container lifecycle, terminal attach, session status, repository checkout | Docker |
+| Agent image | Claude Code, tmux, git, Claude Code hooks | Its own workspace |
+
+### Why a separate runner
+
+Access to the Docker socket is root on the host. Only the runner holds it, and it exposes a small, fixed interface: create, stop, list, attach and status. The API cannot start arbitrary containers, mount host paths or run commands; it can only ask the runner for those operations. The runner is never reachable from the browser or from agent containers.
+
+The runner is still the most privileged part of the system. In a later step the socket goes behind a socket proxy that only allows the Docker endpoints the runner uses, or the runner moves to rootless Docker.
+
+## Session lifecycle
+
+1. The user starts a session for a repository.
+2. The API stores the session as `Starting` and asks the runner to create it.
+3. The runner refreshes its mirror of the repository, makes a fresh clone for the session on a new branch `anvil/<session-id>`, and starts a container with that clone mounted at `/workspace`.
+4. The container entrypoint starts a tmux session running `claude`.
+5. The runner reports `Running`. The API pushes the change to the browser over SignalR.
+6. Stopping kills the container. The clone is kept until the user deletes the session, so no work is lost.
+
+### Clone per session, not worktree
+
+A Git worktree shares the main repository's `.git` directory. Mounting that into a container would give every session write access to every other session's branches and objects. A local clone from the runner's mirror is almost as cheap, because Git hardlinks objects on the same filesystem, and it keeps each session's history to itself.
+
+## Terminal
+
+```mermaid
+sequenceDiagram
+    participant B as Browser (xterm.js)
+    participant A as anvil-api
+    participant R as anvil-runner
+    participant C as Session container
+
+    B->>A: WebSocket /sessions/{id}/terminal
+    A->>A: Authenticate, look up session
+    A->>R: WebSocket /sessions/{id}/attach
+    R->>C: docker exec -it tmux attach
+    C-->>R: TTY output
+    R-->>A: binary frames
+    A-->>B: binary frames
+    B->>A: keystrokes, resize
+    A->>R: keystrokes, resize
+    R->>C: stdin, TTY resize
+```
+
+- Terminal traffic uses plain WebSockets with binary frames. SignalR carries only dashboard events, such as status changes.
+- tmux owns the process. When a WebSocket drops, only the `tmux attach` exec ends; Claude Code keeps running. Reconnecting starts a new attach to the same tmux session.
+- Several attaches to one session are allowed, for example a phone and a laptop at the same time.
+
+## Session status
+
+Claude Code hooks in the agent image write the session state to `/run/anvil/state.json`. That directory is a per-session volume the runner can read. The agent has no network path to the runner.
+
+| Hook | State |
+| --- | --- |
+| `SessionStart` | `Idle` |
+| `UserPromptSubmit`, `PreToolUse` | `Working` |
+| `Notification` | `WaitingForInput` |
+| `Stop` | `Idle` |
+
+The runner watches the files and forwards changes to the API, which stores them and pushes them to the browser. Notifications to the phone build on the `WaitingForInput` state later.
+
+## Isolation
+
+Every session container:
+
+- runs as a non-root user with all capabilities dropped and `no-new-privileges`
+- has a read-only root filesystem, with writable `/workspace`, `/home/agent` and `/tmp`
+- has CPU, memory and process limits
+- sits on its own network with internet access, separate from the network that `anvil-api`, `anvil-runner` and PostgreSQL share
+- gets no Docker socket and no host paths, only its own clone and its own state volume
+- gets only the secrets it needs: the Claude Code token and a fine-grained GitHub token for the repositories the user selected
+
+## Credentials
+
+| Secret | Used by | Source |
+| --- | --- | --- |
+| Claude Code token | Session containers | Long-lived token from the user's subscription, stored by the runner and passed in as an environment variable |
+| GitHub fine-grained PAT | Runner for clone and fetch, session containers for push | Stored by the runner, scoped to selected repositories |
+| Runner API key | `anvil-api` to `anvil-runner` | Environment variable on both |
+| Database credentials | `anvil-api` | Environment variable |
+
+The API never sees the Claude or GitHub tokens after they are saved.
+
+## Recovery
+
+- Containers carry the label `anvil.session=<id>`. On start the runner lists them and reports what exists. The API reconciles: sessions in the database without a container become `Stopped`, containers without a session are reported and left for the user to decide.
+- If a container restarts, the tmux session is gone but the clone is intact. The entrypoint starts `claude --continue` to resume the last conversation.
+- A lost WebSocket is handled by the browser: it reconnects with backoff and attaches again.
+
+## Repository layout
+
+```
+anvil/
+├── src/
+│   ├── Anvil.Api/
+│   └── Anvil.Runner/
+├── tests/
+│   ├── Anvil.Api.Tests/
+│   └── Anvil.Runner.Tests/
+├── web/
+├── agent/
+│   ├── Dockerfile
+│   ├── entrypoint.sh
+│   └── hooks/
+├── deploy/
+│   └── compose/
+├── docs/
+└── Anvil.sln
+```
+
+## Build order
+
+Each step is small, ends in something that can be shown, and is reviewed before the next starts.
+
+| Step | Delivers | Shown by |
+| --- | --- | --- |
+| 1 | Agent image: Claude Code, tmux, git, non-root user, entrypoint | Run the container by hand, detach and reattach to the tmux session |
+| 2 | Runner: create, list and stop session containers with labels, limits and networks | Start and stop a session through the runner's HTTP API |
+| 3 | Terminal attach in the runner and a bare xterm.js test page | Type into Claude Code from the browser, close the tab, reconnect |
+| 4 | API with PostgreSQL: repositories and sessions, terminal proxy to the runner | The same flow through the API, with the runner hidden |
+| 5 | Web app: repository list, start session, session view with terminal, mobile layout | The first milestone from a phone |
+| 6 | Repository checkout with the GitHub token, branch per session | A session starts on a fresh branch of a real repository |
+| 7 | Status from hooks, live over SignalR | The dashboard shows Working, WaitingForInput and Idle |
+| 8 | Auth on top of Tailscale | Only the user can open the app |
+| 9 | Recovery and reconcile on restart | Restart the stack, sessions come back in the right state |
+| 10 | CI through the reusable workflows in `platform-pipelines` | Green checks on a pull request |
+
+Phase 2 after that: several sessions side by side, session history, diff view and file browser.
+
+## Open decisions
+
+- Which machine runs Anvil after local development.
+- How notifications reach the phone: ntfy or web push.
+- How auth works on top of Tailscale: Tailscale identity headers or a login of its own.
