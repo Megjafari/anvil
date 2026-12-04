@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import type { Session } from "../../api/sessions";
+import { shortSessionId, type Session } from "../../api/sessions";
 import { EmptyState } from "../../ui/EmptyState";
 import { formatAge } from "../../ui/formatAge";
 import { needsAttention } from "./sessionLifecycle";
@@ -27,7 +27,7 @@ export function SessionList({ sessions, repositoryNames, now }: SessionListProps
             <div className="min-w-0">
               <p className="truncate font-medium">{repositoryNames.get(session.repositoryId) ?? "Unknown repository"}</p>
               <p className="font-mono text-xs text-muted">
-                {session.id.slice(0, 8)} · started {formatAge(session.createdAt, now)}
+                {shortSessionId(session.id)} · started {formatAge(session.createdAt, now)}
               </p>
             </div>
             <SessionStateBadge session={session} />
