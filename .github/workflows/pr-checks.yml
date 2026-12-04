@@ -1,0 +1,20 @@
+name: PR checks
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-checks:
+    uses: Megjafari/platform-pipelines/.github/workflows/reusable-pr-checks.yml@v1
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
