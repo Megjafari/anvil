@@ -1,0 +1,31 @@
+name: Agent image
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - agent/**
+  pull_request:
+    paths:
+      - agent/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agent-image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  container:
+    uses: Megjafari/platform-pipelines/.github/workflows/reusable-container.yml@v1
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    with:
+      context: agent
+      image: ghcr.io/megjafari/anvil-agent
+      platforms: linux/amd64
+      attest: false
