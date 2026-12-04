@@ -35,6 +35,10 @@ Anvil runs Claude Code sessions on a homelab server and lets you drive them from
 
 Agents can run arbitrary shell commands, so isolation is part of the design from day one. Each session runs in its own container with access only to its own clone and credentials. The API never touches the Docker socket; a separate runner service with a narrow interface owns container lifecycle.
 
+## Run it
+
+See [deploy/compose](deploy/compose/README.md) to run the whole stack with Docker Compose, and [docs/architecture.md](docs/architecture.md) for how it fits together.
+
 ## Status
 
 Early development. The first milestone: start a Claude Code session from a phone, close the browser, reconnect later and find it still running.

@@ -7,6 +7,7 @@ Anvil runs Claude Code sessions in isolated containers on a home server and lets
 ```mermaid
 flowchart LR
     Browser["Browser<br/>React + xterm.js"]
+    Telegram["Telegram"]
     Api["anvil-api<br/>ASP.NET Core"]
     Db[(PostgreSQL)]
     Runner["anvil-runner<br/>ASP.NET Core"]
@@ -15,6 +16,7 @@ flowchart LR
     Agent2["session container<br/>tmux + Claude Code"]
 
     Browser -- "HTTPS, WebSocket, SignalR" --> Api
+    Api -- "Bot API" --> Telegram
     Api --> Db
     Api -- "HTTP + WebSocket, internal network" --> Runner
     Runner -- "Docker socket" --> Docker
@@ -25,7 +27,7 @@ flowchart LR
 | Component | Responsibility | Knows about |
 | --- | --- | --- |
 | `web` | Dashboard, repositories, sessions, terminal | `anvil-api` only |
-| `anvil-api` | Auth, repositories, sessions, persistence, live events, terminal proxy | PostgreSQL, `anvil-runner` |
+| `anvil-api` | Auth, repositories, sessions, persistence, live events, terminal proxy, Telegram bot | PostgreSQL, `anvil-runner`, Telegram |
 | `anvil-runner` | Container lifecycle, terminal attach, session status, repository checkout | Docker |
 | Agent image | Claude Code, tmux, git, Claude Code hooks | Its own workspace |
 
@@ -57,9 +59,9 @@ sequenceDiagram
     participant R as anvil-runner
     participant C as Session container
 
-    B->>A: WebSocket /sessions/{id}/terminal
+    B->>A: WebSocket /api/sessions/{id}/terminal
     A->>A: Authenticate, look up session
-    A->>R: WebSocket /sessions/{id}/attach
+    A->>R: WebSocket /sessions/{id}/terminal
     R->>C: docker exec -it tmux attach
     C-->>R: TTY output
     R-->>A: binary frames
@@ -84,7 +86,17 @@ Claude Code hooks in the agent image write the session state to `/run/anvil/stat
 | `Notification` | `WaitingForInput` |
 | `Stop` | `Idle` |
 
-The runner watches the files and forwards changes to the API, which stores them and pushes them to the browser. Notifications to the phone build on the `WaitingForInput` state later.
+The runner watches the files and forwards changes to the API, which stores them, pushes them to the browser and notifies the Telegram bot.
+
+## Telegram bot
+
+The bot is a small conversational interface to Anvil, not a second terminal. It lives in `anvil-api` and calls the same session services as the HTTP endpoints, so it has no extra access of its own.
+
+- It sends a message when a session starts waiting for input, finishes or fails.
+- It answers questions such as which sessions are running and which need attention, with a short summary of each.
+- Later it can pass a short instruction to a session.
+
+It only answers the one Telegram user id it is configured for and ignores every other chat. The bot token and the user id are settings on `anvil-api`.
 
 ## Isolation
 
@@ -105,6 +117,7 @@ Every session container:
 | GitHub fine-grained PAT | Runner for clone and fetch, session containers for push | Stored by the runner, scoped to selected repositories |
 | Runner API key | `anvil-api` to `anvil-runner` | Environment variable on both |
 | Database credentials | `anvil-api` | Environment variable |
+| Telegram bot token | `anvil-api` | Environment variable |
 
 The API never sees the Claude or GitHub tokens after they are saved.
 
@@ -132,7 +145,7 @@ anvil/
 ├── deploy/
 │   └── compose/
 ├── docs/
-└── Anvil.sln
+└── Anvil.slnx
 ```
 
 ## Build order
@@ -157,5 +170,4 @@ Phase 2 after that: several sessions side by side, session history, diff view an
 ## Open decisions
 
 - Which machine runs Anvil after local development.
-- How notifications reach the phone: ntfy or web push.
 - How auth works on top of Tailscale: Tailscale identity headers or a login of its own.
