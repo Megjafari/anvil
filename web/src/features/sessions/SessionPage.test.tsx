@@ -30,7 +30,7 @@ describe("SessionPage", () => {
 
   it("shows why a session failed", async () => {
     const api = new FakeAnvilApi().install();
-    const session = api.addSession(api.addRepository("anvil"), "Failed", "Image anvil-agent:dev not found");
+    const session = api.addSession(api.addRepository("anvil"), "Failed", { failureReason: "Image anvil-agent:dev not found" });
     renderApp(`/sessions/${session.id}`);
 
     expect(await screen.findByText("Image anvil-agent:dev not found")).toBeInTheDocument();

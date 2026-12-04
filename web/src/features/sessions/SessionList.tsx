@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import type { Session } from "../../api/sessions";
 import { EmptyState } from "../../ui/EmptyState";
 import { formatAge } from "../../ui/formatAge";
+import { needsAttention } from "./sessionLifecycle";
 import { SessionStateBadge } from "./SessionStateBadge";
 
 interface SessionListProps {
@@ -21,7 +22,7 @@ export function SessionList({ sessions, repositoryNames, now }: SessionListProps
         <li key={session.id}>
           <Link
             to={`/sessions/${session.id}`}
-            className="flex items-center justify-between gap-4 rounded-xl border border-line bg-surface p-4 transition-colors hover:border-muted active:bg-raised"
+            className={`flex items-center justify-between gap-4 rounded-xl border bg-surface p-4 transition-colors hover:border-muted active:bg-raised ${needsAttention(session) ? "border-attention/50" : "border-line"}`}
           >
             <div className="min-w-0">
               <p className="truncate font-medium">{repositoryNames.get(session.repositoryId) ?? "Unknown repository"}</p>
@@ -29,7 +30,7 @@ export function SessionList({ sessions, repositoryNames, now }: SessionListProps
                 {session.id.slice(0, 8)} · started {formatAge(session.createdAt, now)}
               </p>
             </div>
-            <SessionStateBadge state={session.state} />
+            <SessionStateBadge session={session} />
           </Link>
         </li>
       ))}

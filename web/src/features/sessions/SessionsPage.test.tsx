@@ -14,7 +14,7 @@ describe("SessionsPage", () => {
 
   it("lists sessions with their repository and state", async () => {
     const api = new FakeAnvilApi().install();
-    api.addSession(api.addRepository("anvil"), "Failed", "Image not found");
+    api.addSession(api.addRepository("anvil"), "Failed", { failureReason: "Image not found" });
     renderApp("/");
 
     const link = await screen.findByRole("link", { name: /anvil/ });

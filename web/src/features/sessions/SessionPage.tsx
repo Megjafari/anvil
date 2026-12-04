@@ -73,7 +73,7 @@ function SessionHeader({ title, session }: SessionHeaderProps) {
       </Link>
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <h1 className="truncate font-medium">{title}</h1>
-        {session && <SessionStateBadge state={session.state} />}
+        {session && <SessionStateBadge session={session} />}
       </div>
       {session && <SessionActions session={session} />}
     </header>
