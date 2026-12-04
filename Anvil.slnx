@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Anvil.Api/Anvil.Api.csproj" />
     <Project Path="src/Anvil.Runner/Anvil.Runner.csproj" />
   </Folder>
   <Folder Name="/tests/">

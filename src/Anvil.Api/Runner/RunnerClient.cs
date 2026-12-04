@@ -1,0 +1,66 @@
+using System.Net;
+using System.Net.WebSockets;
+using Microsoft.Extensions.Options;
+
+namespace Anvil.Api.Runner;
+
+public sealed class RunnerClient(HttpClient http, IOptions<RunnerOptions> options) : IRunnerClient
+{
+    public const string ApiKeyHeader = "X-Anvil-Runner-Key";
+
+    private readonly RunnerOptions _options = options.Value;
+
+    public async Task StartSessionAsync(Guid sessionId, CancellationToken cancellationToken)
+    {
+        using var response = await http.PutAsync(SessionPath(sessionId), content: null, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
+    public Task StopSessionAsync(Guid sessionId, CancellationToken cancellationToken) =>
+        SendIgnoringNotFoundAsync(HttpMethod.Post, $"{SessionPath(sessionId)}/stop", cancellationToken);
+
+    public Task DeleteSessionAsync(Guid sessionId, CancellationToken cancellationToken) =>
+        SendIgnoringNotFoundAsync(HttpMethod.Delete, SessionPath(sessionId), cancellationToken);
+
+    public async Task<WebSocket> ConnectTerminalAsync(
+        Guid sessionId,
+        int columns,
+        int rows,
+        CancellationToken cancellationToken)
+    {
+        var socket = new ClientWebSocket();
+        socket.Options.SetRequestHeader(ApiKeyHeader, _options.ApiKey);
+        try
+        {
+            await socket.ConnectAsync(TerminalUri(sessionId, columns, rows), cancellationToken);
+            return socket;
+        }
+        catch
+        {
+            socket.Dispose();
+            throw;
+        }
+    }
+
+    private async Task SendIgnoringNotFoundAsync(HttpMethod method, string path, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(method, path);
+        using var response = await http.SendAsync(request, cancellationToken);
+        if (response.StatusCode != HttpStatusCode.NotFound)
+        {
+            response.EnsureSuccessStatusCode();
+        }
+    }
+
+    private Uri TerminalUri(Guid sessionId, int columns, int rows)
+    {
+        var builder = new UriBuilder(new Uri(new Uri(_options.BaseUrl), $"{SessionPath(sessionId)}/terminal"))
+        {
+            Query = $"columns={columns}&rows={rows}",
+        };
+        builder.Scheme = builder.Scheme == Uri.UriSchemeHttps ? "wss" : "ws";
+        return builder.Uri;
+    }
+
+    private static string SessionPath(Guid sessionId) => $"/sessions/{sessionId:N}";
+}
