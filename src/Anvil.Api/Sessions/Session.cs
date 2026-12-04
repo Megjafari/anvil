@@ -24,6 +24,10 @@ public sealed class Session
 
     public string? FailureReason { get; private set; }
 
+    public SessionActivity? Activity { get; private set; }
+
+    public DateTimeOffset? ActivityChangedAt { get; private set; }
+
     public bool IsRunning => State == SessionState.Running;
 
     public static Session Create(Guid repositoryId, TimeProvider time) =>
@@ -35,12 +39,25 @@ public sealed class Session
         State = SessionState.Running;
     }
 
+    public bool ObserveActivity(SessionActivity? activity, TimeProvider time)
+    {
+        if (State != SessionState.Running || activity == Activity)
+        {
+            return false;
+        }
+
+        Activity = activity;
+        ActivityChangedAt = time.GetUtcNow();
+        return true;
+    }
+
     public void Restart()
     {
         EnsureState(SessionState.Stopped, SessionState.Failed);
         State = SessionState.Starting;
         EndedAt = null;
         FailureReason = null;
+        ClearActivity();
     }
 
     public void Stop(TimeProvider time)
@@ -52,6 +69,7 @@ public sealed class Session
 
         State = SessionState.Stopped;
         EndedAt = time.GetUtcNow();
+        ClearActivity();
     }
 
     public void Fail(string reason, TimeProvider time)
@@ -59,6 +77,13 @@ public sealed class Session
         State = SessionState.Failed;
         EndedAt = time.GetUtcNow();
         FailureReason = reason.Length <= FailureReasonMaxLength ? reason : reason[..FailureReasonMaxLength];
+        ClearActivity();
+    }
+
+    private void ClearActivity()
+    {
+        Activity = null;
+        ActivityChangedAt = null;
     }
 
     private void EnsureState(params SessionState[] allowed)

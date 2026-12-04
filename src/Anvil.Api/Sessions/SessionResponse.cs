@@ -6,7 +6,9 @@ public sealed record SessionResponse(
     SessionState State,
     DateTimeOffset CreatedAt,
     DateTimeOffset? EndedAt,
-    string? FailureReason)
+    string? FailureReason,
+    SessionActivity? Activity,
+    DateTimeOffset? ActivityChangedAt)
 {
     public static SessionResponse From(Session session) => new(
         session.Id,
@@ -14,5 +16,7 @@ public sealed record SessionResponse(
         session.State,
         session.CreatedAt,
         session.EndedAt,
-        session.FailureReason);
+        session.FailureReason,
+        session.Activity,
+        session.ActivityChangedAt);
 }

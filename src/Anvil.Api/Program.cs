@@ -30,6 +30,8 @@ builder.Services.AddHttpClient<IRunnerClient, RunnerClient>((services, http) =>
 
 builder.Services.AddScoped<RepositoryService>();
 builder.Services.AddScoped<SessionService>();
+builder.Services.AddScoped<SessionStatusSync>();
+builder.Services.AddHostedService<SessionStatusMonitor>();
 builder.Services.AddSingleton<WebSocketRelay>();
 builder.Services.AddProblemDetails();
 builder.Services.ConfigureHttpJsonOptions(options =>
