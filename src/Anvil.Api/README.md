@@ -9,6 +9,10 @@ The backend the web app talks to. It stores repositories and sessions in Postgre
 | `ConnectionStrings:Anvil` | `ConnectionStrings__Anvil` | PostgreSQL connection string. Required |
 | `Runner:BaseUrl` | `Runner__BaseUrl` | Address of `anvil-runner`. Required |
 | `Runner:ApiKey` | `Runner__ApiKey` | Same key as the runner's `Runner:ApiKey`. Required, at least 32 characters |
+| `Telegram:BotToken` | `Telegram__BotToken` | Bot token from BotFather. The bot is off without it |
+| `Telegram:UserId` | `Telegram__UserId` | The only Telegram user the bot answers and notifies. Required with the token |
+| `Telegram:NoticeDelayMinutes` | `Telegram__NoticeDelayMinutes` | How long a session waits for you before the bot tells you. Default 5 |
+| `Telegram:WebUrl` | `Telegram__WebUrl` | Address of the web app, for links in messages. Optional |
 
 The API refuses to start when a required setting is missing, and applies pending database migrations on start.
 
@@ -31,6 +35,8 @@ The API refuses to start when a required setting is missing, and applies pending
 Session states are `Starting`, `Running`, `Stopped` and `Failed`. Both start endpoints answer at once with the session in `Starting`; a background service asks the runner for the container. When the runner cannot start it, the session becomes `Failed` with the reason in `failureReason`.
 
 A running session also has an `activity`, `Idle`, `Working` or `WaitingForInput`, and `activityChangedAt`. A background service reads them from the runner every three seconds and stops sessions whose container has exited or is gone.
+
+With a bot token and user id set, a Telegram bot tells that user when a session has waited for their answer for the notice delay, or failed to start, and answers `/sessions` and `/status <id>`.
 
 The SignalR hub at `/api/hubs/sessions` sends `SessionChanged` with the whole session after every change, and `SessionDeleted` with the session id. Enums are sent as strings, as in the HTTP API.
 

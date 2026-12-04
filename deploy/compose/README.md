@@ -24,6 +24,10 @@ cp deploy/compose/.env.example deploy/compose/.env
 | `ANVIL_WEB_PORT` | Port on `127.0.0.1` for the web app |
 | `CLAUDE_CODE_OAUTH_TOKEN` | Token from `claude setup-token`. Without it Claude Code asks you to log in |
 | `ANVIL_GITHUB_TOKEN` | Fine-grained GitHub token with read and write access to Contents on the repositories you use. Needed for private repositories and for pushing |
+| `ANVIL_TELEGRAM_BOT_TOKEN` | Token from @BotFather. Leave empty to turn the bot off |
+| `ANVIL_TELEGRAM_USER_ID` | Your Telegram user id. Send your bot a message, then find `"from":{"id":…}` at `https://api.telegram.org/bot<token>/getUpdates` |
+| `ANVIL_TELEGRAM_NOTICE_MINUTES` | Minutes a session waits for your answer before the bot tells you |
+| `ANVIL_WEB_URL` | Address you open the web app at, for links in Telegram messages |
 
 ```bash
 docker compose -f deploy/compose/docker-compose.yml up -d --build
