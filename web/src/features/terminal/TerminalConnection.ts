@@ -1,7 +1,7 @@
 import type { Terminal } from "@xterm/xterm";
 import { resizeMessage, terminalUrl, type TerminalSize } from "./terminalProtocol";
 
-export type ConnectionState = "starting" | "connecting" | "connected" | "reconnecting" | "failed";
+export type ConnectionState = "loading" | "connecting" | "connected" | "reconnecting" | "missing" | "notRunning" | "failed";
 
 const initialRetryDelayMs = 500;
 const maximumRetryDelayMs = 10_000;

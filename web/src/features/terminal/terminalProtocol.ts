@@ -1,4 +1,4 @@
-import { sessionPath } from "../../api/runner";
+import { sessionPath } from "../../api/sessions";
 
 export interface TerminalSize {
   readonly columns: number;

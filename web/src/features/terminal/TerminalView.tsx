@@ -3,11 +3,13 @@ import type { ConnectionState } from "./TerminalConnection";
 import { useTerminalSession } from "./useTerminalSession";
 
 const stateLabels: Record<ConnectionState, string> = {
-  starting: "Starting session",
+  loading: "Loading session",
   connecting: "Connecting",
   connected: "Connected",
   reconnecting: "Reconnecting",
-  failed: "Could not start session",
+  missing: "Session not found",
+  notRunning: "Session is not running",
+  failed: "Could not load session",
 };
 
 interface TerminalViewProps {

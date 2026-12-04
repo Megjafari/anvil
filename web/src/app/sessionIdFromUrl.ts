@@ -1,15 +1,7 @@
 const sessionParameter = "session";
-const sessionIdPattern = /^[0-9a-f]{32}$/;
+const sessionIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export function sessionIdFromUrl(): string {
-  const url = new URL(window.location.href);
-  const requested = url.searchParams.get(sessionParameter)?.replaceAll("-", "").toLowerCase();
-  if (requested && sessionIdPattern.test(requested)) {
-    return requested;
-  }
-
-  const created = crypto.randomUUID().replaceAll("-", "");
-  url.searchParams.set(sessionParameter, created);
-  window.history.replaceState(null, "", url);
-  return created;
+export function sessionIdFromUrl(): string | null {
+  const requested = new URLSearchParams(window.location.search).get(sessionParameter);
+  return requested && sessionIdPattern.test(requested) ? requested.toLowerCase() : null;
 }
