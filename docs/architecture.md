@@ -129,6 +129,8 @@ Every session container:
 
 The API never sees the Claude or GitHub tokens.
 
+Commits in sessions are made under the git name and email set on the runner, passed to session containers as `GIT_AUTHOR_*` and `GIT_COMMITTER_*`. Claude Code's own attribution is turned off in the agent image's managed settings.
+
 ## Recovery
 
 - Containers carry the label `anvil.session=<id>`. On start the runner lists them and reports what exists. The API reconciles: sessions in the database without a container become `Stopped`, containers without a session are reported and left for the user to decide.

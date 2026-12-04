@@ -16,6 +16,8 @@ The only component with access to the Docker socket. It creates, lists, stops an
 | `SessionContainers:TmpSizeBytes` | `SessionContainers__TmpSizeBytes` | Size of the `/tmp` tmpfs |
 | `SessionContainers:ClaudeCodeToken` | `SessionContainers__ClaudeCodeToken` | Passed to sessions as `CLAUDE_CODE_OAUTH_TOKEN`. Optional |
 | `SessionContainers:GitHubToken` | `SessionContainers__GitHubToken` | Fine-grained GitHub token, passed to checkout and session containers as `GITHUB_TOKEN`. Optional; public repositories work without it |
+| `SessionContainers:GitName` | `SessionContainers__GitName` | Author and committer name for commits in sessions. Optional, set together with the email |
+| `SessionContainers:GitEmail` | `SessionContainers__GitEmail` | Author and committer email for commits in sessions. Optional, set together with the name |
 
 The runner refuses to start when a required setting is missing or out of range.
 

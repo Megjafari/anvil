@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Anvil.Runner.Docker;
 
-public sealed class SessionContainerOptions
+public sealed class SessionContainerOptions : IValidatableObject
 {
     public const string SectionName = "SessionContainers";
 
@@ -30,4 +30,23 @@ public sealed class SessionContainerOptions
     public string? ClaudeCodeToken { get; init; }
 
     public string? GitHubToken { get; init; }
+
+    public string? GitName { get; init; }
+
+    public string? GitEmail { get; init; }
+
+    public bool HasGitIdentity => !string.IsNullOrWhiteSpace(GitName) && !string.IsNullOrWhiteSpace(GitEmail);
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (string.IsNullOrWhiteSpace(GitName) != string.IsNullOrWhiteSpace(GitEmail))
+        {
+            yield return new ValidationResult("Set both the git name and the git email, or neither.", [nameof(GitName), nameof(GitEmail)]);
+        }
+
+        if (HasGitIdentity && !new EmailAddressAttribute().IsValid(GitEmail))
+        {
+            yield return new ValidationResult("The git email is not an email address.", [nameof(GitEmail)]);
+        }
+    }
 }
