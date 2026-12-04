@@ -1,6 +1,14 @@
 # Anvil web
 
-React and xterm.js. For now a single page: it attaches a terminal to the session named in `?session=`. The terminal reconnects with backoff when the connection drops.
+The dashboard: repositories, sessions and a terminal for each session. Built with React, React Router, TanStack Query, Tailwind CSS and xterm.js, mobile first.
+
+| Path | Page |
+| --- | --- |
+| `/` | Sessions, newest first, and a form to start one for a repository |
+| `/repositories` | Registered repositories, add and remove |
+| `/sessions/{id}` | Full-screen terminal for a running session, with start, stop and delete |
+
+Session state is refreshed every few seconds. The terminal reconnects with backoff when the connection drops, and closes when the session stops.
 
 ## Run locally
 
@@ -14,7 +22,7 @@ npm --prefix web install
 npm --prefix web run dev
 ```
 
-Open http://localhost:5173/?session=<session id>. Sessions are started through the API for now.
+Open http://localhost:5173.
 
 ## Checks
 
@@ -27,5 +35,11 @@ npm --prefix web run typecheck
 ```
 
 ```bash
+npm --prefix web test
+```
+
+```bash
 npm --prefix web run build
 ```
+
+Tests run in jsdom against a fake API that replaces `fetch`. The terminal is replaced by a stub there, because xterm needs a real canvas.

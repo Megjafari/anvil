@@ -1,95 +1,37 @@
-:root {
-  color-scheme: dark;
-  --background: #16151a;
-  --surface: #1d1c22;
-  --border: #2b2a31;
-  --text: #d8d6dc;
-  --muted: #8b8892;
-  --accent: #f0a066;
-  --danger: #e5726b;
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+@import "tailwindcss";
+
+@theme {
+  --color-canvas: #16151a;
+  --color-surface: #1d1c22;
+  --color-raised: #26252c;
+  --color-line: #2e2d34;
+  --color-ink: #e4e2e8;
+  --color-muted: #8b8892;
+  --color-accent: #f0a066;
+  --color-accent-ink: #1c1410;
+  --color-danger: #e5726b;
+  --color-success: #7cc49a;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 
-* {
-  box-sizing: border-box;
-}
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
 
-html,
-body,
-#root {
-  height: 100%;
-  margin: 0;
-  background: var(--background);
-  color: var(--text);
-}
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
 
-.terminal-page {
-  display: flex;
-  flex-direction: column;
-  height: 100dvh;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-}
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
 
-.status-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.5rem 0.75rem;
-  border-bottom: 1px solid var(--border);
-  background: var(--surface);
-  font-size: 0.8125rem;
-}
-
-.session-id {
-  color: var(--muted);
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
-}
-
-.connection-state {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  color: var(--muted);
-}
-
-.connection-state::before {
-  content: "";
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background: var(--muted);
-}
-
-.connection-state[data-state="connected"]::before {
-  background: var(--accent);
-}
-
-.connection-state[data-state="failed"]::before,
-.connection-state[data-state="missing"]::before,
-.connection-state[data-state="notRunning"]::before {
-  background: var(--danger);
-}
-
-.terminal {
-  flex: 1;
-  min-height: 0;
-  padding: 0.5rem;
-}
-
-.empty-state {
-  display: grid;
-  place-content: center;
-  gap: 0.25rem;
-  height: 100dvh;
-  text-align: center;
-}
-
-.empty-state p {
-  margin: 0;
-}
-
-.hint {
-  color: var(--muted);
-  font-size: 0.875rem;
+  button {
+    @apply cursor-pointer select-none;
+  }
 }

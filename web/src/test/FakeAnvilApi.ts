@@ -1,0 +1,124 @@
+import { vi } from "vitest";
+import type { Repository } from "../api/repositories";
+import type { Session, SessionState } from "../api/sessions";
+
+type Handler = (request: Request, match: RegExpMatchArray) => Response | Promise<Response>;
+
+const guid = "([0-9a-f-]{36})";
+
+export class FakeAnvilApi {
+  readonly repositories: Repository[] = [];
+  readonly sessions: Session[] = [];
+  readonly requests: string[] = [];
+  private nextId = 1;
+  private readonly routes: readonly (readonly [string, RegExp, Handler])[] = [
+    ["GET", /^\/api\/repositories$/, () => json(this.repositories)],
+    ["POST", /^\/api\/repositories$/, (request) => this.registerRepository(request)],
+    ["DELETE", new RegExp(`^/api/repositories/${guid}$`), (_, match) => this.removeRepository(match[1] ?? "")],
+    ["GET", /^\/api\/sessions$/, () => json(this.sessions)],
+    ["POST", /^\/api\/sessions$/, (request) => this.startSession(request)],
+    ["GET", new RegExp(`^/api/sessions/${guid}$`), (_, match) => this.withSession(match[1], (session) => json(session))],
+    ["POST", new RegExp(`^/api/sessions/${guid}/start$`), (_, match) => this.changeState(match[1], "Running")],
+    ["POST", new RegExp(`^/api/sessions/${guid}/stop$`), (_, match) => this.changeState(match[1], "Stopped")],
+    ["DELETE", new RegExp(`^/api/sessions/${guid}$`), (_, match) => this.deleteSession(match[1] ?? "")],
+  ];
+
+  install(): this {
+    vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) =>
+      this.handle(new Request(new URL(input instanceof Request ? input.url : input, "http://anvil.test"), init)),
+    );
+    return this;
+  }
+
+  addRepository(name: string): Repository {
+    const repository = { id: this.newId(), name, cloneUrl: `https://github.com/example/${name}.git`, createdAt: "2026-12-04T10:00:00Z" };
+    this.repositories.push(repository);
+    return repository;
+  }
+
+  addSession(repository: Repository, state: SessionState, failureReason: string | null = null): Session {
+    const session = {
+      id: this.newId(),
+      repositoryId: repository.id,
+      state,
+      createdAt: "2026-12-04T11:00:00Z",
+      endedAt: null,
+      failureReason,
+    };
+    this.sessions.push(session);
+    return session;
+  }
+
+  private async handle(request: Request): Promise<Response> {
+    const path = new URL(request.url).pathname;
+    this.requests.push(`${request.method} ${path}`);
+
+    for (const [method, pattern, handler] of this.routes) {
+      const match = path.match(pattern);
+      if (request.method === method && match) {
+        return handler(request, match);
+      }
+    }
+
+    return new Response(null, { status: 404 });
+  }
+
+  private async registerRepository(request: Request): Promise<Response> {
+    const definition = (await request.json()) as { name: string; cloneUrl: string };
+    if (!definition.cloneUrl.startsWith("https://")) {
+      return json({ title: "One or more validation errors occurred.", errors: { CloneUrl: ["Clone URL must be an https URL without credentials."] } }, 400);
+    }
+
+    const repository = { id: this.newId(), ...definition, createdAt: "2026-12-04T12:00:00Z" };
+    this.repositories.push(repository);
+    return json(repository, 201);
+  }
+
+  private removeRepository(repositoryId: string): Response {
+    if (this.sessions.some((session) => session.repositoryId === repositoryId)) {
+      return json("Delete the repository's sessions first.", 409);
+    }
+
+    this.repositories.splice(this.repositories.findIndex((repository) => repository.id === repositoryId), 1);
+    return new Response(null, { status: 204 });
+  }
+
+  private async startSession(request: Request): Promise<Response> {
+    const { repositoryId } = (await request.json()) as { repositoryId: string };
+    const repository = this.repositories.find((candidate) => candidate.id === repositoryId);
+    if (!repository) {
+      return json({ errors: { RepositoryId: ["No repository with this id exists."] } }, 400);
+    }
+
+    return json(this.addSession(repository, "Running"), 201);
+  }
+
+  private changeState(sessionId: string | undefined, state: SessionState): Response {
+    return this.withSession(sessionId, (session) => {
+      const changed = { ...session, state, failureReason: null };
+      this.sessions.splice(this.sessions.indexOf(session), 1, changed);
+      return json(changed);
+    });
+  }
+
+  private deleteSession(sessionId: string): Response {
+    return this.withSession(sessionId, (session) => {
+      this.sessions.splice(this.sessions.indexOf(session), 1);
+      return new Response(null, { status: 204 });
+    });
+  }
+
+  private withSession(sessionId: string | undefined, respond: (session: Session) => Response): Response {
+    const session = this.sessions.find((candidate) => candidate.id === sessionId);
+    return session ? respond(session) : new Response(null, { status: 404 });
+  }
+
+  private newId(): string {
+    const id = String(this.nextId++).padStart(12, "0");
+    return `00000000-0000-7000-8000-${id}`;
+  }
+}
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+}

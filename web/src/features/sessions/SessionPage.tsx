@@ -1,0 +1,114 @@
+import { Link, useParams } from "react-router";
+import { isSessionId, type Session } from "../../api/sessions";
+import { EmptyState } from "../../ui/EmptyState";
+import { ErrorMessage } from "../../ui/ErrorMessage";
+import { useRepositories } from "../repositories/repositoryQueries";
+import { TerminalView } from "../terminal/TerminalView";
+import { SessionActions } from "./SessionActions";
+import { useSession } from "./sessionQueries";
+import { SessionStateBadge } from "./SessionStateBadge";
+import { useRepositoryNames } from "./useRepositoryNames";
+
+export function SessionPage() {
+  const { sessionId = "" } = useParams();
+
+  return (
+    <div className="flex h-dvh flex-col pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]">
+      {isSessionId(sessionId) ? <SessionScreen sessionId={sessionId.toLowerCase()} /> : <MissingSession />}
+    </div>
+  );
+}
+
+function SessionScreen({ sessionId }: { readonly sessionId: string }) {
+  const session = useSession(sessionId);
+  const repositoryNames = useRepositoryNames(useRepositories().data);
+
+  if (session.isPending) {
+    return <SessionHeader title="Loading session…" />;
+  }
+
+  if (session.error) {
+    return (
+      <>
+        <SessionHeader title="Session" />
+        <div className="p-4">
+          <ErrorMessage error={session.error} />
+        </div>
+      </>
+    );
+  }
+
+  if (!session.data) {
+    return <MissingSession />;
+  }
+
+  return (
+    <>
+      <SessionHeader title={repositoryNames.get(session.data.repositoryId) ?? "Session"} session={session.data} />
+      {session.data.state === "Running" ? (
+        <TerminalView key={session.data.id} sessionId={session.data.id} />
+      ) : (
+        <SessionPlaceholder session={session.data} />
+      )}
+    </>
+  );
+}
+
+interface SessionHeaderProps {
+  readonly title: string;
+  readonly session?: Session;
+}
+
+function SessionHeader({ title, session }: SessionHeaderProps) {
+  return (
+    <header className="flex flex-wrap items-center gap-3 border-b border-line bg-surface px-3 py-2">
+      <Link
+        to="/"
+        aria-label="Back to sessions"
+        className="inline-flex size-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-ink"
+      >
+        <svg aria-hidden="true" viewBox="0 0 20 20" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.75">
+          <path d="M12.5 4.5 7 10l5.5 5.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </Link>
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        <h1 className="truncate font-medium">{title}</h1>
+        {session && <SessionStateBadge state={session.state} />}
+      </div>
+      {session && <SessionActions session={session} />}
+    </header>
+  );
+}
+
+function SessionPlaceholder({ session }: { readonly session: Session }) {
+  const message = {
+    Starting: "The session is starting.",
+    Running: "",
+    Stopped: "The session is stopped. Its workspace is kept, and starting it again resumes the conversation.",
+    Failed: "The session failed to start.",
+  }[session.state];
+
+  return (
+    <div className="flex flex-1 items-center justify-center p-4">
+      <div className="flex max-w-md flex-col items-center gap-2 text-center">
+        <p className="text-muted">{message}</p>
+        {session.failureReason && <p className="font-mono text-xs break-all text-danger">{session.failureReason}</p>}
+      </div>
+    </div>
+  );
+}
+
+function MissingSession() {
+  return (
+    <>
+      <SessionHeader title="Session" />
+      <div className="p-4">
+        <EmptyState title="Session not found">
+          <Link to="/" className="text-accent underline-offset-4 hover:underline">
+            Go to sessions
+          </Link>
+        </EmptyState>
+      </div>
+    </>
+  );
+}
