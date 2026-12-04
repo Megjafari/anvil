@@ -1,0 +1,28 @@
+FROM node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f
+
+ARG CLAUDE_CODE_VERSION=2.1.332
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates git less procps ripgrep tini tmux \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" \
+    && npm cache clean --force
+
+RUN userdel --remove node \
+    && useradd --create-home --uid 1000 --shell /bin/bash agent \
+    && mkdir /workspace \
+    && chown agent:agent /workspace
+
+COPY tmux.conf /etc/tmux.conf
+COPY --chmod=755 entrypoint.sh /usr/local/bin/anvil-entrypoint
+
+ENV HOME=/home/agent \
+    TERM=xterm-256color \
+    COLORTERM=truecolor \
+    DISABLE_AUTOUPDATER=1
+
+USER agent
+WORKDIR /workspace
+
+ENTRYPOINT ["tini", "--", "anvil-entrypoint"]

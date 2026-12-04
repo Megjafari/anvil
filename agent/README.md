@@ -1,0 +1,41 @@
+# Agent image
+
+The container a session runs in: Claude Code, tmux and git, as a non-root user. The entrypoint starts Claude Code inside a tmux session named `anvil` in `/workspace`, and the container lives as long as Claude Code does. If the home volume already holds a conversation for `/workspace`, it resumes it with `claude --continue`.
+
+## Build
+
+```bash
+docker build -t anvil-agent:dev agent
+```
+
+## Run by hand
+
+The flags match the isolation the runner will apply.
+
+```bash
+docker run -d --name anvil-demo \
+  --read-only --tmpfs /tmp:exec,size=512m \
+  --cap-drop ALL --security-opt no-new-privileges \
+  --memory 4g --cpus 2 --pids-limit 512 \
+  -v anvil-demo-home:/home/agent \
+  -v anvil-demo-workspace:/workspace \
+  -e CLAUDE_CODE_OAUTH_TOKEN \
+  anvil-agent:dev
+```
+
+`CLAUDE_CODE_OAUTH_TOKEN` is a long-lived token from your subscription, created with `claude setup-token`. Without it, Claude Code asks you to log in inside the session.
+
+## Attach and detach
+
+```bash
+docker exec -it anvil-demo tmux attach -t anvil
+```
+
+Detach with `Ctrl-b d`. Claude Code keeps running; attach again with the same command.
+
+## Clean up
+
+```bash
+docker rm -f anvil-demo
+docker volume rm anvil-demo-home anvil-demo-workspace
+```
