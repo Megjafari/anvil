@@ -1,0 +1,24 @@
+using System.Collections.Concurrent;
+using Anvil.Runner.Sessions;
+
+namespace Anvil.Runner.Tests.Api;
+
+internal sealed class InMemorySessionRuntime : ISessionRuntime
+{
+    private readonly ConcurrentDictionary<SessionId, Session> _sessions = new();
+
+    public Task<Session> StartAsync(SessionId id, CancellationToken cancellationToken) =>
+        Task.FromResult(_sessions.GetOrAdd(id, key => new Session(key, SessionState.Running, DateTimeOffset.UtcNow)));
+
+    public Task<IReadOnlyList<Session>> ListAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Session>>([.. _sessions.Values]);
+
+    public Task<Session?> FindAsync(SessionId id, CancellationToken cancellationToken) =>
+        Task.FromResult(_sessions.GetValueOrDefault(id));
+
+    public Task<bool> StopAsync(SessionId id, CancellationToken cancellationToken) =>
+        Task.FromResult(_sessions.TryRemove(id, out _));
+
+    public Task<bool> DeleteAsync(SessionId id, CancellationToken cancellationToken) =>
+        Task.FromResult(_sessions.TryRemove(id, out _));
+}
