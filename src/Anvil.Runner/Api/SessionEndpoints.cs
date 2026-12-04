@@ -5,17 +5,15 @@ namespace Anvil.Runner.Api;
 
 public static class SessionEndpoints
 {
-    public static IEndpointRouteBuilder MapSessionEndpoints(this IEndpointRouteBuilder routes)
+    public static RouteGroupBuilder MapSessionEndpoints(this RouteGroupBuilder sessions)
     {
-        var sessions = routes.MapGroup("/sessions").AddEndpointFilter<ApiKeyEndpointFilter>();
-
         sessions.MapGet("/", ListSessionsAsync);
         sessions.MapGet("/{id}", GetSessionAsync);
         sessions.MapPut("/{id}", StartSessionAsync);
         sessions.MapPost("/{id}/stop", StopSessionAsync);
         sessions.MapDelete("/{id}", DeleteSessionAsync);
 
-        return routes;
+        return sessions;
     }
 
     private static async Task<Ok<List<SessionResponse>>> ListSessionsAsync(

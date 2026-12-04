@@ -24,3 +24,10 @@ jobs:
       contents: read
     with:
       dotnet-version: "10.0.x"
+
+  web:
+    uses: Megjafari/platform-pipelines/.github/workflows/reusable-node-ci.yml@v1
+    permissions:
+      contents: read
+    with:
+      working-directory: web

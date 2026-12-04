@@ -21,6 +21,7 @@ COPY tmux.conf /etc/tmux.conf
 COPY --chmod=755 entrypoint.sh /usr/local/bin/anvil-entrypoint
 
 ENV HOME=/home/agent \
+    LANG=C.UTF-8 \
     TERM=xterm-256color \
     COLORTERM=truecolor \
     DISABLE_AUTOUPDATER=1

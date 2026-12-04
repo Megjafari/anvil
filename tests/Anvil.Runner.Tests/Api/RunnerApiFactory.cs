@@ -1,4 +1,6 @@
 using Anvil.Runner.Sessions;
+using Anvil.Runner.Terminal;
+using Anvil.Runner.Tests.Terminal;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,11 +12,16 @@ public sealed class RunnerApiFactory : WebApplicationFactory<Program>
 {
     public const string ApiKey = "test-api-key-that-is-long-enough-for-validation";
 
+    internal EchoTerminalAttacher Terminals { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("Runner:ApiKey", ApiKey);
         builder.UseSetting("SessionContainers:Image", "anvil-agent:test");
         builder.ConfigureServices(services =>
-            services.Replace(ServiceDescriptor.Singleton<ISessionRuntime, InMemorySessionRuntime>()));
+        {
+            services.Replace(ServiceDescriptor.Singleton<ISessionRuntime, InMemorySessionRuntime>());
+            services.Replace(ServiceDescriptor.Singleton<ITerminalAttacher>(Terminals));
+        });
     }
 }
