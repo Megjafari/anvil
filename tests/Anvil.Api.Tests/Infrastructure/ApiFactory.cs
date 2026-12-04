@@ -9,7 +9,7 @@ using Testcontainers.PostgreSql;
 
 namespace Anvil.Api.Tests.Infrastructure;
 
-public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
+public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:18-alpine").Build();
 
@@ -34,5 +34,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             services.RemoveAll<IHostedService>();
             services.AddHostedService<SessionLauncher>();
         });
+        ConfigureAnvil(builder);
+    }
+
+    protected virtual void ConfigureAnvil(IWebHostBuilder builder)
+    {
     }
 }
