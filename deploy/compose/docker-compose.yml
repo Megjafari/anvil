@@ -41,12 +41,16 @@ services:
       ConnectionStrings__Anvil: Host=postgres;Database=anvil;Username=anvil;Password=${POSTGRES_PASSWORD};GSS Encryption Mode=Disable
       Runner__BaseUrl: http://runner:8080
       Runner__ApiKey: ${ANVIL_RUNNER_KEY}
+      Telegram__BotToken: ${ANVIL_TELEGRAM_BOT_TOKEN:-}
+      Telegram__UserId: ${ANVIL_TELEGRAM_USER_ID:-}
+      Telegram__WebUrl: ${ANVIL_WEB_URL:-}
+      Telegram__NoticeDelayMinutes: ${ANVIL_TELEGRAM_NOTICE_MINUTES:-5}
     depends_on:
       postgres:
         condition: service_healthy
       runner:
         condition: service_started
-    networks: [backend]
+    networks: [backend, outbound]
     restart: unless-stopped
 
   web:
@@ -62,6 +66,7 @@ networks:
   backend:
     internal: true
   frontend: {}
+  outbound: {}
 
 volumes:
   postgres-data: {}
