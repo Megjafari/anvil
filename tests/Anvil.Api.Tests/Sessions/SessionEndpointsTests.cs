@@ -12,17 +12,28 @@ public sealed class SessionEndpointsTests(ApiFactory factory) : IClassFixture<Ap
     private readonly ApiClient _api = new(factory.CreateClient());
 
     [Fact]
-    public async Task Start_RunsSessionOnRunnerAndStoresIt()
+    public async Task Start_AnswersAtOnceAndRunsSessionInTheBackground()
     {
         var repository = await _api.RegisterRepositoryAsync();
+        factory.Runner.StartGate = new TaskCompletionSource();
+        SessionResponse requested;
+        try
+        {
+            requested = await _api.RequestSessionAsync(repository.Id);
+        }
+        finally
+        {
+            factory.Runner.StartGate.SetResult();
+            factory.Runner.StartGate = null;
+        }
 
-        var session = await _api.StartSessionAsync(repository.Id);
-        var stored = await ApiClient.ReadAsync<SessionResponse>(await _api.Http.GetAsync($"/api/sessions/{session.Id}", Cancellation));
+        var started = await _api.WaitUntilStartedAsync(requested.Id);
 
-        Assert.Equal(SessionState.Running, session.State);
-        Assert.Equal(repository.Id, stored.RepositoryId);
-        Assert.Contains(("start", session.Id), factory.Runner.Calls);
-        Assert.Equal(repository.CloneUrl, factory.Runner.CloneUrls[session.Id]);
+        Assert.Equal(SessionState.Starting, requested.State);
+        Assert.Equal(SessionState.Running, started.State);
+        Assert.Equal(repository.Id, started.RepositoryId);
+        Assert.Contains(("start", started.Id), factory.Runner.Calls);
+        Assert.Equal(repository.CloneUrl, factory.Runner.CloneUrls[started.Id]);
     }
 
     [Fact]
@@ -40,11 +51,13 @@ public sealed class SessionEndpointsTests(ApiFactory factory) : IClassFixture<Ap
         var session = await _api.StartSessionAsync(repository.Id);
 
         var stopped = await _api.PostSessionAsync(session.Id, "stop");
-        await _api.PostSessionAsync(session.Id, "start");
+        var restarting = await _api.PostSessionAsync(session.Id, "start");
         var restarted = await _api.WaitUntilStartedAsync(session.Id);
 
         Assert.Equal(SessionState.Stopped, stopped.State);
         Assert.NotNull(stopped.EndedAt);
+        Assert.Equal(SessionState.Starting, restarting.State);
+        Assert.Null(restarting.EndedAt);
         Assert.Equal(SessionState.Running, restarted.State);
         Assert.Equal(session.Id, restarted.Id);
         Assert.Contains(("stop", session.Id), factory.Runner.Calls);
@@ -98,6 +111,65 @@ public sealed class SessionEndpointsTests(ApiFactory factory) : IClassFixture<Ap
         finally
         {
             factory.Runner.CheckoutFailure = null;
+        }
+    }
+
+    [Fact]
+    public async Task Stop_WhileStarting_KeepsTheSessionStopped()
+    {
+        var repository = await _api.RegisterRepositoryAsync();
+        var gate = factory.Runner.StartGate = new TaskCompletionSource();
+        SessionResponse session;
+        try
+        {
+            session = await _api.RequestSessionAsync(repository.Id);
+            await WaitForRunnerCallAsync(("start", session.Id));
+            await _api.PostSessionAsync(session.Id, "stop");
+        }
+        finally
+        {
+            gate.SetResult();
+            factory.Runner.StartGate = null;
+        }
+
+        await WaitForRunnerCallCountAsync(("stop", session.Id), 2);
+
+        Assert.Equal(SessionState.Stopped, (await _api.GetSessionAsync(session.Id)).State);
+        Assert.False(factory.Runner.Containers.ContainsKey(session.Id));
+    }
+
+    [Fact]
+    public async Task Delete_WhileStarting_RemovesTheContainerOnceItExists()
+    {
+        var repository = await _api.RegisterRepositoryAsync();
+        var gate = factory.Runner.StartGate = new TaskCompletionSource();
+        SessionResponse session;
+        try
+        {
+            session = await _api.RequestSessionAsync(repository.Id);
+            await WaitForRunnerCallAsync(("start", session.Id));
+            await _api.Http.DeleteAsync($"/api/sessions/{session.Id}", Cancellation);
+        }
+        finally
+        {
+            gate.SetResult();
+            factory.Runner.StartGate = null;
+        }
+
+        await WaitForRunnerCallCountAsync(("delete", session.Id), 2);
+
+        Assert.False(factory.Runner.Containers.ContainsKey(session.Id));
+    }
+
+    private Task WaitForRunnerCallAsync((string, Guid) call) => WaitForRunnerCallCountAsync(call, 1);
+
+    private async Task WaitForRunnerCallCountAsync((string, Guid) call, int count)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
+        timeout.CancelAfter(TimeSpan.FromSeconds(10));
+        while (factory.Runner.Calls.Count(made => made == call) < count)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(25), timeout.Token);
         }
     }
 }
