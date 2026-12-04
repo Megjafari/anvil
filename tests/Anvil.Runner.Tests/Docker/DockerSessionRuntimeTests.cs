@@ -39,4 +39,45 @@ public sealed class DockerSessionRuntimeTests
         Assert.Equal(first.Id, second.Id);
         Assert.Single(await session.Runtime.ListAsync(Cancellation), listedSession => listedSession.Id == session.Id);
     }
+
+    [Fact]
+    public async Task StartAsync_ChecksOutTheRepositoryOnTheSessionBranch()
+    {
+        await using var session = DockerTestSession.CreateOrSkip();
+
+        await session.StartAsync();
+
+        Assert.Equal($"anvil/{session.Id}", (await session.ExecuteAsync("git", "-C", "/workspace", "branch", "--show-current")).Trim());
+        Assert.Equal(
+            DockerTestSession.PublicRepository.ToString(),
+            (await session.ExecuteAsync("git", "-C", "/workspace", "remote", "get-url", "origin")).Trim());
+        Assert.Equal(0, await session.CheckoutContainerCountAsync());
+    }
+
+    [Fact]
+    public async Task StartAsync_KeepsTheWorkspaceWhenAStoppedSessionStartsAgain()
+    {
+        await using var session = DockerTestSession.CreateOrSkip();
+        await session.StartAsync();
+        await session.ExecuteAsync("touch", "/workspace/work-in-progress");
+
+        await session.Runtime.StopAsync(session.Id, Cancellation);
+        await session.StartAsync();
+
+        Assert.Equal("/workspace/work-in-progress", (await session.ExecuteAsync("ls", "/workspace/work-in-progress")).Trim());
+    }
+
+    [Fact]
+    public async Task StartAsync_ReportsWhyTheCheckoutFailedAndLeavesNothingRunning()
+    {
+        await using var session = DockerTestSession.CreateOrSkip();
+        var missing = DockerTestSession.Repository("https://github.com/octocat/this-repository-does-not-exist-anvil.git");
+
+        var failure = await Assert.ThrowsAsync<CheckoutFailedException>(
+            () => session.Runtime.StartAsync(session.Id, missing, Cancellation));
+
+        Assert.StartsWith($"Could not fetch {missing}.", failure.Message, StringComparison.Ordinal);
+        Assert.Null(await session.Runtime.FindAsync(session.Id, Cancellation));
+        Assert.Equal(0, await session.CheckoutContainerCountAsync());
+    }
 }

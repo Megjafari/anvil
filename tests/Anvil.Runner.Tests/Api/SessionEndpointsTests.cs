@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Anvil.Runner.Api;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Anvil.Runner.Tests.Api;
 
@@ -74,6 +75,36 @@ public sealed class SessionEndpointsTests(RunnerApiFactory factory) : IClassFixt
         Assert.Equal(HttpStatusCode.NoContent, stopped.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, stoppedAgain.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, lookup.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("http://github.com/example/anvil.git")]
+    [InlineData("https://user:token@github.com/example/anvil.git")]
+    [InlineData("not a url")]
+    [InlineData(null)]
+    public async Task StartSession_RejectsCloneUrlsThatAreNotPlainHttps(string? cloneUrl)
+    {
+        var response = await AuthorizedClient().PutAsJsonAsync(
+            $"/sessions/{Guid.NewGuid():N}",
+            new StartSessionRequest(cloneUrl),
+            Cancellation);
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>(Cancellation);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("CloneUrl", problem?.Errors.Keys ?? []);
+    }
+
+    [Fact]
+    public async Task StartSession_ReportsAFailedCheckoutAsUnprocessable()
+    {
+        var response = await AuthorizedClient().PutAsJsonAsync(
+            $"/sessions/{Guid.NewGuid():N}",
+            new StartSessionRequest(InMemorySessionRuntime.UnreachableRepository),
+            Cancellation);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(Cancellation);
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        Assert.Equal($"Could not fetch {InMemorySessionRuntime.UnreachableRepository}.", problem?.Detail);
     }
 
     [Theory]
