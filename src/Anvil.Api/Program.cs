@@ -24,6 +24,7 @@ builder.Services.AddHttpClient<IRunnerClient, RunnerClient>((services, http) =>
 {
     var runner = services.GetRequiredService<IOptions<RunnerOptions>>().Value;
     http.BaseAddress = new Uri(runner.BaseUrl);
+    http.Timeout = RunnerClient.Timeout;
     http.DefaultRequestHeaders.Add(RunnerClient.ApiKeyHeader, runner.ApiKey);
 });
 

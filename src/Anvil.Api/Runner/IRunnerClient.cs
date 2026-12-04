@@ -4,7 +4,7 @@ namespace Anvil.Api.Runner;
 
 public interface IRunnerClient
 {
-    Task StartSessionAsync(Guid sessionId, CancellationToken cancellationToken);
+    Task StartSessionAsync(Guid sessionId, string cloneUrl, CancellationToken cancellationToken);
 
     Task StopSessionAsync(Guid sessionId, CancellationToken cancellationToken);
 
