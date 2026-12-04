@@ -1,0 +1,66 @@
+name: anvil
+
+services:
+  postgres:
+    image: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+    environment:
+      POSTGRES_DB: anvil
+      POSTGRES_USER: anvil
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U anvil -d anvil"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  runner:
+    build:
+      context: ../..
+      dockerfile: src/Anvil.Runner/Dockerfile
+    user: root
+    environment:
+      Runner__ApiKey: ${ANVIL_RUNNER_KEY:?Set ANVIL_RUNNER_KEY in .env}
+      SessionContainers__Image: ${ANVIL_AGENT_IMAGE:-anvil-agent:dev}
+      SessionContainers__Network: anvil-agents
+      SessionContainers__ClaudeCodeToken: ${CLAUDE_CODE_OAUTH_TOKEN:-}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks: [backend]
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ../..
+      dockerfile: src/Anvil.Api/Dockerfile
+    environment:
+      ConnectionStrings__Anvil: Host=postgres;Database=anvil;Username=anvil;Password=${POSTGRES_PASSWORD};GSS Encryption Mode=Disable
+      Runner__BaseUrl: http://runner:8080
+      Runner__ApiKey: ${ANVIL_RUNNER_KEY}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      runner:
+        condition: service_started
+    networks: [backend]
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ../../web
+    depends_on: [api]
+    ports:
+      - "127.0.0.1:${ANVIL_WEB_PORT:-8080}:8080"
+    networks: [backend, frontend]
+    restart: unless-stopped
+
+networks:
+  backend:
+    internal: true
+  frontend: {}
+
+volumes:
+  postgres-data: {}
