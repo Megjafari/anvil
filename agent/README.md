@@ -2,9 +2,13 @@
 
 The container a session runs in: Claude Code, tmux and git, as a non-root user. npm, npx, corepack and yarn from the base image are removed. The entrypoint starts Claude Code inside a tmux session named `anvil` in `/workspace`, and the container lives as long as Claude Code does. If the home volume already holds a conversation for `/workspace`, it resumes it with `claude --continue`.
 
-## Activity hooks
+## Managed settings
 
 `/etc/claude-code/managed-settings.json` turns off Claude Code's attribution, so commits and pull requests from sessions carry no co-author trailer, generated-with line or session link. It also registers Claude Code hooks that call `anvil-activity` with `Idle`, `Working` or `WaitingForInput`. It writes the activity and the time to `~/.anvil/activity.json`, which the runner reads.
+
+## Git
+
+The runner passes the owner's git name and email as `GIT_AUTHOR_*` and `GIT_COMMITTER_*` when they are configured, so commits in a session carry them.
 
 ## Repository checkout
 
@@ -20,7 +24,7 @@ docker build -t anvil-agent:dev agent
 
 ## Run by hand
 
-The flags match the isolation the runner will apply.
+The flags match the isolation the runner applies.
 
 ```bash
 docker run -d --name anvil-demo \

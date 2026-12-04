@@ -1,6 +1,6 @@
 # Anvil.Api
 
-The backend the web app talks to. It stores repositories and sessions in PostgreSQL, asks the runner to start and stop session containers, and relays terminal WebSockets to the runner. The runner's address and key never reach the browser.
+The backend the web app talks to. It stores repositories and sessions in PostgreSQL, asks the runner to start and stop session containers, keeps session status in sync with the runner, pushes every change to browsers over SignalR, runs the Telegram bot and relays terminal WebSockets to the runner. The runner's address and key never reach the browser.
 
 ## Configuration
 
@@ -72,4 +72,4 @@ dotnet ef migrations add <Name> --project src/Anvil.Api --output-dir Persistence
 dotnet test
 ```
 
-The tests start PostgreSQL with Testcontainers, so Docker must be running. The runner is replaced by a fake.
+The tests start PostgreSQL with Testcontainers, so Docker must be running. The runner and Telegram are replaced by fakes.

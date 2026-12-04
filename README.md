@@ -12,14 +12,14 @@
 
 Anvil runs Claude Code sessions on a homelab server and lets you drive them from a browser, including your phone. Your own computer doesn't need to be on. Sessions keep running when you close the tab, and you can pick up where you left off from any device on your private network.
 
-## Goals
+## What it does
 
 - Register Git repositories and start Claude Code sessions against them
-- Run each session in its own isolated container with its own clone of the repository
-- Interact through a browser terminal that survives disconnects and reconnects
-- See at a glance which sessions are working, waiting for input or done
-- Get a notification when a session needs you
-- Review the changes a session made before they go anywhere
+- Run each session in its own isolated container, on its own clone of the repository and its own branch `anvil/<session-id>`
+- Drive Claude Code through a browser terminal that survives disconnects; stopping a session keeps its work, and starting it again resumes the conversation
+- See live which sessions are working, need you or are done, with the ones that need you first
+- Get a Telegram message when a session has waited for your answer for a while, or failed to start, and ask the bot what is running
+- Commit and push from sessions under your own git identity, without AI attribution
 
 ## Stack
 
@@ -27,9 +27,11 @@ Anvil runs Claude Code sessions on a homelab server and lets you drive them from
 | --- | --- |
 | Backend | C#, ASP.NET Core, Entity Framework Core, PostgreSQL |
 | Frontend | React, TypeScript, Vite, Tailwind CSS, xterm.js |
+| Live updates | SignalR |
 | Runtime | Docker, tmux, Claude Code CLI |
+| Notifications | Telegram Bot API |
 | Infrastructure | Docker Compose, later Kubernetes and Argo CD |
-| Access | Tailscale |
+| Access | Tailscale, planned |
 
 ## Security model
 
@@ -41,4 +43,9 @@ See [deploy/compose](deploy/compose/README.md) to run the whole stack with Docke
 
 ## Status
 
-Early development. The first milestone: start a Claude Code session from a phone, close the browser, reconnect later and find it still running.
+The whole stack runs with Docker Compose and is used on a single machine, with the web app bound to loopback. Still to come:
+
+- Access over Tailscale, with sign-in tied to your Tailscale identity
+- Published images and a deployment for a homelab server
+- Recovery after the stack restarts with sessions running
+- Reviewing the changes a session made before they go anywhere
