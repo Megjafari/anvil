@@ -22,6 +22,10 @@ export function isSessionId(value: string): boolean {
   return sessionIdPattern.test(value);
 }
 
+export function shortSessionId(sessionId: string): string {
+  return sessionId.replaceAll("-", "").slice(-8);
+}
+
 export function sessionPath(sessionId: string): string {
   return `${sessionsPath}/${encodeURIComponent(sessionId)}`;
 }

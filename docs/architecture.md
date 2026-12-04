@@ -100,11 +100,11 @@ The browser updates its cached sessions from these events instead of polling. Wh
 
 The bot is a small conversational interface to Anvil, not a second terminal. It lives in `anvil-api` and calls the same session services as the HTTP endpoints, so it has no extra access of its own.
 
-- It sends a message when a session starts waiting for input, finishes or fails.
-- It answers questions such as which sessions are running and which need attention, with a short summary of each.
+- It sends a message when a session has waited for your answer for a while, five minutes by default. Answering in time cancels it, so it only reaches you when you are away. A session that fails to start is reported at once. A session that is merely done is not reported.
+- `/sessions` lists running sessions, those that need you first, and `/status <id>` describes one.
 - Later it can pass a short instruction to a session.
 
-It only answers the one Telegram user id it is configured for and ignores every other chat. The bot token and the user id are settings on `anvil-api`.
+It only answers the one Telegram user id it is configured for, in a private chat, and ignores every other chat. It reads messages by long polling, so nothing has to reach `anvil-api` from outside; the API joins a network with outbound access for this. The bot token and the user id are settings on `anvil-api`, and without them the bot is off.
 
 ## Isolation
 

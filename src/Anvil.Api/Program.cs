@@ -4,6 +4,7 @@ using Anvil.Api.Persistence;
 using Anvil.Api.Repositories;
 using Anvil.Api.Runner;
 using Anvil.Api.Sessions;
+using Anvil.Api.Telegram;
 using Anvil.Api.Terminal;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -37,6 +38,29 @@ builder.Services.AddSingleton<SessionEvents>();
 builder.Services.AddSingleton<ISessionObserver, SignalRSessionObserver>();
 builder.Services.AddHostedService<SessionLauncher>();
 builder.Services.AddHostedService<SessionStatusMonitor>();
+builder.Services.AddOptions<TelegramOptions>()
+    .BindConfiguration(TelegramOptions.SectionName)
+    .Validate(options => options.IsComplete, "Set both the Telegram bot token and the Telegram user id, or neither.")
+    .Validate(options => options.HasValidWebUrl, "The web URL for Telegram links must be an http or https URL.")
+    .Validate(options => options.NoticeDelayMinutes >= 0, "The Telegram notice delay cannot be negative.")
+    .ValidateOnStart();
+
+var telegram = builder.Configuration.GetSection(TelegramOptions.SectionName).Get<TelegramOptions>();
+if (telegram is { IsEnabled: true, BotToken: { } botToken })
+{
+    builder.Services.AddHttpClient<ITelegramClient, TelegramBotApiClient>(http =>
+        {
+            http.BaseAddress = TelegramBotApiClient.BaseAddress(botToken);
+            http.Timeout = TelegramBotApiClient.Timeout;
+        })
+        .RemoveAllLoggers();
+    builder.Services.AddSingleton<TelegramNotifications>();
+    builder.Services.AddSingleton<ISessionObserver>(services => services.GetRequiredService<TelegramNotifications>());
+    builder.Services.AddSingleton<TelegramMessages>();
+    builder.Services.AddScoped<TelegramCommands>();
+    builder.Services.AddHostedService<TelegramBot>();
+}
+
 builder.Services.AddSignalR()
     .AddJsonProtocol(options => options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddSingleton<WebSocketRelay>();
