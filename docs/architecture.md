@@ -77,16 +77,18 @@ sequenceDiagram
 
 ## Session status
 
-Claude Code hooks in the agent image write the session state to `/run/anvil/state.json`. That directory is a per-session volume the runner can read. The agent has no network path to the runner.
+Claude Code hooks in the agent image's managed settings write what Claude is doing to `~/.anvil/activity.json` in the session's home volume. The agent has no network path to the runner.
 
-| Hook | State |
+| Hook | Activity |
 | --- | --- |
 | `SessionStart` | `Idle` |
-| `UserPromptSubmit`, `PreToolUse` | `Working` |
-| `Notification` | `WaitingForInput` |
+| `UserPromptSubmit`, `PreToolUse`, `PostToolUse` | `Working` |
+| `Notification` for a permission prompt or a question | `WaitingForInput` |
 | `Stop` | `Idle` |
 
-The runner watches the files and forwards changes to the API, which stores them, pushes them to the browser and notifies the Telegram bot.
+The runner reads the file through the Docker API without running anything in the container, and reports it with each running session. It treats the file as untrusted: anything larger than a few kilobytes or not one of the three names is ignored.
+
+Every few seconds the API compares its running sessions with the runner's. It stores the activity and when it last changed, and marks a session `Stopped` when its container has exited or is gone, for example after `/exit` in Claude Code. The browser shows the activity and lists sessions that need you first. Pushing changes to the browser and to the Telegram bot builds on this.
 
 ## Telegram bot
 

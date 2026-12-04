@@ -26,6 +26,9 @@ public sealed class RunnerClient(HttpClient http, IOptions<RunnerOptions> option
         response.EnsureSuccessStatusCode();
     }
 
+    public async Task<IReadOnlyList<RunnerSession>> ListSessionsAsync(CancellationToken cancellationToken) =>
+        await http.GetFromJsonAsync<List<RunnerSession>>("/sessions", cancellationToken) ?? [];
+
     public Task StopSessionAsync(Guid sessionId, CancellationToken cancellationToken) =>
         SendIgnoringNotFoundAsync(HttpMethod.Post, $"{SessionPath(sessionId)}/stop", cancellationToken);
 

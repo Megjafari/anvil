@@ -19,6 +19,8 @@ RUN userdel --remove node \
 
 COPY tmux.conf /etc/tmux.conf
 COPY gitconfig /etc/gitconfig
+COPY managed-settings.json /etc/claude-code/managed-settings.json
+COPY --chmod=755 activity.sh /usr/local/bin/anvil-activity
 COPY --chmod=755 entrypoint.sh /usr/local/bin/anvil-entrypoint
 COPY --chmod=755 checkout.sh /usr/local/bin/anvil-checkout
 COPY --chmod=755 git-credential.sh /usr/local/bin/git-credential-anvil

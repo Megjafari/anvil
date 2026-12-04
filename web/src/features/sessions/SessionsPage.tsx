@@ -1,7 +1,7 @@
-import type { Session } from "../../api/sessions";
 import { ErrorMessage } from "../../ui/ErrorMessage";
 import { PageHeading } from "../../ui/PageHeading";
 import { useRepositories } from "../repositories/repositoryQueries";
+import { byAttentionThenNewest } from "./sessionLifecycle";
 import { SessionList } from "./SessionList";
 import { useSessions } from "./sessionQueries";
 import { StartSessionForm } from "./StartSessionForm";
@@ -19,13 +19,13 @@ export function SessionsPage() {
         {repositories.data && <StartSessionForm repositories={repositories.data} />}
         <ErrorMessage error={sessions.error ?? repositories.error} />
         {sessions.data && (
-          <SessionList sessions={newestFirst(sessions.data)} repositoryNames={repositoryNames} now={new Date(sessions.dataUpdatedAt)} />
+          <SessionList
+            sessions={[...sessions.data].sort(byAttentionThenNewest)}
+            repositoryNames={repositoryNames}
+            now={new Date(sessions.dataUpdatedAt)}
+          />
         )}
       </div>
     </>
   );
-}
-
-function newestFirst(sessions: readonly Session[]): Session[] {
-  return [...sessions].sort((left, right) => right.createdAt.localeCompare(left.createdAt));
 }

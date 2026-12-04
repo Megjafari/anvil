@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "SessionStart": [{ "hooks": [{ "type": "command", "command": "anvil-activity Idle" }] }],
+    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "anvil-activity Working" }] }],
+    "PreToolUse": [{ "matcher": "*", "hooks": [{ "type": "command", "command": "anvil-activity Working" }] }],
+    "PostToolUse": [{ "matcher": "*", "hooks": [{ "type": "command", "command": "anvil-activity Working" }] }],
+    "Notification": [
+      {
+        "matcher": "permission_prompt|elicitation_dialog",
+        "hooks": [{ "type": "command", "command": "anvil-activity WaitingForInput" }]
+      }
+    ],
+    "Stop": [{ "hooks": [{ "type": "command", "command": "anvil-activity Idle" }] }]
+  }
+}

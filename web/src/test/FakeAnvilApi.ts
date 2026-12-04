@@ -1,6 +1,12 @@
 import { vi } from "vitest";
 import type { Repository } from "../api/repositories";
-import type { Session, SessionState } from "../api/sessions";
+import type { Session, SessionActivity, SessionState } from "../api/sessions";
+
+interface SessionDetails {
+  readonly failureReason?: string;
+  readonly activity?: SessionActivity;
+  readonly createdAt?: string;
+}
 
 type Handler = (request: Request, match: RegExpMatchArray) => Response | Promise<Response>;
 
@@ -36,14 +42,16 @@ export class FakeAnvilApi {
     return repository;
   }
 
-  addSession(repository: Repository, state: SessionState, failureReason: string | null = null): Session {
+  addSession(repository: Repository, state: SessionState, details: SessionDetails = {}): Session {
     const session = {
       id: this.newId(),
       repositoryId: repository.id,
       state,
-      createdAt: "2026-12-04T11:00:00Z",
+      createdAt: details.createdAt ?? "2026-12-04T11:00:00Z",
       endedAt: null,
-      failureReason,
+      failureReason: details.failureReason ?? null,
+      activity: details.activity ?? null,
+      activityChangedAt: details.activity ? "2026-12-04T11:30:00Z" : null,
     };
     this.sessions.push(session);
     return session;
@@ -95,7 +103,7 @@ export class FakeAnvilApi {
 
   private changeState(sessionId: string | undefined, state: SessionState): Response {
     return this.withSession(sessionId, (session) => {
-      const changed = { ...session, state, failureReason: null };
+      const changed = { ...session, state, failureReason: null, activity: null, activityChangedAt: null };
       this.sessions.splice(this.sessions.indexOf(session), 1, changed);
       return json(changed);
     });

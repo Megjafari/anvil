@@ -20,6 +20,7 @@ builder.Services.AddSingleton<IDockerClient>(_ => new DockerClientBuilder().Buil
 builder.Services.AddSingleton<SessionContainerSpecification>();
 builder.Services.AddSingleton<AgentNetwork>();
 builder.Services.AddSingleton<WorkspaceCheckout>();
+builder.Services.AddSingleton<SessionActivityReader>();
 builder.Services.AddSingleton<ISessionRuntime, DockerSessionRuntime>();
 builder.Services.AddSingleton<ITerminalAttacher, DockerTerminalAttacher>();
 builder.Services.AddSingleton<TerminalBridge>();

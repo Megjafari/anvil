@@ -30,6 +30,8 @@ The API refuses to start when a required setting is missing, and applies pending
 
 Session states are `Starting`, `Running`, `Stopped` and `Failed`. When the runner cannot start a container, the session becomes `Failed` with the reason in `failureReason`.
 
+A running session also has an `activity`, `Idle`, `Working` or `WaitingForInput`, and `activityChangedAt`. A background service reads them from the runner every three seconds and stops sessions whose container has exited or is gone.
+
 The terminal uses the runner's protocol unchanged: binary frames for terminal bytes, text frames for `{"type":"resize","columns":120,"rows":40}`.
 
 ## Run locally

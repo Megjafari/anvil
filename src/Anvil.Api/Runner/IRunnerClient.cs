@@ -6,6 +6,8 @@ public interface IRunnerClient
 {
     Task StartSessionAsync(Guid sessionId, string cloneUrl, CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<RunnerSession>> ListSessionsAsync(CancellationToken cancellationToken);
+
     Task StopSessionAsync(Guid sessionId, CancellationToken cancellationToken);
 
     Task DeleteSessionAsync(Guid sessionId, CancellationToken cancellationToken);

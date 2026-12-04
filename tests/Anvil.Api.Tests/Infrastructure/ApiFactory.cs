@@ -1,8 +1,10 @@
 using Anvil.Api.Runner;
+using Anvil.Api.Sessions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Testcontainers.PostgreSql;
 
 namespace Anvil.Api.Tests.Infrastructure;
@@ -26,6 +28,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("ConnectionStrings:Anvil", _postgres.GetConnectionString());
         builder.UseSetting("Runner:BaseUrl", "http://runner.test");
         builder.UseSetting("Runner:ApiKey", "test-runner-key-that-is-long-enough-to-pass");
-        builder.ConfigureServices(services => services.Replace(ServiceDescriptor.Singleton<IRunnerClient>(Runner)));
+        builder.ConfigureServices(services =>
+        {
+            services.Replace(ServiceDescriptor.Singleton<IRunnerClient>(Runner));
+            services.RemoveAll<IHostedService>();
+        });
     }
 }

@@ -28,7 +28,7 @@ internal sealed class DockerTestSession : IAsyncDisposable
         AgentNetwork = new AgentNetwork(Docker, options, NullLogger<AgentNetwork>.Instance);
         var specification = new SessionContainerSpecification(options);
         Checkout = new WorkspaceCheckout(Docker, specification, NullLogger<WorkspaceCheckout>.Instance);
-        Runtime = new DockerSessionRuntime(Docker, specification, AgentNetwork, Checkout);
+        Runtime = new DockerSessionRuntime(Docker, specification, AgentNetwork, Checkout, new SessionActivityReader(Docker));
         Terminals = new DockerTerminalAttacher(Docker, NullLogger<DockerTerminalAttacher>.Instance);
     }
 

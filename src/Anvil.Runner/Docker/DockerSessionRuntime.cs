@@ -8,7 +8,8 @@ public sealed class DockerSessionRuntime(
     IDockerClient docker,
     SessionContainerSpecification specification,
     AgentNetwork network,
-    WorkspaceCheckout checkout) : ISessionRuntime
+    WorkspaceCheckout checkout,
+    SessionActivityReader activities) : ISessionRuntime
 {
     public async Task<Session> StartAsync(SessionId id, RepositoryUrl repository, CancellationToken cancellationToken)
     {
@@ -24,13 +25,14 @@ public sealed class DockerSessionRuntime(
     public async Task<IReadOnlyList<Session>> ListAsync(CancellationToken cancellationToken)
     {
         var containers = await ListContainersAsync(SessionResources.AllSessionsFilter(), cancellationToken);
-        return [.. containers.Select(ToSession).OrderBy(session => session.CreatedAt)];
+        var sessions = await Task.WhenAll(containers.Select(container => ToSessionAsync(container, cancellationToken)));
+        return [.. sessions.OrderBy(session => session.CreatedAt)];
     }
 
     public async Task<Session?> FindAsync(SessionId id, CancellationToken cancellationToken)
     {
         var container = await FindContainerAsync(id, cancellationToken);
-        return container is null ? null : ToSession(container);
+        return container is null ? null : await ToSessionAsync(container, cancellationToken);
     }
 
     public async Task<bool> StopAsync(SessionId id, CancellationToken cancellationToken)
@@ -90,10 +92,19 @@ public sealed class DockerSessionRuntime(
             new ContainersListParameters { All = true, Filters = filters },
             cancellationToken);
 
-    private static Session ToSession(ContainerListResponse container) => new(
-        SessionIdOf(container),
-        SessionStates.FromContainerState(container.State),
-        new DateTimeOffset(container.Created.ToUniversalTime()));
+    private async Task<Session> ToSessionAsync(ContainerListResponse container, CancellationToken cancellationToken)
+    {
+        var state = SessionStates.FromContainerState(container.State);
+        var activity = state == SessionState.Running
+            ? await activities.ReadAsync(container.ID, cancellationToken)
+            : null;
+
+        return new Session(
+            SessionIdOf(container),
+            state,
+            new DateTimeOffset(container.Created.ToUniversalTime()),
+            activity);
+    }
 
     private static SessionId SessionIdOf(ContainerListResponse container) =>
         container.Labels is not null

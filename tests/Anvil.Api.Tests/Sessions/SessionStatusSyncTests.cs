@@ -1,0 +1,82 @@
+using Anvil.Api.Sessions;
+using Anvil.Api.Tests.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Anvil.Api.Tests.Sessions;
+
+public sealed class SessionStatusSyncTests(ApiFactory factory) : IClassFixture<ApiFactory>
+{
+    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+
+    private readonly ApiClient _api = new(factory.CreateClient());
+
+    private async Task<int> SyncAsync()
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<SessionStatusSync>().SyncAsync(Cancellation);
+    }
+
+    private async Task<SessionResponse> GetSessionAsync(Guid id) =>
+        await ApiClient.ReadAsync<SessionResponse>(await _api.Http.GetAsync($"/api/sessions/{id}", Cancellation));
+
+    [Fact]
+    public async Task Sync_StoresWhatTheSessionIsDoing()
+    {
+        var session = await _api.StartSessionAsync((await _api.RegisterRepositoryAsync()).Id);
+        factory.Runner.ReportActivity(session.Id, "WaitingForInput");
+
+        await SyncAsync();
+        var synced = await GetSessionAsync(session.Id);
+
+        Assert.Equal(SessionState.Running, synced.State);
+        Assert.Equal(SessionActivity.WaitingForInput, synced.Activity);
+        Assert.NotNull(synced.ActivityChangedAt);
+    }
+
+    [Fact]
+    public async Task Sync_StopsASessionWhoseContainerExited()
+    {
+        var session = await _api.StartSessionAsync((await _api.RegisterRepositoryAsync()).Id);
+        factory.Runner.ExitContainer(session.Id);
+
+        await SyncAsync();
+        var synced = await GetSessionAsync(session.Id);
+
+        Assert.Equal(SessionState.Stopped, synced.State);
+        Assert.NotNull(synced.EndedAt);
+        Assert.Null(synced.Activity);
+    }
+
+    [Fact]
+    public async Task Sync_StopsASessionWhoseContainerIsGone()
+    {
+        var session = await _api.StartSessionAsync((await _api.RegisterRepositoryAsync()).Id);
+        factory.Runner.Containers.TryRemove(session.Id, out _);
+
+        await SyncAsync();
+
+        Assert.Equal(SessionState.Stopped, (await GetSessionAsync(session.Id)).State);
+    }
+
+    [Fact]
+    public async Task Sync_LeavesFailedSessionsAlone()
+    {
+        var repository = await _api.RegisterRepositoryAsync();
+        factory.Runner.CheckoutFailure = "Could not fetch the repository.";
+        SessionResponse session;
+        try
+        {
+            session = await _api.StartSessionAsync(repository.Id);
+        }
+        finally
+        {
+            factory.Runner.CheckoutFailure = null;
+        }
+
+        await SyncAsync();
+        var synced = await GetSessionAsync(session.Id);
+
+        Assert.Equal(SessionState.Failed, synced.State);
+        Assert.Equal("Could not fetch the repository.", synced.FailureReason);
+    }
+}

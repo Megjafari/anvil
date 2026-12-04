@@ -2,6 +2,8 @@ import { ApiError, postJson, requestJson, requestWithoutContent } from "./http";
 
 export type SessionState = "Starting" | "Running" | "Stopped" | "Failed";
 
+export type SessionActivity = "Idle" | "Working" | "WaitingForInput";
+
 export interface Session {
   readonly id: string;
   readonly repositoryId: string;
@@ -9,6 +11,8 @@ export interface Session {
   readonly createdAt: string;
   readonly endedAt: string | null;
   readonly failureReason: string | null;
+  readonly activity: SessionActivity | null;
+  readonly activityChangedAt: string | null;
 }
 
 const sessionsPath = "/api/sessions";

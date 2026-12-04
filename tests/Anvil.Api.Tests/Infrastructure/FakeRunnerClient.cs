@@ -10,6 +10,10 @@ internal sealed class FakeRunnerClient : IRunnerClient
 
     public ConcurrentDictionary<Guid, string> CloneUrls { get; } = new();
 
+    public ConcurrentDictionary<Guid, RunnerSession> Containers { get; } = new();
+
+    public bool FailListing { get; set; }
+
     public bool FailStarts { get; set; }
 
     public string? CheckoutFailure { get; set; }
@@ -26,20 +30,37 @@ internal sealed class FakeRunnerClient : IRunnerClient
             return Task.FromException(new HttpRequestException("runner unavailable"));
         }
 
-        return CheckoutFailure is { } reason
-            ? Task.FromException(new SessionStartFailedException(reason))
-            : Task.CompletedTask;
+        if (CheckoutFailure is { } reason)
+        {
+            return Task.FromException(new SessionStartFailedException(reason));
+        }
+
+        Containers[sessionId] = new RunnerSession(sessionId.ToString("N"), "Running", null);
+        return Task.CompletedTask;
     }
+
+    public Task<IReadOnlyList<RunnerSession>> ListSessionsAsync(CancellationToken cancellationToken) =>
+        FailListing
+            ? Task.FromException<IReadOnlyList<RunnerSession>>(new HttpRequestException("runner unavailable"))
+            : Task.FromResult<IReadOnlyList<RunnerSession>>([.. Containers.Values]);
+
+    public void ReportActivity(Guid sessionId, string activity) =>
+        Containers[sessionId] = Containers[sessionId] with { Activity = activity };
+
+    public void ExitContainer(Guid sessionId) =>
+        Containers[sessionId] = Containers[sessionId] with { State = "Exited", Activity = null };
 
     public Task StopSessionAsync(Guid sessionId, CancellationToken cancellationToken)
     {
         Calls.Enqueue(("stop", sessionId));
+        Containers.TryRemove(sessionId, out _);
         return Task.CompletedTask;
     }
 
     public Task DeleteSessionAsync(Guid sessionId, CancellationToken cancellationToken)
     {
         Calls.Enqueue(("delete", sessionId));
+        Containers.TryRemove(sessionId, out _);
         return Task.CompletedTask;
     }
 
