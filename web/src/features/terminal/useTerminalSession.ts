@@ -1,10 +1,10 @@
 import { useEffect, useState, type RefObject } from "react";
-import { startSession } from "../../api/runner";
+import { fetchSession } from "../../api/sessions";
 import { createTerminal } from "./createTerminal";
 import { TerminalConnection, type ConnectionState } from "./TerminalConnection";
 
 export function useTerminalSession(sessionId: string, container: RefObject<HTMLElement | null>): ConnectionState {
-  const [state, setState] = useState<ConnectionState>("starting");
+  const [state, setState] = useState<ConnectionState>("loading");
 
   useEffect(() => {
     const element = container.current;
@@ -22,9 +22,15 @@ export function useTerminalSession(sessionId: string, container: RefObject<HTMLE
     });
     const abort = new AbortController();
 
-    startSession(sessionId, abort.signal).then(
-      () => {
-        connection.open();
+    fetchSession(sessionId, abort.signal).then(
+      (session) => {
+        if (!session) {
+          setState("missing");
+        } else if (session.state !== "Running") {
+          setState("notRunning");
+        } else {
+          connection.open();
+        }
       },
       () => {
         if (!abort.signal.aborted) {

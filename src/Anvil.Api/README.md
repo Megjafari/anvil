@@ -1,0 +1,65 @@
+# Anvil.Api
+
+The backend the web app talks to. It stores repositories and sessions in PostgreSQL, asks the runner to start and stop session containers, and relays terminal WebSockets to the runner. The runner's address and key never reach the browser.
+
+## Configuration
+
+| Setting | Environment variable | Description |
+| --- | --- | --- |
+| `ConnectionStrings:Anvil` | `ConnectionStrings__Anvil` | PostgreSQL connection string. Required |
+| `Runner:BaseUrl` | `Runner__BaseUrl` | Address of `anvil-runner`. Required |
+| `Runner:ApiKey` | `Runner__ApiKey` | Same key as the runner's `Runner:ApiKey`. Required, at least 32 characters |
+
+The API refuses to start when a required setting is missing, and applies pending database migrations on start.
+
+## API
+
+| Method | Path | Result |
+| --- | --- | --- |
+| `GET` | `/healthz` | `200` |
+| `GET` | `/api/repositories` | All repositories |
+| `POST` | `/api/repositories` | Registers `{ "name", "cloneUrl" }`. The URL must be https without credentials, names are unique |
+| `DELETE` | `/api/repositories/{id}` | Removes a repository, or `409` while it has sessions |
+| `GET` | `/api/sessions` | All sessions |
+| `GET` | `/api/sessions/{id}` | One session, or `404` |
+| `POST` | `/api/sessions` | Starts a new session for `{ "repositoryId" }` |
+| `POST` | `/api/sessions/{id}/start` | Starts a stopped or failed session again and resumes its conversation |
+| `POST` | `/api/sessions/{id}/stop` | Stops the container and keeps its volumes |
+| `DELETE` | `/api/sessions/{id}` | Removes the container and its volumes |
+| `GET` | `/api/sessions/{id}/terminal?columns=&rows=` | WebSocket relayed to the runner, or `409` when the session is not running |
+
+Session states are `Starting`, `Running`, `Stopped` and `Failed`. When the runner cannot start a container, the session becomes `Failed` with the reason in `failureReason`.
+
+The terminal uses the runner's protocol unchanged: binary frames for terminal bytes, text frames for `{"type":"resize","columns":120,"rows":40}`.
+
+## Run locally
+
+The whole stack runs with Docker Compose, see [deploy/compose](../../deploy/compose/README.md). To run the API from source instead, start PostgreSQL on loopback:
+
+```bash
+docker run -d --name anvil-postgres -e POSTGRES_USER=anvil -e POSTGRES_DB=anvil -e POSTGRES_HOST_AUTH_METHOD=trust -p 127.0.0.1:5432:5432 postgres:18-alpine
+```
+
+Start the runner as its [README](../Anvil.Runner/README.md) describes, then the API with the same key on `http://127.0.0.1:5080`:
+
+```bash
+ASPNETCORE_ENVIRONMENT=Development Runner__ApiKey=<runner key> dotnet run --project src/Anvil.Api
+```
+
+## Migrations
+
+```bash
+dotnet tool restore
+```
+
+```bash
+dotnet ef migrations add <Name> --project src/Anvil.Api --output-dir Persistence/Migrations
+```
+
+## Tests
+
+```bash
+dotnet test
+```
+
+The tests start PostgreSQL with Testcontainers, so Docker must be running. The runner is replaced by a fake.

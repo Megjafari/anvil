@@ -1,0 +1,55 @@
+using System.Text.Json.Serialization;
+using Anvil.Api.Persistence;
+using Anvil.Api.Repositories;
+using Anvil.Api.Runner;
+using Anvil.Api.Sessions;
+using Anvil.Api.Terminal;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+
+var builder = WebApplication.CreateBuilder(args);
+
+var connectionString = builder.Configuration.GetConnectionString("Anvil")
+    ?? throw new InvalidOperationException("The connection string 'Anvil' is not configured.");
+
+builder.Services.AddDbContext<AnvilDbContext>(options => options.UseNpgsql(connectionString));
+builder.Services.AddSingleton(TimeProvider.System);
+
+builder.Services.AddOptions<RunnerOptions>()
+    .BindConfiguration(RunnerOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
+builder.Services.AddHttpClient<IRunnerClient, RunnerClient>((services, http) =>
+{
+    var runner = services.GetRequiredService<IOptions<RunnerOptions>>().Value;
+    http.BaseAddress = new Uri(runner.BaseUrl);
+    http.DefaultRequestHeaders.Add(RunnerClient.ApiKeyHeader, runner.ApiKey);
+});
+
+builder.Services.AddScoped<RepositoryService>();
+builder.Services.AddScoped<SessionService>();
+builder.Services.AddSingleton<WebSocketRelay>();
+builder.Services.AddProblemDetails();
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+
+var app = builder.Build();
+
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    await scope.ServiceProvider.GetRequiredService<AnvilDbContext>().Database.MigrateAsync();
+}
+
+app.UseExceptionHandler();
+app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(30) });
+
+app.MapGet("/healthz", () => TypedResults.Ok());
+app.MapGroup("/api")
+    .MapRepositoryEndpoints()
+    .MapSessionEndpoints()
+    .MapTerminalEndpoints();
+
+await app.RunAsync();
+
+public partial class Program;

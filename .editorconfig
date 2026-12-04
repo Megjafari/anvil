@@ -1,0 +1,4 @@
+root = true
+
+[src/Anvil.Api/Persistence/Migrations/*.cs]
+generated_code = true
