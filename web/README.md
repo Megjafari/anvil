@@ -8,7 +8,7 @@ The dashboard: repositories, sessions and a terminal for each session. Built wit
 | `/repositories` | Registered repositories, add and remove |
 | `/sessions/{id}` | Full-screen terminal for a running session, with start, stop and delete |
 
-Session state is refreshed every few seconds. The terminal reconnects with backoff when the connection drops, and closes when the session stops.
+A running session shows what Claude is doing: Working, Needs you or Done, and sessions that need you come first. Session state is refreshed every few seconds. The terminal reconnects with backoff when the connection drops, and closes when the session stops.
 
 ## Run locally
 

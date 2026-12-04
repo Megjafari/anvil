@@ -26,7 +26,7 @@ Every `/sessions` endpoint requires the `X-Anvil-Runner-Key` header. Session ids
 | Method | Path | Result |
 | --- | --- | --- |
 | `GET` | `/healthz` | `200` |
-| `GET` | `/sessions` | All sessions |
+| `GET` | `/sessions` | All sessions. A running session includes its `activity` from the agent's hooks, or `null` before the first report |
 | `GET` | `/sessions/{id}` | One session, or `404` |
 | `PUT` | `/sessions/{id}` | Takes `{ "cloneUrl": "https://..." }`. Checks the repository out and starts the session if needed. Idempotent. `400` for a clone URL that is not plain https, `422` with the reason when the checkout fails |
 | `POST` | `/sessions/{id}/stop` | Removes the container and keeps its volumes, or `404` |
