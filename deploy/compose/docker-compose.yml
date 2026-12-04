@@ -28,6 +28,8 @@ services:
       SessionContainers__Network: anvil-agents
       SessionContainers__ClaudeCodeToken: ${CLAUDE_CODE_OAUTH_TOKEN:-}
       SessionContainers__GitHubToken: ${ANVIL_GITHUB_TOKEN:-}
+      SessionContainers__GitName: ${ANVIL_GIT_NAME:-}
+      SessionContainers__GitEmail: ${ANVIL_GIT_EMAIL:-}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     networks: [backend]
