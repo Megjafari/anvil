@@ -5,11 +5,9 @@ on:
     branches: [main]
     paths:
       - agent/**
-      - .github/workflows/agent-image.yml
   pull_request:
     paths:
       - agent/**
-      - .github/workflows/agent-image.yml
 
 permissions:
   contents: read
