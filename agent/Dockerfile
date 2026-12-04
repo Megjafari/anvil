@@ -14,11 +14,14 @@ RUN npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" \
 
 RUN userdel --remove node \
     && useradd --create-home --uid 1000 --shell /bin/bash agent \
-    && mkdir /workspace \
-    && chown agent:agent /workspace
+    && mkdir /workspace /mirrors \
+    && chown agent:agent /workspace /mirrors
 
 COPY tmux.conf /etc/tmux.conf
+COPY gitconfig /etc/gitconfig
 COPY --chmod=755 entrypoint.sh /usr/local/bin/anvil-entrypoint
+COPY --chmod=755 checkout.sh /usr/local/bin/anvil-checkout
+COPY --chmod=755 git-credential.sh /usr/local/bin/git-credential-anvil
 
 ENV HOME=/home/agent \
     LANG=C.UTF-8 \
