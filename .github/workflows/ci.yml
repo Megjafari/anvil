@@ -17,3 +17,10 @@ jobs:
     uses: Megjafari/platform-pipelines/.github/workflows/reusable-lint.yml@v1
     permissions:
       contents: read
+
+  dotnet:
+    uses: Megjafari/platform-pipelines/.github/workflows/reusable-dotnet-ci.yml@v1
+    permissions:
+      contents: read
+    with:
+      dotnet-version: "10.0.x"
