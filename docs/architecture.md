@@ -40,10 +40,10 @@ The runner is still the most privileged part of the system. In a later step the 
 ## Session lifecycle
 
 1. The user starts a session for a repository.
-2. The API stores the session as `Starting` and asks the runner to create it.
+2. The API stores the session as `Starting`, answers at once and queues the start. A background service in the API asks the runner to create it, a few sessions at a time. Sessions still `Starting` when the API restarts are queued again.
 3. The runner starts a short-lived checkout container from the agent image. It refreshes the runner's mirror of the repository, clones it into the session's workspace volume on a new branch `anvil/<session-id>`, and exits. The runner then starts the session container with that clone mounted at `/workspace`. If the checkout fails, the session becomes `Failed` with the reason.
 4. The container entrypoint starts a tmux session running `claude`.
-5. The runner reports `Running`. The API pushes the change to the browser over SignalR.
+5. The API marks the session `Running`, or `Failed` with the reason, and pushes the change to the browser over SignalR. If the user stopped or deleted the session while it was starting, the API stops or removes the new container instead.
 6. Stopping kills the container. The clone is kept until the user deletes the session, so no work is lost.
 
 ### Clone per session, not worktree
@@ -88,7 +88,13 @@ Claude Code hooks in the agent image's managed settings write what Claude is doi
 
 The runner reads the file through the Docker API without running anything in the container, and reports it with each running session. It treats the file as untrusted: anything larger than a few kilobytes or not one of the three names is ignored.
 
-Every few seconds the API compares its running sessions with the runner's. It stores the activity and when it last changed, and marks a session `Stopped` when its container has exited or is gone, for example after `/exit` in Claude Code. The browser shows the activity and lists sessions that need you first. Pushing changes to the browser and to the Telegram bot builds on this.
+Every few seconds the API compares its running sessions with the runner's. It stores the activity and when it last changed, and marks a session `Stopped` when its container has exited or is gone, for example after `/exit` in Claude Code. The browser shows the activity and lists sessions that need you first.
+
+## Live updates
+
+Every change to a session, whether from a user action, a background start or the status check, is published as a session event inside the API. Observers receive the whole session after the change is saved, or its id when it is deleted. One observer is a SignalR hub at `/api/hubs/sessions` that sends `SessionChanged` and `SessionDeleted` to every connected browser. The Telegram bot is another observer of the same events.
+
+The browser updates its cached sessions from these events instead of polling. While the connection is down it falls back to polling every few seconds, and it reloads the sessions once it reconnects so nothing missed is lost.
 
 ## Telegram bot
 

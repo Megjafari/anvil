@@ -24,7 +24,7 @@ export class FakeAnvilApi {
     ["GET", /^\/api\/sessions$/, () => json(this.sessions)],
     ["POST", /^\/api\/sessions$/, (request) => this.startSession(request)],
     ["GET", new RegExp(`^/api/sessions/${guid}$`), (_, match) => this.withSession(match[1], (session) => json(session))],
-    ["POST", new RegExp(`^/api/sessions/${guid}/start$`), (_, match) => this.changeState(match[1], "Running")],
+    ["POST", new RegExp(`^/api/sessions/${guid}/start$`), (_, match) => this.changeState(match[1], "Starting")],
     ["POST", new RegExp(`^/api/sessions/${guid}/stop$`), (_, match) => this.changeState(match[1], "Stopped")],
     ["DELETE", new RegExp(`^/api/sessions/${guid}$`), (_, match) => this.deleteSession(match[1] ?? "")],
   ];
@@ -55,6 +55,18 @@ export class FakeAnvilApi {
     };
     this.sessions.push(session);
     return session;
+  }
+
+  updateSession(sessionId: string, changes: Partial<Omit<Session, "id">>): Session {
+    const index = this.sessions.findIndex((session) => session.id === sessionId);
+    const current = this.sessions[index];
+    if (!current) {
+      throw new Error(`No session ${sessionId}.`);
+    }
+
+    const changed = { ...current, ...changes };
+    this.sessions.splice(index, 1, changed);
+    return changed;
   }
 
   private async handle(request: Request): Promise<Response> {
@@ -98,7 +110,7 @@ export class FakeAnvilApi {
       return json({ errors: { RepositoryId: ["No repository with this id exists."] } }, 400);
     }
 
-    return json(this.addSession(repository, "Running"), 201);
+    return json(this.addSession(repository, "Starting"), 201);
   }
 
   private changeState(sessionId: string | undefined, state: SessionState): Response {

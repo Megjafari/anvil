@@ -18,25 +18,31 @@ internal sealed class FakeRunnerClient : IRunnerClient
 
     public string? CheckoutFailure { get; set; }
 
+    public TaskCompletionSource? StartGate { get; set; }
+
     public Func<Guid, int, int, CancellationToken, Task<WebSocket>>? TerminalFactory { get; set; }
 
-    public Task StartSessionAsync(Guid sessionId, string cloneUrl, CancellationToken cancellationToken)
+    public async Task StartSessionAsync(Guid sessionId, string cloneUrl, CancellationToken cancellationToken)
     {
         Calls.Enqueue(("start", sessionId));
         CloneUrls[sessionId] = cloneUrl;
 
+        if (StartGate is { } gate)
+        {
+            await gate.Task.WaitAsync(cancellationToken);
+        }
+
         if (FailStarts)
         {
-            return Task.FromException(new HttpRequestException("runner unavailable"));
+            throw new HttpRequestException("runner unavailable");
         }
 
         if (CheckoutFailure is { } reason)
         {
-            return Task.FromException(new SessionStartFailedException(reason));
+            throw new SessionStartFailedException(reason);
         }
 
         Containers[sessionId] = new RunnerSession(sessionId.ToString("N"), "Running", null);
-        return Task.CompletedTask;
     }
 
     public Task<IReadOnlyList<RunnerSession>> ListSessionsAsync(CancellationToken cancellationToken) =>

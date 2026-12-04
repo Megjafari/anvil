@@ -8,19 +8,20 @@ import {
   stopSession,
   type Session,
 } from "../../api/sessions";
+import { useLiveConnection } from "./LiveSessions";
+import { sessionKey, sessionsKey } from "./sessionKeys";
 
-const sessionsKey = ["sessions"] as const;
-const refreshIntervalMs = 5_000;
+const fallbackRefreshIntervalMs = 5_000;
 
-function sessionKey(sessionId: string) {
-  return [...sessionsKey, sessionId] as const;
+function useRefreshInterval(): number | false {
+  return useLiveConnection() ? false : fallbackRefreshIntervalMs;
 }
 
 export function useSessions() {
   return useQuery({
     queryKey: sessionsKey,
     queryFn: ({ signal }) => listSessions(signal),
-    refetchInterval: refreshIntervalMs,
+    refetchInterval: useRefreshInterval(),
   });
 }
 
@@ -28,7 +29,7 @@ export function useSession(sessionId: string) {
   return useQuery({
     queryKey: sessionKey(sessionId),
     queryFn: ({ signal }) => fetchSession(sessionId, signal),
-    refetchInterval: refreshIntervalMs,
+    refetchInterval: useRefreshInterval(),
   });
 }
 
@@ -61,7 +62,7 @@ function useSessionMutation(change: (id: string) => Promise<Session>) {
     mutationFn: change,
     onSuccess: async (session) => {
       queryClient.setQueryData(sessionKey(session.id), session);
-      await queryClient.invalidateQueries({ queryKey: sessionsKey, exact: true });
+      await queryClient.invalidateQueries({ queryKey: sessionsKey });
     },
   });
 }

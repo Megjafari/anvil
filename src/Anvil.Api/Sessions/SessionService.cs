@@ -7,6 +7,8 @@ namespace Anvil.Api.Sessions;
 public sealed class SessionService(
     AnvilDbContext db,
     IRunnerClient runner,
+    SessionLaunchQueue launches,
+    SessionEvents events,
     TimeProvider time,
     ILogger<SessionService> logger)
 {
@@ -18,23 +20,21 @@ public sealed class SessionService(
 
     public async Task<Session?> StartNewAsync(Guid repositoryId, CancellationToken cancellationToken)
     {
-        var cloneUrl = await CloneUrlOfAsync(repositoryId, cancellationToken);
-        if (cloneUrl is null)
+        if (!await db.Repositories.AnyAsync(repository => repository.Id == repositoryId, cancellationToken))
         {
             return null;
         }
 
         var session = Session.Create(repositoryId, time);
         db.Sessions.Add(session);
-        await db.SaveChangesAsync(cancellationToken);
-
-        await LaunchAsync(session, cloneUrl, cancellationToken);
+        await SaveAndPublishAsync(session, cancellationToken);
+        launches.Enqueue(session.Id);
         return session;
     }
 
     public async Task<Session?> RestartAsync(Guid id, CancellationToken cancellationToken)
     {
-        var session = await db.Sessions.SingleOrDefaultAsync(candidate => candidate.Id == id, cancellationToken);
+        var session = await TrackedAsync(id, cancellationToken);
         if (session is null)
         {
             return null;
@@ -42,11 +42,9 @@ public sealed class SessionService(
 
         if (session.State is SessionState.Stopped or SessionState.Failed)
         {
-            var cloneUrl = await CloneUrlOfAsync(session.RepositoryId, cancellationToken)
-                ?? throw new InvalidOperationException($"Session {id} belongs to a repository that no longer exists.");
             session.Restart();
-            await db.SaveChangesAsync(cancellationToken);
-            await LaunchAsync(session, cloneUrl, cancellationToken);
+            await SaveAndPublishAsync(session, cancellationToken);
+            launches.Enqueue(session.Id);
         }
 
         return session;
@@ -54,7 +52,7 @@ public sealed class SessionService(
 
     public async Task<Session?> StopAsync(Guid id, CancellationToken cancellationToken)
     {
-        var session = await db.Sessions.SingleOrDefaultAsync(candidate => candidate.Id == id, cancellationToken);
+        var session = await TrackedAsync(id, cancellationToken);
         if (session is null)
         {
             return null;
@@ -62,13 +60,13 @@ public sealed class SessionService(
 
         await runner.StopSessionAsync(id, cancellationToken);
         session.Stop(time);
-        await db.SaveChangesAsync(cancellationToken);
+        await SaveAndPublishAsync(session, cancellationToken);
         return session;
     }
 
     public async Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken)
     {
-        var session = await db.Sessions.SingleOrDefaultAsync(candidate => candidate.Id == id, cancellationToken);
+        var session = await TrackedAsync(id, cancellationToken);
         if (session is null)
         {
             return false;
@@ -77,33 +75,87 @@ public sealed class SessionService(
         await runner.DeleteSessionAsync(id, cancellationToken);
         db.Sessions.Remove(session);
         await db.SaveChangesAsync(cancellationToken);
+        await events.DeletedAsync(id, cancellationToken);
         return true;
     }
 
-    private Task<string?> CloneUrlOfAsync(Guid repositoryId, CancellationToken cancellationToken) =>
-        db.Repositories
-            .Where(repository => repository.Id == repositoryId)
-            .Select(repository => repository.CloneUrl)
-            .SingleOrDefaultAsync(cancellationToken);
+    public async Task LaunchAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var session = await TrackedAsync(id, cancellationToken);
+        if (session is not { State: SessionState.Starting })
+        {
+            return;
+        }
 
-    private async Task LaunchAsync(Session session, string cloneUrl, CancellationToken cancellationToken)
+        var cloneUrl = await db.Repositories
+            .Where(repository => repository.Id == session.RepositoryId)
+            .Select(repository => repository.CloneUrl)
+            .SingleAsync(cancellationToken);
+        var failure = await StartOnRunnerAsync(session.Id, cloneUrl, cancellationToken);
+
+        if (!await IsStillStartingAsync(session, cancellationToken))
+        {
+            await CleanUpAbandonedLaunchAsync(session, cancellationToken);
+            return;
+        }
+
+        if (failure is null)
+        {
+            session.MarkRunning();
+        }
+        else
+        {
+            session.Fail(failure, time);
+        }
+
+        await SaveAndPublishAsync(session, cancellationToken);
+    }
+
+    private async Task<string?> StartOnRunnerAsync(Guid id, string cloneUrl, CancellationToken cancellationToken)
     {
         try
         {
-            await runner.StartSessionAsync(session.Id, cloneUrl, cancellationToken);
-            session.MarkRunning();
+            await runner.StartSessionAsync(id, cloneUrl, cancellationToken);
+            return null;
         }
         catch (SessionStartFailedException exception)
         {
-            logger.LogWarning("Session {SessionId} failed to start: {Reason}", session.Id, exception.Message);
-            session.Fail(exception.Message, time);
+            logger.LogWarning("Session {SessionId} failed to start: {Reason}", id, exception.Message);
+            return exception.Message;
         }
         catch (HttpRequestException exception)
         {
-            logger.LogError(exception, "The runner could not start session {SessionId}", session.Id);
-            session.Fail("The runner could not start the session.", time);
+            logger.LogError(exception, "The runner could not start session {SessionId}", id);
+            return "The runner could not start the session.";
         }
+    }
 
+    private async Task<bool> IsStillStartingAsync(Session session, CancellationToken cancellationToken)
+    {
+        var entry = db.Entry(session);
+        await entry.ReloadAsync(cancellationToken);
+        return entry.State != EntityState.Detached && session.State == SessionState.Starting;
+    }
+
+    private async Task CleanUpAbandonedLaunchAsync(Session session, CancellationToken cancellationToken)
+    {
+        logger.LogInformation("Session {SessionId} was stopped or deleted while it started", session.Id);
+        if (db.Entry(session).State == EntityState.Detached)
+        {
+            await runner.DeleteSessionAsync(session.Id, cancellationToken);
+        }
+        else
+        {
+            await runner.StopSessionAsync(session.Id, cancellationToken);
+        }
+    }
+
+    private Task<Session?> TrackedAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Sessions.SingleOrDefaultAsync(session => session.Id == id, cancellationToken);
+
+    private async Task SaveAndPublishAsync(Session session, CancellationToken cancellationToken)
+    {
         await db.SaveChangesAsync(cancellationToken);
+        await events.ChangedAsync(session, cancellationToken);
     }
 }

@@ -1,7 +1,8 @@
-import { screen } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { FakeAnvilApi } from "../../test/FakeAnvilApi";
+import { FakeSessionEvents } from "../../test/FakeSessionEvents";
 import { renderApp } from "../../test/renderApp";
 
 describe("SessionsPage", () => {
@@ -55,7 +56,55 @@ describe("SessionsPage", () => {
       return started;
     });
     expect(session.repositoryId).toBe(blog.id);
-    expect(await screen.findByText(`Terminal for ${session.id}`)).toBeInTheDocument();
+    expect(await screen.findByRole("status", { name: "Starting session" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(`/sessions/${session.id}`);
+  });
+
+  it("updates the list live without asking the API again", async () => {
+    const api = new FakeAnvilApi().install();
+    const anvil = api.addRepository("anvil");
+    const blog = api.addRepository("blog");
+    const running = api.addSession(anvil, "Running", { activity: "Working" });
+    const events = new FakeSessionEvents();
+    renderApp("/", events);
+    expect(await screen.findByRole("link", { name: /anvil/ })).toHaveTextContent("Working");
+
+    act(() => {
+      events.sessionChanged(api.updateSession(running.id, { activity: "WaitingForInput" }));
+      events.sessionChanged(api.addSession(blog, "Starting"));
+    });
+
+    expect(await screen.findByRole("link", { name: /anvil/ })).toHaveTextContent("Needs you");
+    expect(screen.getByRole("link", { name: /blog/ })).toHaveTextContent("Starting");
+
+    act(() => { events.sessionDeleted(running.id); });
+
+    await waitFor(() => { expect(screen.queryByRole("link", { name: /anvil/ })).not.toBeInTheDocument(); });
+    expect(api.requests.filter((request) => request === "GET /api/sessions")).toHaveLength(1);
+  });
+
+  it("learns about a repository registered elsewhere when its session arrives", async () => {
+    const api = new FakeAnvilApi().install();
+    const events = new FakeSessionEvents();
+    renderApp("/", events);
+    expect(await screen.findByText("No sessions yet")).toBeInTheDocument();
+
+    const session = api.addSession(api.addRepository("blog"), "Starting");
+    act(() => { events.sessionChanged(session); });
+
+    expect(await screen.findByRole("link", { name: /blog/ })).toHaveTextContent("Starting");
+  });
+
+  it("catches up on what it missed when the connection comes back", async () => {
+    const api = new FakeAnvilApi().install();
+    const anvil = api.addRepository("anvil");
+    const events = new FakeSessionEvents(false);
+    renderApp("/", events);
+    expect(await screen.findByText("No sessions yet")).toBeInTheDocument();
+
+    api.addSession(anvil, "Running");
+    act(() => { events.connectionChanged(true); });
+
+    expect(await screen.findByRole("link", { name: /anvil/ })).toHaveTextContent("Running");
   });
 });

@@ -22,15 +22,17 @@ The API refuses to start when a required setting is missing, and applies pending
 | `DELETE` | `/api/repositories/{id}` | Removes a repository, or `409` while it has sessions |
 | `GET` | `/api/sessions` | All sessions |
 | `GET` | `/api/sessions/{id}` | One session, or `404` |
-| `POST` | `/api/sessions` | Starts a new session for `{ "repositoryId" }` |
-| `POST` | `/api/sessions/{id}/start` | Starts a stopped or failed session again and resumes its conversation |
+| `POST` | `/api/sessions` | Creates a session for `{ "repositoryId" }` and starts it in the background |
+| `POST` | `/api/sessions/{id}/start` | Starts a stopped or failed session again in the background and resumes its conversation |
 | `POST` | `/api/sessions/{id}/stop` | Stops the container and keeps its volumes |
 | `DELETE` | `/api/sessions/{id}` | Removes the container and its volumes |
 | `GET` | `/api/sessions/{id}/terminal?columns=&rows=` | WebSocket relayed to the runner, or `409` when the session is not running |
 
-Session states are `Starting`, `Running`, `Stopped` and `Failed`. When the runner cannot start a container, the session becomes `Failed` with the reason in `failureReason`.
+Session states are `Starting`, `Running`, `Stopped` and `Failed`. Both start endpoints answer at once with the session in `Starting`; a background service asks the runner for the container. When the runner cannot start it, the session becomes `Failed` with the reason in `failureReason`.
 
 A running session also has an `activity`, `Idle`, `Working` or `WaitingForInput`, and `activityChangedAt`. A background service reads them from the runner every three seconds and stops sessions whose container has exited or is gone.
+
+The SignalR hub at `/api/hubs/sessions` sends `SessionChanged` with the whole session after every change, and `SessionDeleted` with the session id. Enums are sent as strings, as in the HTTP API.
 
 The terminal uses the runner's protocol unchanged: binary frames for terminal bytes, text frames for `{"type":"resize","columns":120,"rows":40}`.
 

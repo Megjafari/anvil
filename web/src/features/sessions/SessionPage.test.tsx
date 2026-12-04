@@ -1,7 +1,8 @@
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { FakeAnvilApi } from "../../test/FakeAnvilApi";
+import { FakeSessionEvents } from "../../test/FakeSessionEvents";
 import { renderApp } from "../../test/renderApp";
 
 describe("SessionPage", () => {
@@ -17,7 +18,8 @@ describe("SessionPage", () => {
   it("stops a running session and starts it again", async () => {
     const api = new FakeAnvilApi().install();
     const session = api.addSession(api.addRepository("anvil"), "Running");
-    renderApp(`/sessions/${session.id}`);
+    const events = new FakeSessionEvents();
+    renderApp(`/sessions/${session.id}`, events);
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole("button", { name: "Stop" }));
@@ -25,7 +27,52 @@ describe("SessionPage", () => {
     expect(screen.queryByText(`Terminal for ${session.id}`)).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Start" }));
+    expect(await screen.findByRole("status", { name: "Starting session" })).toBeInTheDocument();
+
+    act(() => { events.sessionChanged(api.updateSession(session.id, { state: "Running" })); });
     expect(await screen.findByText(`Terminal for ${session.id}`)).toBeInTheDocument();
+  });
+
+  it("shows a starting session until it runs", async () => {
+    const api = new FakeAnvilApi().install();
+    const session = api.addSession(api.addRepository("anvil"), "Starting");
+    const events = new FakeSessionEvents();
+    renderApp(`/sessions/${session.id}`, events);
+
+    expect(await screen.findByRole("status", { name: "Starting session" })).toBeInTheDocument();
+    expect(screen.getByText(/Fetching the repository/)).toBeInTheDocument();
+
+    act(() => { events.sessionChanged(api.updateSession(session.id, { state: "Running" })); });
+
+    expect(await screen.findByText(`Terminal for ${session.id}`)).toBeInTheDocument();
+    expect(screen.queryByRole("status", { name: "Starting session" })).not.toBeInTheDocument();
+  });
+
+  it("shows why a start failed as soon as it fails", async () => {
+    const api = new FakeAnvilApi().install();
+    const session = api.addSession(api.addRepository("anvil"), "Starting");
+    const events = new FakeSessionEvents();
+    renderApp(`/sessions/${session.id}`, events);
+    await screen.findByRole("status", { name: "Starting session" });
+
+    act(() => {
+      events.sessionChanged(api.updateSession(session.id, { state: "Failed", failureReason: "Could not fetch the repository." }));
+    });
+
+    expect(await screen.findByText("Could not fetch the repository.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Start" })).toBeInTheDocument();
+  });
+
+  it("shows not found when the session is deleted elsewhere", async () => {
+    const api = new FakeAnvilApi().install();
+    const session = api.addSession(api.addRepository("anvil"), "Running");
+    const events = new FakeSessionEvents();
+    renderApp(`/sessions/${session.id}`, events);
+    await screen.findByText(`Terminal for ${session.id}`);
+
+    act(() => { events.sessionDeleted(session.id); });
+
+    expect(await screen.findByText("Session not found")).toBeInTheDocument();
   });
 
   it("shows why a session failed", async () => {
