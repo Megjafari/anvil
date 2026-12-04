@@ -70,4 +70,46 @@ public sealed class SessionTests
 
         Assert.Equal(Session.FailureReasonMaxLength, session.FailureReason?.Length);
     }
+
+    [Fact]
+    public void ObserveActivity_RecordsAChangeOnlyWhileRunning()
+    {
+        var session = Session.Create(Guid.NewGuid(), _time);
+
+        Assert.False(session.ObserveActivity(SessionActivity.Working, _time));
+        Assert.Null(session.Activity);
+
+        session.MarkRunning();
+        _time.Advance(TimeSpan.FromSeconds(30));
+
+        Assert.True(session.ObserveActivity(SessionActivity.Working, _time));
+        Assert.Equal(SessionActivity.Working, session.Activity);
+        Assert.Equal(_time.GetUtcNow(), session.ActivityChangedAt);
+    }
+
+    [Fact]
+    public void ObserveActivity_KeepsTheTimeWhenNothingChanged()
+    {
+        var session = Session.Create(Guid.NewGuid(), _time);
+        session.MarkRunning();
+        session.ObserveActivity(SessionActivity.WaitingForInput, _time);
+        var changedAt = session.ActivityChangedAt;
+        _time.Advance(TimeSpan.FromMinutes(1));
+
+        Assert.False(session.ObserveActivity(SessionActivity.WaitingForInput, _time));
+        Assert.Equal(changedAt, session.ActivityChangedAt);
+    }
+
+    [Fact]
+    public void Stop_ClearsTheActivity()
+    {
+        var session = Session.Create(Guid.NewGuid(), _time);
+        session.MarkRunning();
+        session.ObserveActivity(SessionActivity.Working, _time);
+
+        session.Stop(_time);
+
+        Assert.Null(session.Activity);
+        Assert.Null(session.ActivityChangedAt);
+    }
 }
