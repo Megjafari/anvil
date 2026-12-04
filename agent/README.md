@@ -1,6 +1,6 @@
 # Agent image
 
-The container a session runs in: Claude Code, tmux and git, as a non-root user. The entrypoint starts Claude Code inside a tmux session named `anvil` in `/workspace`, and the container lives as long as Claude Code does. If the home volume already holds a conversation for `/workspace`, it resumes it with `claude --continue`.
+The container a session runs in: Claude Code, tmux and git, as a non-root user. npm, npx, corepack and yarn from the base image are removed. The entrypoint starts Claude Code inside a tmux session named `anvil` in `/workspace`, and the container lives as long as Claude Code does. If the home volume already holds a conversation for `/workspace`, it resumes it with `claude --continue`.
 
 ## Build
 
