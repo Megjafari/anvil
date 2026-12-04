@@ -2,6 +2,7 @@ import { Link, useParams } from "react-router";
 import { isSessionId, type Session } from "../../api/sessions";
 import { EmptyState } from "../../ui/EmptyState";
 import { ErrorMessage } from "../../ui/ErrorMessage";
+import { Spinner } from "../../ui/Spinner";
 import { useRepositories } from "../repositories/repositoryQueries";
 import { TerminalView } from "../terminal/TerminalView";
 import { SessionActions } from "./SessionActions";
@@ -82,7 +83,7 @@ function SessionHeader({ title, session }: SessionHeaderProps) {
 
 function SessionPlaceholder({ session }: { readonly session: Session }) {
   const message = {
-    Starting: "The session is starting.",
+    Starting: "Fetching the repository and starting Claude Code…",
     Running: "",
     Stopped: "The session is stopped. Its workspace is kept, and starting it again resumes the conversation.",
     Failed: "The session failed to start.",
@@ -90,7 +91,8 @@ function SessionPlaceholder({ session }: { readonly session: Session }) {
 
   return (
     <div className="flex flex-1 items-center justify-center p-4">
-      <div className="flex max-w-md flex-col items-center gap-2 text-center">
+      <div className="flex max-w-md flex-col items-center gap-3 text-center">
+        {session.state === "Starting" && <Spinner label="Starting session" />}
         <p className="text-muted">{message}</p>
         {session.failureReason && <p className="font-mono text-xs break-all text-danger">{session.failureReason}</p>}
       </div>

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { listRepositories, registerRepository, removeRepository } from "../../api/repositories";
 
-const repositoriesKey = ["repositories"] as const;
+export const repositoriesKey = ["repositories"] as const;
 
 export function useRepositories() {
   return useQuery({
