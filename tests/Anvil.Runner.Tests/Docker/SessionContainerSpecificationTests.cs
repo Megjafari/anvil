@@ -13,8 +13,14 @@ public sealed class SessionContainerSpecificationTests
     private static RepositoryUrl ParseRepository(string text) =>
         RepositoryUrl.TryParse(text, out var url) ? url : throw new ArgumentException(text, nameof(text));
 
-    private static SessionContainerOptions Options(string? claudeCodeToken = null, string? gitHubToken = null) => new()
+    private static SessionContainerOptions Options(
+        string? claudeCodeToken = null,
+        string? gitHubToken = null,
+        string? gitName = null,
+        string? gitEmail = null) => new()
     {
+        GitName = gitName,
+        GitEmail = gitEmail,
         Image = "anvil-agent:test",
         Network = "anvil-agents",
         MirrorVolume = "anvil-mirrors",
@@ -171,5 +177,28 @@ public sealed class SessionContainerSpecificationTests
         Assert.Equal(
             ["HOME=/tmp", "GITHUB_TOKEN=github-token"],
             Specification(Options("claude-token", "github-token")).DescribeCheckout(Id, Repository).Env);
+    }
+
+    [Fact]
+    public void Describe_SetsTheGitIdentityWhenConfigured()
+    {
+        var environment = Specification(Options(gitName: "Meg", gitEmail: "1234+meg@users.noreply.github.com")).Describe(Id).Env;
+
+        Assert.Equal(
+            [
+                "GIT_AUTHOR_NAME=Meg",
+                "GIT_AUTHOR_EMAIL=1234+meg@users.noreply.github.com",
+                "GIT_COMMITTER_NAME=Meg",
+                "GIT_COMMITTER_EMAIL=1234+meg@users.noreply.github.com",
+            ],
+            environment);
+    }
+
+    [Fact]
+    public void DescribeCheckout_LeavesTheGitIdentityToTheSession()
+    {
+        Assert.Equal(
+            ["HOME=/tmp"],
+            Specification(Options(gitName: "Meg", gitEmail: "meg@example.com")).DescribeCheckout(Id, Repository).Env);
     }
 }
