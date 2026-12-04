@@ -7,12 +7,13 @@ namespace Anvil.Runner.Docker;
 public sealed class DockerSessionRuntime(
     IDockerClient docker,
     SessionContainerSpecification specification,
-    AgentNetwork network) : ISessionRuntime
+    AgentNetwork network,
+    WorkspaceCheckout checkout) : ISessionRuntime
 {
-    public async Task<Session> StartAsync(SessionId id, CancellationToken cancellationToken)
+    public async Task<Session> StartAsync(SessionId id, RepositoryUrl repository, CancellationToken cancellationToken)
     {
         var containerId = (await FindContainerAsync(id, cancellationToken))?.ID
-            ?? await CreateContainerAsync(id, cancellationToken);
+            ?? await CreateContainerAsync(id, repository, cancellationToken);
 
         await docker.Containers.StartContainerAsync(containerId, new ContainerStartParameters(), cancellationToken);
 
@@ -22,7 +23,7 @@ public sealed class DockerSessionRuntime(
 
     public async Task<IReadOnlyList<Session>> ListAsync(CancellationToken cancellationToken)
     {
-        var containers = await ListContainersAsync(SessionResources.ManagedFilter(), cancellationToken);
+        var containers = await ListContainersAsync(SessionResources.AllSessionsFilter(), cancellationToken);
         return [.. containers.Select(ToSession).OrderBy(session => session.CreatedAt)];
     }
 
@@ -59,9 +60,13 @@ public sealed class DockerSessionRuntime(
         return stopped || volumes.Volumes is { Count: > 0 };
     }
 
-    private async Task<string> CreateContainerAsync(SessionId id, CancellationToken cancellationToken)
+    private async Task<string> CreateContainerAsync(
+        SessionId id,
+        RepositoryUrl repository,
+        CancellationToken cancellationToken)
     {
         await network.EnsureExistsAsync(cancellationToken);
+        await checkout.CheckOutAsync(id, repository, cancellationToken);
         var created = await docker.Containers.CreateContainerAsync(specification.Describe(id), cancellationToken);
         return created.ID;
     }

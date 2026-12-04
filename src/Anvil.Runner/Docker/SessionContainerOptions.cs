@@ -12,6 +12,9 @@ public sealed class SessionContainerOptions
     [Required]
     public string Network { get; init; } = string.Empty;
 
+    [Required]
+    public string MirrorVolume { get; init; } = string.Empty;
+
     [Range(256L * 1024 * 1024, long.MaxValue)]
     public long MemoryBytes { get; init; }
 
@@ -25,4 +28,6 @@ public sealed class SessionContainerOptions
     public long TmpSizeBytes { get; init; }
 
     public string? ClaudeCodeToken { get; init; }
+
+    public string? GitHubToken { get; init; }
 }

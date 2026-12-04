@@ -32,11 +32,32 @@ public static class SessionEndpoints
             ? TypedResults.Ok(SessionResponse.From(session))
             : TypedResults.NotFound();
 
-    private static async Task<Ok<SessionResponse>> StartSessionAsync(
+    private static async Task<Results<Ok<SessionResponse>, ValidationProblem, ProblemHttpResult>> StartSessionAsync(
         SessionId id,
+        StartSessionRequest request,
         ISessionRuntime runtime,
-        CancellationToken cancellationToken) =>
-        TypedResults.Ok(SessionResponse.From(await runtime.StartAsync(id, cancellationToken)));
+        CancellationToken cancellationToken)
+    {
+        if (!RepositoryUrl.TryParse(request.CloneUrl, out var repository))
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                [nameof(StartSessionRequest.CloneUrl)] = ["Clone URL must be an https URL without credentials."],
+            });
+        }
+
+        try
+        {
+            return TypedResults.Ok(SessionResponse.From(await runtime.StartAsync(id, repository, cancellationToken)));
+        }
+        catch (CheckoutFailedException exception)
+        {
+            return TypedResults.Problem(
+                exception.Message,
+                statusCode: StatusCodes.Status422UnprocessableEntity,
+                title: "The repository could not be checked out.");
+        }
+    }
 
     private static async Task<Results<NoContent, NotFound>> StopSessionAsync(
         SessionId id,

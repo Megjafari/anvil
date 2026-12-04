@@ -7,6 +7,8 @@ namespace Anvil.Runner.Docker;
 public sealed class SessionContainerSpecification(IOptions<SessionContainerOptions> options)
 {
     private const long NanoCpusPerCpu = 1_000_000_000;
+    private const string MirrorsPath = "/mirrors";
+    private const string WorkspacePath = "/workspace";
 
     private readonly SessionContainerOptions _options = options.Value;
 
@@ -15,35 +17,58 @@ public sealed class SessionContainerSpecification(IOptions<SessionContainerOptio
         Name = SessionResources.ContainerName(id),
         Image = _options.Image,
         Labels = SessionResources.Labels(id),
-        Env = EnvironmentVariables(),
-        HostConfig = new HostConfig
-        {
-            ReadonlyRootfs = true,
-            CapDrop = ["ALL"],
-            SecurityOpt = ["no-new-privileges"],
-            Memory = _options.MemoryBytes,
-            NanoCPUs = (long)(_options.Cpus * NanoCpusPerCpu),
-            PidsLimit = _options.PidsLimit,
-            Tmpfs = new Dictionary<string, string> { ["/tmp"] = $"exec,size={_options.TmpSizeBytes}" },
-            Mounts =
-            [
-                VolumeMount(SessionResources.HomeVolumeName(id), "/home/agent", id),
-                VolumeMount(SessionResources.WorkspaceVolumeName(id), "/workspace", id),
-            ],
-            NetworkMode = _options.Network,
-        },
+        Env = SessionEnvironment(),
+        HostConfig = IsolatedHostConfig(
+        [
+            VolumeMount(SessionResources.HomeVolumeName(id), "/home/agent", SessionResources.Labels(id)),
+            VolumeMount(SessionResources.WorkspaceVolumeName(id), WorkspacePath, SessionResources.Labels(id)),
+        ]),
     };
 
-    private List<string> EnvironmentVariables() =>
-        string.IsNullOrWhiteSpace(_options.ClaudeCodeToken)
-            ? []
-            : [$"CLAUDE_CODE_OAUTH_TOKEN={_options.ClaudeCodeToken}"];
+    public CreateContainerParameters DescribeCheckout(SessionId id, RepositoryUrl repository) => new()
+    {
+        Name = SessionResources.CheckoutContainerName(id),
+        Image = _options.Image,
+        Labels = SessionResources.CheckoutLabels(id),
+        Entrypoint = ["tini", "--", "anvil-checkout"],
+        Cmd = [repository.ToString(), repository.MirrorName, SessionResources.BranchName(id)],
+        Env = ["HOME=/tmp", .. GitHubTokenVariable()],
+        HostConfig = IsolatedHostConfig(
+        [
+            VolumeMount(_options.MirrorVolume, MirrorsPath, SessionResources.MirrorLabels()),
+            VolumeMount(SessionResources.WorkspaceVolumeName(id), WorkspacePath, SessionResources.Labels(id)),
+        ]),
+    };
 
-    private static Mount VolumeMount(string volumeName, string target, SessionId id) => new()
+    private HostConfig IsolatedHostConfig(IList<Mount> mounts) => new()
+    {
+        ReadonlyRootfs = true,
+        CapDrop = ["ALL"],
+        SecurityOpt = ["no-new-privileges"],
+        Memory = _options.MemoryBytes,
+        NanoCPUs = (long)(_options.Cpus * NanoCpusPerCpu),
+        PidsLimit = _options.PidsLimit,
+        Tmpfs = new Dictionary<string, string> { ["/tmp"] = $"exec,size={_options.TmpSizeBytes}" },
+        Mounts = mounts,
+        NetworkMode = _options.Network,
+    };
+
+    private List<string> SessionEnvironment() =>
+    [
+        .. OptionalVariable("CLAUDE_CODE_OAUTH_TOKEN", _options.ClaudeCodeToken),
+        .. GitHubTokenVariable(),
+    ];
+
+    private IEnumerable<string> GitHubTokenVariable() => OptionalVariable("GITHUB_TOKEN", _options.GitHubToken);
+
+    private static IEnumerable<string> OptionalVariable(string name, string? value) =>
+        string.IsNullOrWhiteSpace(value) ? [] : [$"{name}={value}"];
+
+    private static Mount VolumeMount(string volumeName, string target, IDictionary<string, string> labels) => new()
     {
         Type = "volume",
         Source = volumeName,
         Target = target,
-        VolumeOptions = new VolumeOptions { Labels = SessionResources.Labels(id) },
+        VolumeOptions = new VolumeOptions { Labels = labels },
     };
 }

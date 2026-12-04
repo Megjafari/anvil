@@ -23,7 +23,7 @@ public sealed class DockerTerminalAttacherTests
     public async Task Terminal_ShowsClaudeCodeAndLeavesItRunningAfterDisconnect()
     {
         await using var session = DockerTestSession.CreateOrSkip();
-        await session.Runtime.StartAsync(session.Id, Cancellation);
+        await session.StartAsync();
         var claudeProcess = await WaitForClaudeAsync(session);
 
         var screen = await ReadScreenAsync(session);
@@ -38,7 +38,7 @@ public sealed class DockerTerminalAttacherTests
     public async Task Terminal_AppliesResize()
     {
         await using var session = DockerTestSession.CreateOrSkip();
-        await session.Runtime.StartAsync(session.Id, Cancellation);
+        await session.StartAsync();
         await WaitForClaudeAsync(session);
 
         await using var terminal = await session.Terminals.AttachAsync(session.Id, Size(80, 24), Cancellation);

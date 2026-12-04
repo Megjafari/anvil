@@ -11,7 +11,7 @@ public sealed class DockerSessionRuntimeTests
     {
         await using var session = DockerTestSession.CreateOrSkip();
 
-        var started = await session.Runtime.StartAsync(session.Id, Cancellation);
+        var started = await session.StartAsync();
         var listed = await session.Runtime.ListAsync(Cancellation);
         var inspected = await session.Docker.Containers.InspectContainerAsync($"anvil-session-{session.Id}", Cancellation);
 
@@ -33,8 +33,8 @@ public sealed class DockerSessionRuntimeTests
     {
         await using var session = DockerTestSession.CreateOrSkip();
 
-        var first = await session.Runtime.StartAsync(session.Id, Cancellation);
-        var second = await session.Runtime.StartAsync(session.Id, Cancellation);
+        var first = await session.StartAsync();
+        var second = await session.StartAsync();
 
         Assert.Equal(first.Id, second.Id);
         Assert.Single(await session.Runtime.ListAsync(Cancellation), listedSession => listedSession.Id == session.Id);

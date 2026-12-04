@@ -8,6 +8,8 @@ public sealed class SessionEndpointsTests(RunnerApiFactory factory) : IClassFixt
 {
     private static readonly CancellationToken Cancellation = TestContext.Current.CancellationToken;
 
+    private static readonly StartSessionRequest Repository = new("https://github.com/example/anvil.git");
+
     private HttpClient AuthorizedClient()
     {
         var client = factory.CreateClient();
@@ -48,7 +50,7 @@ public sealed class SessionEndpointsTests(RunnerApiFactory factory) : IClassFixt
         var client = AuthorizedClient();
         var id = Guid.NewGuid().ToString("N");
 
-        var started = await client.PutAsync($"/sessions/{id}", content: null, Cancellation);
+        var started = await client.PutAsJsonAsync($"/sessions/{id}", Repository, Cancellation);
         var session = await started.Content.ReadFromJsonAsync<SessionResponse>(Cancellation);
         var sessions = await client.GetFromJsonAsync<List<SessionResponse>>("/sessions", Cancellation);
 
@@ -63,7 +65,7 @@ public sealed class SessionEndpointsTests(RunnerApiFactory factory) : IClassFixt
     {
         var client = AuthorizedClient();
         var id = Guid.NewGuid().ToString("N");
-        await client.PutAsync($"/sessions/{id}", content: null, Cancellation);
+        await client.PutAsJsonAsync($"/sessions/{id}", Repository, Cancellation);
 
         var stopped = await client.PostAsync($"/sessions/{id}/stop", content: null, Cancellation);
         var stoppedAgain = await client.PostAsync($"/sessions/{id}/stop", content: null, Cancellation);
