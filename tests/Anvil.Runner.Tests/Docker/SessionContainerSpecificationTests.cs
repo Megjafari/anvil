@@ -17,20 +17,23 @@ public sealed class SessionContainerSpecificationTests
         string? claudeCodeToken = null,
         string? gitHubToken = null,
         string? gitName = null,
-        string? gitEmail = null) => new()
+        string? gitEmail = null)
     {
-        GitName = gitName,
-        GitEmail = gitEmail,
-        Image = "anvil-agent:test",
-        Network = "anvil-agents",
-        MirrorVolume = "anvil-mirrors",
-        GitHubToken = gitHubToken,
-        MemoryBytes = 2L * 1024 * 1024 * 1024,
-        Cpus = 1.5,
-        PidsLimit = 256,
-        TmpSizeBytes = 64L * 1024 * 1024,
-        ClaudeCodeToken = claudeCodeToken,
-    };
+        return new SessionContainerOptions
+        {
+            Image = "anvil-agent:test",
+            Network = "anvil-agents",
+            MirrorVolume = "anvil-mirrors",
+            GitHubToken = gitHubToken,
+            MemoryBytes = 2L * 1024 * 1024 * 1024,
+            Cpus = 1.5,
+            PidsLimit = 256,
+            TmpSizeBytes = 64L * 1024 * 1024,
+            ClaudeCodeToken = claudeCodeToken,
+            GitName = gitName,
+            GitEmail = gitEmail,
+        };
+    }
 
     private static SessionContainerSpecification Specification(SessionContainerOptions options) =>
         new(Microsoft.Extensions.Options.Options.Create(options));
