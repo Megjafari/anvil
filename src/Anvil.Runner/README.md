@@ -1,6 +1,6 @@
 # Anvil.Runner
 
-The only component with access to the Docker socket. It creates, lists, stops and deletes session containers, and nothing else.
+The only component with access to the Docker socket. It creates, lists, stops and deletes session containers, and attaches terminals to them.
 
 ## Configuration
 
@@ -29,8 +29,15 @@ Every `/sessions` endpoint requires the `X-Anvil-Runner-Key` header. Session ids
 | `PUT` | `/sessions/{id}` | Creates the session if needed and starts it. Idempotent |
 | `POST` | `/sessions/{id}/stop` | Removes the container and keeps its volumes, or `404` |
 | `DELETE` | `/sessions/{id}` | Removes the container and its volumes, or `404` |
+| `GET` | `/sessions/{id}/terminal?columns=&rows=` | WebSocket attached to the session's tmux session, or `404` when it is not running |
 
 Stopping keeps the home and workspace volumes, so starting the same id again resumes the conversation.
+
+### Terminal protocol
+
+- Binary frames carry raw terminal bytes in both directions.
+- Text frames from the client are control messages. The only one is `{"type":"resize","columns":120,"rows":40}`.
+- Closing the WebSocket detaches the tmux client; Claude Code keeps running. Several clients can attach to the same session at once.
 
 ## Run locally
 
