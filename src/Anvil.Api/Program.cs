@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Anvil.Api.Live;
 using Anvil.Api.Persistence;
 using Anvil.Api.Repositories;
 using Anvil.Api.Runner;
@@ -31,7 +32,13 @@ builder.Services.AddHttpClient<IRunnerClient, RunnerClient>((services, http) =>
 builder.Services.AddScoped<RepositoryService>();
 builder.Services.AddScoped<SessionService>();
 builder.Services.AddScoped<SessionStatusSync>();
+builder.Services.AddSingleton<SessionLaunchQueue>();
+builder.Services.AddSingleton<SessionEvents>();
+builder.Services.AddSingleton<ISessionObserver, SignalRSessionObserver>();
+builder.Services.AddHostedService<SessionLauncher>();
 builder.Services.AddHostedService<SessionStatusMonitor>();
+builder.Services.AddSignalR()
+    .AddJsonProtocol(options => options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddSingleton<WebSocketRelay>();
 builder.Services.AddProblemDetails();
 builder.Services.ConfigureHttpJsonOptions(options =>
@@ -52,6 +59,7 @@ app.MapGroup("/api")
     .MapRepositoryEndpoints()
     .MapSessionEndpoints()
     .MapTerminalEndpoints();
+app.MapHub<SessionHub>(SessionHub.Path);
 
 await app.RunAsync();
 

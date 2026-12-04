@@ -40,7 +40,8 @@ public sealed class SessionEndpointsTests(ApiFactory factory) : IClassFixture<Ap
         var session = await _api.StartSessionAsync(repository.Id);
 
         var stopped = await _api.PostSessionAsync(session.Id, "stop");
-        var restarted = await _api.PostSessionAsync(session.Id, "start");
+        await _api.PostSessionAsync(session.Id, "start");
+        var restarted = await _api.WaitUntilStartedAsync(session.Id);
 
         Assert.Equal(SessionState.Stopped, stopped.State);
         Assert.NotNull(stopped.EndedAt);

@@ -32,6 +32,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         {
             services.Replace(ServiceDescriptor.Singleton<IRunnerClient>(Runner));
             services.RemoveAll<IHostedService>();
+            services.AddHostedService<SessionLauncher>();
         });
     }
 }

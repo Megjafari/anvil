@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Anvil.Api.Sessions;
 
-public sealed class SessionStatusSync(AnvilDbContext db, IRunnerClient runner, TimeProvider time)
+public sealed class SessionStatusSync(AnvilDbContext db, IRunnerClient runner, SessionEvents events, TimeProvider time)
 {
     public async Task<int> SyncAsync(CancellationToken cancellationToken)
     {
@@ -19,10 +19,15 @@ public sealed class SessionStatusSync(AnvilDbContext db, IRunnerClient runner, T
         var containers = (await runner.ListSessionsAsync(cancellationToken))
             .Where(container => container.SessionId is not null)
             .ToDictionary(container => container.SessionId.GetValueOrDefault());
-        var changed = running.Count(session => Apply(session, containers.GetValueOrDefault(session.Id)));
+        var changed = running.Where(session => Apply(session, containers.GetValueOrDefault(session.Id))).ToList();
 
         await db.SaveChangesAsync(cancellationToken);
-        return changed;
+        foreach (var session in changed)
+        {
+            await events.ChangedAsync(session, cancellationToken);
+        }
+
+        return changed.Count;
     }
 
     private bool Apply(Session session, RunnerSession? container)
