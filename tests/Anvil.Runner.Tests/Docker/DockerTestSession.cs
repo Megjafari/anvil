@@ -14,23 +14,31 @@ internal sealed class DockerTestSession : IAsyncDisposable
     private DockerTestSession()
     {
         Network = $"anvil-agents-test-{Id}";
+        MirrorVolume = $"anvil-mirrors-test-{Id}";
         var options = Microsoft.Extensions.Options.Options.Create(new SessionContainerOptions
         {
             Image = Environment.GetEnvironmentVariable(ImageVariable) ?? "anvil-agent:dev",
             Network = Network,
+            MirrorVolume = MirrorVolume,
             MemoryBytes = 1024L * 1024 * 1024,
             Cpus = 1,
             PidsLimit = 256,
             TmpSizeBytes = 64L * 1024 * 1024,
         });
         AgentNetwork = new AgentNetwork(Docker, options, NullLogger<AgentNetwork>.Instance);
-        Runtime = new DockerSessionRuntime(Docker, new SessionContainerSpecification(options), AgentNetwork);
+        var specification = new SessionContainerSpecification(options);
+        Checkout = new WorkspaceCheckout(Docker, specification, NullLogger<WorkspaceCheckout>.Instance);
+        Runtime = new DockerSessionRuntime(Docker, specification, AgentNetwork, Checkout);
         Terminals = new DockerTerminalAttacher(Docker, NullLogger<DockerTerminalAttacher>.Instance);
     }
 
     public SessionId Id { get; } = SessionId.From(Guid.NewGuid());
 
     public string Network { get; }
+
+    public string MirrorVolume { get; }
+
+    public static RepositoryUrl PublicRepository { get; } = Repository("https://github.com/octocat/Hello-World.git");
 
     public IDockerClient Docker { get; } = new DockerClientBuilder().Build();
 
@@ -39,6 +47,21 @@ internal sealed class DockerTestSession : IAsyncDisposable
     public DockerTerminalAttacher Terminals { get; }
 
     private AgentNetwork AgentNetwork { get; }
+
+    private WorkspaceCheckout Checkout { get; }
+
+    public static RepositoryUrl Repository(string text) =>
+        RepositoryUrl.TryParse(text, out var url) ? url : throw new ArgumentException(text, nameof(text));
+
+    public Task<Session> StartAsync() => Runtime.StartAsync(Id, PublicRepository, CancellationToken.None);
+
+    public async Task<int> CheckoutContainerCountAsync()
+    {
+        var containers = await Docker.Containers.ListContainersAsync(
+            new ContainersListParameters { All = true, Filters = SessionResources.CheckoutFilter(Id) },
+            CancellationToken.None);
+        return containers.Count;
+    }
 
     public static DockerTestSession CreateOrSkip()
     {
@@ -70,6 +93,24 @@ internal sealed class DockerTestSession : IAsyncDisposable
         return volumes.Volumes?.Count ?? 0;
     }
 
+    private async Task DeleteMirrorVolumeIfCreatedAsync()
+    {
+        var volumes = await Docker.Volumes.ListAsync(
+            new VolumesListParameters
+            {
+                Filters = new Dictionary<string, IDictionary<string, bool>>
+                {
+                    ["name"] = new Dictionary<string, bool> { [MirrorVolume] = true },
+                },
+            },
+            CancellationToken.None);
+
+        foreach (var volume in volumes.Volumes ?? [])
+        {
+            await Docker.Volumes.RemoveAsync(volume.Name, force: true, CancellationToken.None);
+        }
+    }
+
     private async Task DeleteNetworkIfCreatedAsync()
     {
         try
@@ -85,7 +126,9 @@ internal sealed class DockerTestSession : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await Runtime.DeleteAsync(Id, CancellationToken.None);
+        await DeleteMirrorVolumeIfCreatedAsync();
         await DeleteNetworkIfCreatedAsync();
+        Checkout.Dispose();
         AgentNetwork.Dispose();
         Docker.Dispose();
     }

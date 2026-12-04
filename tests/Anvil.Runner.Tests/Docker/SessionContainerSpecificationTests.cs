@@ -8,10 +8,17 @@ public sealed class SessionContainerSpecificationTests
 {
     private static readonly SessionId Id = SessionId.From(Guid.NewGuid());
 
-    private static SessionContainerOptions Options(string? claudeCodeToken = null) => new()
+    private static readonly RepositoryUrl Repository = ParseRepository("https://github.com/example/anvil.git");
+
+    private static RepositoryUrl ParseRepository(string text) =>
+        RepositoryUrl.TryParse(text, out var url) ? url : throw new ArgumentException(text, nameof(text));
+
+    private static SessionContainerOptions Options(string? claudeCodeToken = null, string? gitHubToken = null) => new()
     {
         Image = "anvil-agent:test",
         Network = "anvil-agents",
+        MirrorVolume = "anvil-mirrors",
+        GitHubToken = gitHubToken,
         MemoryBytes = 2L * 1024 * 1024 * 1024,
         Cpus = 1.5,
         PidsLimit = 256,
@@ -89,11 +96,80 @@ public sealed class SessionContainerSpecificationTests
     }
 
     [Fact]
-    public void Describe_PassesClaudeCodeTokenOnlyWhenConfigured()
+    public void Describe_PassesTokensOnlyWhenConfigured()
     {
         Assert.Empty(Specification(Options()).Describe(Id).Env ?? []);
         Assert.Equal(
-            ["CLAUDE_CODE_OAUTH_TOKEN=secret-token"],
-            Specification(Options("secret-token")).Describe(Id).Env);
+            ["CLAUDE_CODE_OAUTH_TOKEN=claude-token", "GITHUB_TOKEN=github-token"],
+            Specification(Options("claude-token", "github-token")).Describe(Id).Env);
+    }
+
+    [Fact]
+    public void DescribeCheckout_RunsTheCheckoutScriptForTheSessionBranch()
+    {
+        var parameters = Specification(Options()).DescribeCheckout(Id, Repository);
+
+        Assert.Equal($"anvil-checkout-{Id}", parameters.Name);
+        Assert.Equal("anvil-agent:test", parameters.Image);
+        Assert.Equal(["tini", "--", "anvil-checkout"], parameters.Entrypoint);
+        Assert.Equal(["https://github.com/example/anvil.git", Repository.MirrorName, $"anvil/{Id}"], parameters.Cmd);
+    }
+
+    [Fact]
+    public void DescribeCheckout_IsLabelledApartFromTheSession()
+    {
+        var labels = Specification(Options()).DescribeCheckout(Id, Repository).Labels;
+        Assert.NotNull(labels);
+
+        Assert.Equal("true", labels["anvil.managed"]);
+        Assert.Equal(Id.ToString(), labels["anvil.checkout"]);
+        Assert.False(labels.ContainsKey("anvil.session"));
+    }
+
+    [Fact]
+    public void DescribeCheckout_IsIsolatedLikeTheSession()
+    {
+        var checkout = Specification(Options()).DescribeCheckout(Id, Repository).HostConfig;
+        var session = HostOf(Options());
+        Assert.NotNull(checkout);
+
+        Assert.True(checkout.ReadonlyRootfs);
+        Assert.Equal(session.CapDrop, checkout.CapDrop);
+        Assert.Equal(session.SecurityOpt, checkout.SecurityOpt);
+        Assert.Equal(session.Memory, checkout.Memory);
+        Assert.Equal(session.PidsLimit, checkout.PidsLimit);
+        Assert.Equal(session.NetworkMode, checkout.NetworkMode);
+        Assert.Null(checkout.Binds);
+    }
+
+    [Fact]
+    public void DescribeCheckout_MountsTheMirrorsAndTheSessionWorkspace()
+    {
+        var mounts = Specification(Options()).DescribeCheckout(Id, Repository).HostConfig?.Mounts;
+        Assert.NotNull(mounts);
+
+        Assert.Collection(
+            mounts,
+            mirrors =>
+            {
+                Assert.Equal("anvil-mirrors", mirrors.Source);
+                Assert.Equal("/mirrors", mirrors.Target);
+                Assert.False(mirrors.VolumeOptions?.Labels?.ContainsKey("anvil.session"));
+            },
+            workspace =>
+            {
+                Assert.Equal($"anvil-session-{Id}-workspace", workspace.Source);
+                Assert.Equal("/workspace", workspace.Target);
+                Assert.Equal(Id.ToString(), workspace.VolumeOptions?.Labels?["anvil.session"]);
+            });
+    }
+
+    [Fact]
+    public void DescribeCheckout_PassesOnlyTheGitHubToken()
+    {
+        Assert.Equal(["HOME=/tmp"], Specification(Options("claude-token")).DescribeCheckout(Id, Repository).Env);
+        Assert.Equal(
+            ["HOME=/tmp", "GITHUB_TOKEN=github-token"],
+            Specification(Options("claude-token", "github-token")).DescribeCheckout(Id, Repository).Env);
     }
 }

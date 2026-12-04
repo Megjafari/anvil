@@ -1,5 +1,7 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Net.WebSockets;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 
 namespace Anvil.Api.Runner;
@@ -8,11 +10,19 @@ public sealed class RunnerClient(HttpClient http, IOptions<RunnerOptions> option
 {
     public const string ApiKeyHeader = "X-Anvil-Runner-Key";
 
+    public static readonly TimeSpan Timeout = TimeSpan.FromMinutes(11);
+
     private readonly RunnerOptions _options = options.Value;
 
-    public async Task StartSessionAsync(Guid sessionId, CancellationToken cancellationToken)
+    public async Task StartSessionAsync(Guid sessionId, string cloneUrl, CancellationToken cancellationToken)
     {
-        using var response = await http.PutAsync(SessionPath(sessionId), content: null, cancellationToken);
+        using var response = await http.PutAsJsonAsync(SessionPath(sessionId), new { cloneUrl }, cancellationToken);
+        if (response.StatusCode == HttpStatusCode.UnprocessableEntity)
+        {
+            var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(cancellationToken);
+            throw new SessionStartFailedException(problem?.Detail ?? "The runner could not start the session.");
+        }
+
         response.EnsureSuccessStatusCode();
     }
 

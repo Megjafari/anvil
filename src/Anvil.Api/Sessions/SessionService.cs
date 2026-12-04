@@ -18,7 +18,8 @@ public sealed class SessionService(
 
     public async Task<Session?> StartNewAsync(Guid repositoryId, CancellationToken cancellationToken)
     {
-        if (!await db.Repositories.AnyAsync(repository => repository.Id == repositoryId, cancellationToken))
+        var cloneUrl = await CloneUrlOfAsync(repositoryId, cancellationToken);
+        if (cloneUrl is null)
         {
             return null;
         }
@@ -27,7 +28,7 @@ public sealed class SessionService(
         db.Sessions.Add(session);
         await db.SaveChangesAsync(cancellationToken);
 
-        await LaunchAsync(session, cancellationToken);
+        await LaunchAsync(session, cloneUrl, cancellationToken);
         return session;
     }
 
@@ -41,9 +42,11 @@ public sealed class SessionService(
 
         if (session.State is SessionState.Stopped or SessionState.Failed)
         {
+            var cloneUrl = await CloneUrlOfAsync(session.RepositoryId, cancellationToken)
+                ?? throw new InvalidOperationException($"Session {id} belongs to a repository that no longer exists.");
             session.Restart();
             await db.SaveChangesAsync(cancellationToken);
-            await LaunchAsync(session, cancellationToken);
+            await LaunchAsync(session, cloneUrl, cancellationToken);
         }
 
         return session;
@@ -77,12 +80,23 @@ public sealed class SessionService(
         return true;
     }
 
-    private async Task LaunchAsync(Session session, CancellationToken cancellationToken)
+    private Task<string?> CloneUrlOfAsync(Guid repositoryId, CancellationToken cancellationToken) =>
+        db.Repositories
+            .Where(repository => repository.Id == repositoryId)
+            .Select(repository => repository.CloneUrl)
+            .SingleOrDefaultAsync(cancellationToken);
+
+    private async Task LaunchAsync(Session session, string cloneUrl, CancellationToken cancellationToken)
     {
         try
         {
-            await runner.StartSessionAsync(session.Id, cancellationToken);
+            await runner.StartSessionAsync(session.Id, cloneUrl, cancellationToken);
             session.MarkRunning();
+        }
+        catch (SessionStartFailedException exception)
+        {
+            logger.LogWarning("Session {SessionId} failed to start: {Reason}", session.Id, exception.Message);
+            session.Fail(exception.Message, time);
         }
         catch (HttpRequestException exception)
         {

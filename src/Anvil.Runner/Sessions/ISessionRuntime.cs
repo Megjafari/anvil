@@ -2,7 +2,7 @@ namespace Anvil.Runner.Sessions;
 
 public interface ISessionRuntime
 {
-    Task<Session> StartAsync(SessionId id, CancellationToken cancellationToken);
+    Task<Session> StartAsync(SessionId id, RepositoryUrl repository, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<Session>> ListAsync(CancellationToken cancellationToken);
 

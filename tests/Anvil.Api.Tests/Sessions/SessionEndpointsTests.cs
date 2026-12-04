@@ -22,6 +22,7 @@ public sealed class SessionEndpointsTests(ApiFactory factory) : IClassFixture<Ap
         Assert.Equal(SessionState.Running, session.State);
         Assert.Equal(repository.Id, stored.RepositoryId);
         Assert.Contains(("start", session.Id), factory.Runner.Calls);
+        Assert.Equal(repository.CloneUrl, factory.Runner.CloneUrls[session.Id]);
     }
 
     [Fact]
@@ -46,6 +47,7 @@ public sealed class SessionEndpointsTests(ApiFactory factory) : IClassFixture<Ap
         Assert.Equal(SessionState.Running, restarted.State);
         Assert.Equal(session.Id, restarted.Id);
         Assert.Contains(("stop", session.Id), factory.Runner.Calls);
+        Assert.Equal(2, factory.Runner.Calls.Count(call => call == ("start", session.Id)));
     }
 
     [Fact]
@@ -77,6 +79,24 @@ public sealed class SessionEndpointsTests(ApiFactory factory) : IClassFixture<Ap
         finally
         {
             factory.Runner.FailStarts = false;
+        }
+    }
+
+    [Fact]
+    public async Task Start_RecordsWhyTheCheckoutFailed()
+    {
+        var repository = await _api.RegisterRepositoryAsync();
+        factory.Runner.CheckoutFailure = "Could not fetch the repository.";
+        try
+        {
+            var session = await _api.StartSessionAsync(repository.Id);
+
+            Assert.Equal(SessionState.Failed, session.State);
+            Assert.Equal("Could not fetch the repository.", session.FailureReason);
+        }
+        finally
+        {
+            factory.Runner.CheckoutFailure = null;
         }
     }
 }

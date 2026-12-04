@@ -23,6 +23,7 @@ cp deploy/compose/.env.example deploy/compose/.env
 | `ANVIL_AGENT_IMAGE` | Agent image for sessions |
 | `ANVIL_WEB_PORT` | Port on `127.0.0.1` for the web app |
 | `CLAUDE_CODE_OAUTH_TOKEN` | Token from `claude setup-token`. Without it Claude Code asks you to log in |
+| `ANVIL_GITHUB_TOKEN` | Fine-grained GitHub token with read and write access to Contents on the repositories you use. Needed for private repositories and for pushing |
 
 ```bash
 docker compose -f deploy/compose/docker-compose.yml up -d --build
@@ -36,7 +37,7 @@ Open http://127.0.0.1:8080.
 docker compose -f deploy/compose/docker-compose.yml down
 ```
 
-Session containers are started by the runner, not by Compose, so they keep running. Remove them and their volumes when you no longer need them:
+Session containers and the `anvil-mirrors` volume are created by the runner, not by Compose, so they stay. Remove them when you no longer need them:
 
 ```bash
 docker rm -f $(docker ps -aq --filter label=anvil.managed)

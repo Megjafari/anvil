@@ -2,6 +2,12 @@
 
 The container a session runs in: Claude Code, tmux and git, as a non-root user. npm, npx, corepack and yarn from the base image are removed. The entrypoint starts Claude Code inside a tmux session named `anvil` in `/workspace`, and the container lives as long as Claude Code does. If the home volume already holds a conversation for `/workspace`, it resumes it with `claude --continue`.
 
+## Repository checkout
+
+`anvil-checkout <clone-url> <mirror-name> <branch>` is what the runner's checkout containers run. It fetches the repository into `/mirrors/<mirror-name>` and clones it into an empty `/workspace` on a new branch. When `/workspace` already holds a clone it does nothing.
+
+`/etc/gitconfig` sets a credential helper for `https://github.com` that answers with `GITHUB_TOKEN` when it is set. No other host gets the token.
+
 ## Build
 
 ```bash
