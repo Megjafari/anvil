@@ -57,7 +57,19 @@ public sealed class SessionContainerSpecification(IOptions<SessionContainerOptio
     [
         .. OptionalVariable("CLAUDE_CODE_OAUTH_TOKEN", _options.ClaudeCodeToken),
         .. GitHubTokenVariable(),
+        .. GitIdentityVariables(),
     ];
+
+    private IEnumerable<string> GitIdentityVariables() =>
+        _options.HasGitIdentity
+            ?
+            [
+                $"GIT_AUTHOR_NAME={_options.GitName}",
+                $"GIT_AUTHOR_EMAIL={_options.GitEmail}",
+                $"GIT_COMMITTER_NAME={_options.GitName}",
+                $"GIT_COMMITTER_EMAIL={_options.GitEmail}",
+            ]
+            : [];
 
     private IEnumerable<string> GitHubTokenVariable() => OptionalVariable("GITHUB_TOKEN", _options.GitHubToken);
 
