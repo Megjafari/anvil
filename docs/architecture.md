@@ -106,6 +106,14 @@ The bot is a small conversational interface to Anvil, not a second terminal. It 
 
 It only answers the one Telegram user id it is configured for, in a private chat, and ignores every other chat. It reads messages by long polling, so nothing has to reach `anvil-api` from outside; the API joins a network with outbound access for this. The bot token and the user id are settings on `anvil-api`, and without them the bot is off.
 
+## Access
+
+Anvil has no login of its own. `tailscale serve` on the host publishes the web app inside the tailnet with HTTPS and adds the caller's Tailscale login to every request in `Tailscale-User-Login`, replacing any value the client sent. The API reads that header and, when `Access:AllowedUsers` lists logins, refuses every request without one of them: `401` without a login, `403` for another login. The fallback covers the HTTP API, the SignalR hub and the terminal WebSocket; only `/healthz` stays open.
+
+The web app only listens on loopback, so the header can only be forged by something running on the host itself. With no allowed users set, the API is open to anyone who reaches it and logs a warning at start.
+
+A fine-grained GitHub token only limits what it adds: sessions can clone any public repository without it, but they can only push to, and read private, repositories selected in the token.
+
 ## Isolation
 
 Every session container:
@@ -180,4 +188,3 @@ Phase 2 after that: several sessions side by side, session history, diff view an
 ## Open decisions
 
 - Which machine runs Anvil after local development.
-- How auth works on top of Tailscale: Tailscale identity headers or a login of its own.

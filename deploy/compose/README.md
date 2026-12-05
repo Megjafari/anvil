@@ -22,6 +22,7 @@ cp deploy/compose/.env.example deploy/compose/.env
 | `ANVIL_RUNNER_KEY` | Key between the API and the runner, at least 32 characters |
 | `ANVIL_AGENT_IMAGE` | Agent image for sessions |
 | `ANVIL_WEB_PORT` | Port on `127.0.0.1` for the web app |
+| `ANVIL_ALLOWED_USERS` | Comma-separated Tailscale logins allowed to use Anvil, such as `you@example.com`. When set, requests need one of them in `Tailscale-User-Login`, so open Anvil through `tailscale serve` |
 | `CLAUDE_CODE_OAUTH_TOKEN` | Token from `claude setup-token`. Without it Claude Code asks you to log in |
 | `ANVIL_GITHUB_TOKEN` | Fine-grained GitHub token with read and write access to Contents on the repositories you use. Needed for private repositories and for pushing |
 | `ANVIL_GIT_NAME` | Name on commits made in sessions. Set it with `ANVIL_GIT_EMAIL`, or leave both empty |
@@ -35,7 +36,13 @@ cp deploy/compose/.env.example deploy/compose/.env
 docker compose -f deploy/compose/docker-compose.yml up -d --build
 ```
 
-Open http://127.0.0.1:8080.
+Open http://127.0.0.1:8080, or with `ANVIL_ALLOWED_USERS` set, publish it in your tailnet and open the address it prints:
+
+```bash
+tailscale serve --bg http://127.0.0.1:8080
+```
+
+Enable MagicDNS and HTTPS certificates for the tailnet first. Stop publishing with `tailscale serve --https=443 off`.
 
 ## Stop
 
