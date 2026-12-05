@@ -4,7 +4,7 @@ The container a session runs in: Claude Code, tmux and git, as a non-root user. 
 
 ## Managed settings
 
-`/etc/claude-code/managed-settings.json` turns off Claude Code's attribution, so commits and pull requests from sessions carry no co-author trailer, generated-with line or session link. It also registers Claude Code hooks that call `anvil-activity` with `Idle`, `Working` or `WaitingForInput`. It writes the activity and the time to `~/.anvil/activity.json`, which the runner reads.
+`/etc/claude-code/managed-settings.json` turns off Claude Code's attribution, so commits and pull requests from sessions carry no co-author trailer, generated-with line or session link. It turns off Claude Code's mouse-wheel acceleration, so the browser terminal, which sends one wheel event per row, scrolls the conversation evenly with a swipe or the mouse wheel. It also registers Claude Code hooks that call `anvil-activity` with `Idle`, `Working` or `WaitingForInput`. It writes the activity and the time to `~/.anvil/activity.json`, which the runner reads.
 
 ## Git
 
