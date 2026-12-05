@@ -43,6 +43,7 @@ services:
       ConnectionStrings__Anvil: Host=postgres;Database=anvil;Username=anvil;Password=${POSTGRES_PASSWORD};GSS Encryption Mode=Disable
       Runner__BaseUrl: http://runner:8080
       Runner__ApiKey: ${ANVIL_RUNNER_KEY}
+      Access__AllowedUsers: ${ANVIL_ALLOWED_USERS:-}
       Telegram__BotToken: ${ANVIL_TELEGRAM_BOT_TOKEN:-}
       Telegram__UserId: ${ANVIL_TELEGRAM_USER_ID:-}
       Telegram__WebUrl: ${ANVIL_WEB_URL:-}
