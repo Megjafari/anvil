@@ -15,18 +15,25 @@ describe("SessionPage", () => {
     expect(await screen.findByRole("heading", { name: "anvil" })).toBeInTheDocument();
   });
 
-  it("stops a running session and starts it again", async () => {
+  it("shows only the session, its state and the way back", async () => {
     const api = new FakeAnvilApi().install();
     const session = api.addSession(api.addRepository("anvil"), "Running");
+    renderApp(`/sessions/${session.id}`);
+
+    expect(await screen.findByText(`Terminal for ${session.id}`)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to sessions" })).toHaveAttribute("href", "/");
+    expect(screen.getByText("Running")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("starts a stopped session again", async () => {
+    const api = new FakeAnvilApi().install();
+    const session = api.addSession(api.addRepository("anvil"), "Stopped");
     const events = new FakeSessionEvents();
     renderApp(`/sessions/${session.id}`, events);
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole("button", { name: "Stop" }));
-    expect(await screen.findByText(/The session is stopped/)).toBeInTheDocument();
-    expect(screen.queryByText(`Terminal for ${session.id}`)).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Start" }));
+    await user.click(await screen.findByRole("button", { name: "Start" }));
     expect(await screen.findByRole("status", { name: "Starting session" })).toBeInTheDocument();
 
     act(() => { events.sessionChanged(api.updateSession(session.id, { state: "Running" })); });
@@ -82,20 +89,6 @@ describe("SessionPage", () => {
 
     expect(await screen.findByText("Image anvil-agent:dev not found")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Start" })).toBeInTheDocument();
-  });
-
-  it("deletes a session after confirmation and returns to the list", async () => {
-    const api = new FakeAnvilApi().install();
-    const session = api.addSession(api.addRepository("anvil"), "Stopped");
-    const router = renderApp(`/sessions/${session.id}`);
-    const user = userEvent.setup();
-
-    await user.click(await screen.findByRole("button", { name: "Delete" }));
-    await user.click(screen.getByRole("button", { name: "Delete session" }));
-
-    expect(await screen.findByText("No sessions yet")).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe("/");
-    expect(api.sessions).toHaveLength(0);
   });
 
   it.each(["00000000-0000-7000-8000-000000000999", "not-a-session"])("shows not found for %s", async (id) => {

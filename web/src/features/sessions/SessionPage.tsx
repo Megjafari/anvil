@@ -1,12 +1,13 @@
 import { Link, useParams } from "react-router";
 import { isSessionId, type Session } from "../../api/sessions";
+import { Button } from "../../ui/Button";
 import { EmptyState } from "../../ui/EmptyState";
 import { ErrorMessage } from "../../ui/ErrorMessage";
 import { Spinner } from "../../ui/Spinner";
 import { useRepositories } from "../repositories/repositoryQueries";
 import { TerminalView } from "../terminal/TerminalView";
-import { SessionActions } from "./SessionActions";
-import { useSession } from "./sessionQueries";
+import { describeSessionState } from "./sessionLifecycle";
+import { useRestartSession, useSession } from "./sessionQueries";
 import { SessionStateBadge } from "./SessionStateBadge";
 import { useRepositoryNames } from "./useRepositoryNames";
 
@@ -76,7 +77,6 @@ function SessionHeader({ title, session }: SessionHeaderProps) {
         <h1 className="truncate font-medium">{title}</h1>
         {session && <SessionStateBadge session={session} />}
       </div>
-      {session && <SessionActions session={session} />}
     </header>
   );
 }
@@ -95,8 +95,22 @@ function SessionPlaceholder({ session }: { readonly session: Session }) {
         {session.state === "Starting" && <Spinner label="Starting session" />}
         <p className="text-muted">{message}</p>
         {session.failureReason && <p className="font-mono text-xs break-all text-danger">{session.failureReason}</p>}
+        {describeSessionState(session.state).canStart && <StartButton sessionId={session.id} />}
       </div>
     </div>
+  );
+}
+
+function StartButton({ sessionId }: { readonly sessionId: string }) {
+  const restart = useRestartSession();
+
+  return (
+    <>
+      <Button variant="primary" disabled={restart.isPending} onClick={() => { restart.mutate(sessionId); }}>
+        {restart.isPending ? "Starting…" : "Start"}
+      </Button>
+      <ErrorMessage error={restart.error} />
+    </>
   );
 }
 

@@ -1,4 +1,3 @@
-import { useNavigate } from "react-router";
 import type { Session } from "../../api/sessions";
 import { Button } from "../../ui/Button";
 import { ConfirmButton } from "../../ui/ConfirmButton";
@@ -6,16 +5,20 @@ import { ErrorMessage } from "../../ui/ErrorMessage";
 import { describeSessionState } from "./sessionLifecycle";
 import { useDeleteSession, useRestartSession, useStopSession } from "./sessionQueries";
 
-export function SessionActions({ session }: { readonly session: Session }) {
+interface SessionActionsProps {
+  readonly session: Session;
+  readonly label: string;
+}
+
+export function SessionActions({ session, label }: SessionActionsProps) {
   const restart = useRestartSession();
   const stop = useStopSession();
   const remove = useDeleteSession();
-  const navigate = useNavigate();
   const { canStart, canStop } = describeSessionState(session.state);
   const busy = restart.isPending || stop.isPending || remove.isPending;
 
   return (
-    <div className="flex flex-col items-end gap-2">
+    <div role="group" aria-label={label} className="flex flex-col items-end gap-2">
       <div className="flex flex-wrap justify-end gap-2">
         {canStart && (
           <Button variant="primary" disabled={busy} onClick={() => { restart.mutate(session.id); }}>
@@ -31,11 +34,7 @@ export function SessionActions({ session }: { readonly session: Session }) {
           confirmLabel="Delete session"
           disabled={busy}
           onConfirm={() => {
-            remove.mutate(session.id, {
-              onSuccess: () => {
-                void navigate("/");
-              },
-            });
+            remove.mutate(session.id);
           }}
         >
           Delete
