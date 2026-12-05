@@ -22,6 +22,10 @@ internal sealed class FakeRunnerClient : IRunnerClient
 
     public Func<Guid, int, int, CancellationToken, Task<WebSocket>>? TerminalFactory { get; set; }
 
+    public RunnerGitHubRepositoryList GitHubRepositories { get; set; } = new(false, []);
+
+    public string? GitHubFailure { get; set; }
+
     public async Task StartSessionAsync(Guid sessionId, string cloneUrl, CancellationToken cancellationToken)
     {
         Calls.Enqueue(("start", sessionId));
@@ -69,6 +73,11 @@ internal sealed class FakeRunnerClient : IRunnerClient
         Containers.TryRemove(sessionId, out _);
         return Task.CompletedTask;
     }
+
+    public Task<RunnerGitHubRepositoryList> ListGitHubRepositoriesAsync(CancellationToken cancellationToken) =>
+        GitHubFailure is { } failure
+            ? Task.FromException<RunnerGitHubRepositoryList>(new GitHubUnavailableException(failure))
+            : Task.FromResult(GitHubRepositories);
 
     public Task<WebSocket> ConnectTerminalAsync(Guid sessionId, int columns, int rows, CancellationToken cancellationToken) =>
         TerminalFactory is { } factory

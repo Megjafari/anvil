@@ -45,6 +45,34 @@ public sealed class RunnerClientTests
             () => Client(handler).StartSessionAsync(SessionId, "https://github.com/example/anvil.git", Cancellation));
     }
 
+    [Fact]
+    public async Task ListGitHubRepositories_ReadsTheRunnersList()
+    {
+        var list = JsonContent.Create(new
+        {
+            hasToken = true,
+            repositories = new[] { new { fullName = "meg/api", cloneUrl = "https://github.com/meg/api.git", isPrivate = true, canPush = true } },
+        });
+        var handler = new RecordingHandler(new HttpResponseMessage(HttpStatusCode.OK) { Content = list });
+
+        var repositories = await Client(handler).ListGitHubRepositoriesAsync(Cancellation);
+
+        Assert.Equal("/github/repositories", handler.Path);
+        Assert.True(repositories.HasToken);
+        Assert.Equal("meg/api", Assert.Single(repositories.Repositories).FullName);
+    }
+
+    [Fact]
+    public async Task ListGitHubRepositories_TurnsABadGatewayIntoItsReason()
+    {
+        var problem = JsonContent.Create(new { title = "Bad Gateway", detail = "GitHub answered 401 when listing repositories." });
+        var handler = new RecordingHandler(new HttpResponseMessage(HttpStatusCode.BadGateway) { Content = problem });
+
+        var failure = await Assert.ThrowsAsync<GitHubUnavailableException>(() => Client(handler).ListGitHubRepositoriesAsync(Cancellation));
+
+        Assert.Equal("GitHub answered 401 when listing repositories.", failure.Message);
+    }
+
     private static RunnerClient Client(HttpMessageHandler handler) => new(
         new HttpClient(handler) { BaseAddress = new Uri("http://runner.test") },
         Options.Create(new RunnerOptions { BaseUrl = "http://runner.test", ApiKey = new string('k', 32) }));

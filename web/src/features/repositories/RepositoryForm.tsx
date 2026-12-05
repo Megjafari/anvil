@@ -29,7 +29,7 @@ export function RepositoryForm() {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-4" noValidate>
-      <h2 className="font-medium">Add repository</h2>
+      <h2 className="font-medium">Add by URL</h2>
       <Field label="Name" error={fieldErrors.name?.[0]}>
         {(id, describedBy) => (
           <input

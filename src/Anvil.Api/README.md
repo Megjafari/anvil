@@ -25,6 +25,7 @@ The API refuses to start when a required setting is missing, and applies pending
 | `GET` | `/api/me` | `{ "login" }` from `Tailscale-User-Login`, or `null` without it |
 | `GET` | `/api/repositories` | All repositories |
 | `POST` | `/api/repositories` | Registers `{ "name", "cloneUrl" }`. The URL must be https without credentials, names are unique |
+| `GET` | `/api/repositories/github` | The runner's list of GitHub repositories, each with `repositoryId` when it is already registered. `502` with the reason when GitHub cannot be listed |
 | `DELETE` | `/api/repositories/{id}` | Removes a repository, or `409` while it has sessions |
 | `GET` | `/api/sessions` | All sessions |
 | `GET` | `/api/sessions/{id}` | One session, or `404` |

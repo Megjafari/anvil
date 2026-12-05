@@ -1,3 +1,4 @@
+using Anvil.Runner.GitHub;
 using Anvil.Runner.Sessions;
 using Anvil.Runner.Terminal;
 using Anvil.Runner.Tests.Terminal;
@@ -14,6 +15,8 @@ public sealed class RunnerApiFactory : WebApplicationFactory<Program>
 
     internal EchoTerminalAttacher Terminals { get; } = new();
 
+    internal FakeGitHubRepositorySource GitHub { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("Runner:ApiKey", ApiKey);
@@ -22,6 +25,7 @@ public sealed class RunnerApiFactory : WebApplicationFactory<Program>
         {
             services.Replace(ServiceDescriptor.Singleton<ISessionRuntime, InMemorySessionRuntime>());
             services.Replace(ServiceDescriptor.Singleton<ITerminalAttacher>(Terminals));
+            services.Replace(ServiceDescriptor.Singleton<IGitHubRepositorySource>(GitHub));
         });
     }
 }

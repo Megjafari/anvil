@@ -1,5 +1,6 @@
 using Anvil.Runner.Api;
 using Anvil.Runner.Docker;
+using Anvil.Runner.GitHub;
 using Anvil.Runner.Sessions;
 using Anvil.Runner.Terminal;
 using Docker.DotNet;
@@ -24,6 +25,11 @@ builder.Services.AddSingleton<SessionActivityReader>();
 builder.Services.AddSingleton<ISessionRuntime, DockerSessionRuntime>();
 builder.Services.AddSingleton<ITerminalAttacher, DockerTerminalAttacher>();
 builder.Services.AddSingleton<TerminalBridge>();
+builder.Services.AddHttpClient<IGitHubRepositorySource, GitHubRepositorySource>(http =>
+{
+    http.Timeout = GitHubRepositorySource.Timeout;
+    http.DefaultRequestHeaders.UserAgent.ParseAdd("anvil-runner");
+});
 
 var app = builder.Build();
 
@@ -34,6 +40,9 @@ app.MapGroup("/sessions")
     .AddEndpointFilter<ApiKeyEndpointFilter>()
     .MapSessionEndpoints()
     .MapTerminalEndpoints();
+app.MapGroup("/github")
+    .AddEndpointFilter<ApiKeyEndpointFilter>()
+    .MapGitHubEndpoints();
 
 app.Run();
 

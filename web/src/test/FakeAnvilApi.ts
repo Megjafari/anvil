@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import type { Repository } from "../api/repositories";
+import type { GitHubRepository, Repository } from "../api/repositories";
 import type { Session, SessionActivity, SessionState } from "../api/sessions";
 
 interface SessionDetails {
@@ -17,10 +17,14 @@ export class FakeAnvilApi {
   readonly sessions: Session[] = [];
   readonly requests: string[] = [];
   login: string | null = null;
+  gitHubToken = false;
+  gitHubFailure: string | null = null;
+  readonly gitHub: Omit<GitHubRepository, "repositoryId">[] = [];
   private nextId = 1;
   private readonly routes: readonly (readonly [string, RegExp, Handler])[] = [
     ["GET", /^\/api\/me$/, () => json({ login: this.login })],
     ["GET", /^\/api\/repositories$/, () => json(this.repositories)],
+    ["GET", /^\/api\/repositories\/github$/, () => this.listGitHub()],
     ["POST", /^\/api\/repositories$/, (request) => this.registerRepository(request)],
     ["DELETE", new RegExp(`^/api/repositories/${guid}$`), (_, match) => this.removeRepository(match[1] ?? "")],
     ["GET", /^\/api\/sessions$/, () => json(this.sessions)],
@@ -69,6 +73,33 @@ export class FakeAnvilApi {
     const changed = { ...current, ...changes };
     this.sessions.splice(index, 1, changed);
     return changed;
+  }
+
+  addGitHubRepository(fullName: string, details: { readonly isPrivate?: boolean; readonly canPush?: boolean } = {}): void {
+    this.gitHubToken = true;
+    this.gitHub.push({
+      fullName,
+      name: fullName.split("/")[1] ?? fullName,
+      cloneUrl: `https://github.com/${fullName}.git`,
+      description: null,
+      isPrivate: details.isPrivate ?? false,
+      canPush: details.canPush ?? true,
+      pushedAt: "2026-12-04T10:00:00Z",
+    });
+  }
+
+  private listGitHub(): Response {
+    if (this.gitHubFailure) {
+      return json({ title: "Bad Gateway", detail: this.gitHubFailure }, 502);
+    }
+
+    return json({
+      hasToken: this.gitHubToken,
+      repositories: this.gitHub.map((repository) => ({
+        ...repository,
+        repositoryId: this.repositories.find((registered) => registered.cloneUrl === repository.cloneUrl)?.id ?? null,
+      })),
+    });
   }
 
   private async handle(request: Request): Promise<Response> {

@@ -23,7 +23,7 @@ The runner refuses to start when a required setting is missing or out of range.
 
 ## API
 
-Every `/sessions` endpoint requires the `X-Anvil-Runner-Key` header. Session ids are GUIDs.
+Every `/sessions` and `/github` endpoint requires the `X-Anvil-Runner-Key` header. Session ids are GUIDs.
 
 | Method | Path | Result |
 | --- | --- | --- |
@@ -34,6 +34,7 @@ Every `/sessions` endpoint requires the `X-Anvil-Runner-Key` header. Session ids
 | `POST` | `/sessions/{id}/stop` | Removes the container and keeps its volumes, or `404` |
 | `DELETE` | `/sessions/{id}` | Removes the container and its volumes, or `404` |
 | `GET` | `/sessions/{id}/terminal?columns=&rows=` | WebSocket attached to the session's tmux session, or `404` when it is not running |
+| `GET` | `/github/repositories` | `{ hasToken, repositories }`: the repositories the GitHub token can read, newest push first, each with `isPrivate` and `canPush`. `hasToken` is `false` without a token. `502` with the reason when GitHub refuses or cannot be reached |
 
 Stopping keeps the home and workspace volumes, so starting the same id again resumes the conversation and skips the checkout.
 

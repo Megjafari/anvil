@@ -32,7 +32,7 @@ services:
       SessionContainers__GitEmail: ${ANVIL_GIT_EMAIL:-}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-    networks: [backend]
+    networks: [backend, outbound]
     restart: unless-stopped
 
   api:

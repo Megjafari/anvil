@@ -1,3 +1,4 @@
+using Anvil.Api.Runner;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Anvil.Api.Repositories;
@@ -9,6 +10,7 @@ public static class RepositoryEndpoints
         var repositories = api.MapGroup("/repositories");
 
         repositories.MapGet("/", ListAsync);
+        repositories.MapGet("/github", ListOnGitHubAsync);
         repositories.MapPost("/", RegisterAsync);
         repositories.MapDelete("/{id:guid}", RemoveAsync);
 
@@ -21,6 +23,24 @@ public static class RepositoryEndpoints
     {
         var all = await repositories.ListAsync(cancellationToken);
         return TypedResults.Ok(all.Select(RepositoryResponse.From).ToList());
+    }
+
+    private static async Task<Results<Ok<GitHubRepositoriesResponse>, ProblemHttpResult>> ListOnGitHubAsync(
+        GitHubRepositoryCatalog catalog,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return TypedResults.Ok(await catalog.ListAsync(cancellationToken));
+        }
+        catch (GitHubUnavailableException exception)
+        {
+            return TypedResults.Problem(exception.Message, statusCode: StatusCodes.Status502BadGateway);
+        }
+        catch (HttpRequestException)
+        {
+            return TypedResults.Problem("The runner could not be reached.", statusCode: StatusCodes.Status502BadGateway);
+        }
     }
 
     private static async Task<Results<Created<RepositoryResponse>, ValidationProblem>> RegisterAsync(

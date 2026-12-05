@@ -12,5 +12,7 @@ public interface IRunnerClient
 
     Task DeleteSessionAsync(Guid sessionId, CancellationToken cancellationToken);
 
+    Task<RunnerGitHubRepositoryList> ListGitHubRepositoriesAsync(CancellationToken cancellationToken);
+
     Task<WebSocket> ConnectTerminalAsync(Guid sessionId, int columns, int rows, CancellationToken cancellationToken);
 }
