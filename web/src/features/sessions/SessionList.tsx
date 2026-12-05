@@ -2,6 +2,9 @@ import { Link } from "react-router";
 import { shortSessionId, type Session } from "../../api/sessions";
 import { EmptyState } from "../../ui/EmptyState";
 import { formatAge } from "../../ui/formatAge";
+import { ChevronRightIcon } from "../../ui/icons";
+import { cardClasses } from "../../ui/styles";
+import { SessionActions } from "./SessionActions";
 import { needsAttention } from "./sessionLifecycle";
 import { SessionStateBadge } from "./SessionStateBadge";
 
@@ -18,22 +21,38 @@ export function SessionList({ sessions, repositoryNames, now }: SessionListProps
 
   return (
     <ul className="flex flex-col gap-3">
-      {sessions.map((session) => (
-        <li key={session.id}>
-          <Link
-            to={`/sessions/${session.id}`}
-            className={`flex items-center justify-between gap-4 rounded-xl border bg-surface p-4 transition-colors hover:border-muted active:bg-raised ${needsAttention(session) ? "border-attention/50" : "border-line"}`}
+      {sessions.map((session) => {
+        const name = repositoryNames.get(session.repositoryId) ?? "Unknown repository";
+        return (
+          <li
+            key={session.id}
+            className={`${cardClasses} overflow-hidden transition-colors ${needsAttention(session) ? "border-attention/40" : "hover:border-muted/60"}`}
           >
-            <div className="min-w-0">
-              <p className="truncate font-medium">{repositoryNames.get(session.repositoryId) ?? "Unknown repository"}</p>
-              <p className="font-mono text-xs text-muted">
-                {shortSessionId(session.id)} · started {formatAge(session.createdAt, now)}
-              </p>
+            <Link
+              to={`/sessions/${session.id}`}
+              className="group flex items-center gap-3 px-4 pt-4 pb-3 transition-colors active:bg-raised/60"
+            >
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="truncate text-base font-semibold tracking-tight">{name}</p>
+                  <SessionStateBadge session={session} />
+                </div>
+                <p className="truncate text-xs text-muted">
+                  <span className="font-mono">{shortSessionId(session.id)}</span>
+                  <span aria-hidden="true"> · </span>
+                  started {formatAge(session.createdAt, now)}
+                </p>
+              </div>
+              <span className="text-muted transition-transform group-hover:translate-x-0.5">
+                <ChevronRightIcon />
+              </span>
+            </Link>
+            <div className="border-t border-line/70 px-2 py-1">
+              <SessionActions session={session} label={`${name} ${shortSessionId(session.id)}`} />
             </div>
-            <SessionStateBadge session={session} />
-          </Link>
-        </li>
-      ))}
+          </li>
+        );
+      })}
     </ul>
   );
 }

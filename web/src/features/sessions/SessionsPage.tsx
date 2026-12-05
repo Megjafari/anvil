@@ -14,7 +14,7 @@ export function SessionsPage() {
 
   return (
     <>
-      <PageHeading title="Sessions" />
+      <PageHeading title="Sessions" description="Claude Code on your server, from anywhere." />
       <div className="flex flex-col gap-6">
         {repositories.data && <StartSessionForm repositories={repositories.data} />}
         <ErrorMessage error={sessions.error ?? repositories.error} />

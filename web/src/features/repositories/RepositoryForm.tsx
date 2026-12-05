@@ -2,10 +2,9 @@ import { useState, type ReactNode, type SubmitEvent } from "react";
 import { ApiError } from "../../api/http";
 import { Button } from "../../ui/Button";
 import { ErrorMessage } from "../../ui/ErrorMessage";
+import { PlusIcon } from "../../ui/icons";
+import { cardClasses, inputClasses, sectionLabelClasses } from "../../ui/styles";
 import { useRegisterRepository } from "./repositoryQueries";
-
-const inputClasses =
-  "min-h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base text-ink placeholder:text-muted/60 focus:border-accent focus:outline-none sm:text-sm";
 
 export function RepositoryForm() {
   const [name, setName] = useState("");
@@ -28,8 +27,8 @@ export function RepositoryForm() {
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-4" noValidate>
-      <h2 className="font-medium">Add by URL</h2>
+    <form onSubmit={submit} className={`${cardClasses} flex flex-col gap-4 p-4`} noValidate>
+      <h2 className={sectionLabelClasses}>Add by URL</h2>
       <Field label="Name" error={fieldErrors.name?.[0]}>
         {(id, describedBy) => (
           <input
@@ -64,6 +63,7 @@ export function RepositoryForm() {
       </Field>
       {!hasFieldErrors && <ErrorMessage error={registration.error} />}
       <Button type="submit" variant="primary" disabled={registration.isPending} className="self-start">
+        <PlusIcon />
         {registration.isPending ? "Adding…" : "Add repository"}
       </Button>
     </form>

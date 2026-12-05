@@ -3,6 +3,8 @@ import { Link, useNavigate } from "react-router";
 import type { Repository } from "../../api/repositories";
 import { Button } from "../../ui/Button";
 import { ErrorMessage } from "../../ui/ErrorMessage";
+import { ChevronDownIcon, PlayIcon } from "../../ui/icons";
+import { cardClasses, inputClasses, sectionLabelClasses } from "../../ui/styles";
 import { useStartSession } from "./sessionQueries";
 
 interface StartSessionFormProps {
@@ -17,7 +19,7 @@ export function StartSessionForm({ repositories }: StartSessionFormProps) {
 
   if (!repositoryId) {
     return (
-      <p className="rounded-xl border border-line bg-surface p-4 text-sm text-muted">
+      <p className={`${cardClasses} p-4 text-sm text-muted`}>
         <Link to="/repositories" className="text-accent underline-offset-4 hover:underline">
           Add a repository
         </Link>{" "}
@@ -36,24 +38,30 @@ export function StartSessionForm({ repositories }: StartSessionFormProps) {
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
-      <label htmlFor="session-repository" className="text-sm text-muted">
+    <form onSubmit={submit} className={`${cardClasses} flex flex-col gap-3 p-4`}>
+      <label htmlFor="session-repository" className={sectionLabelClasses}>
         New session
       </label>
       <div className="flex flex-col gap-3 sm:flex-row">
-        <select
-          id="session-repository"
-          value={repositoryId}
-          onChange={(event) => { setChosenId(event.target.value); }}
-          className="min-h-11 flex-1 rounded-lg border border-line bg-canvas px-3 text-base text-ink focus:border-accent focus:outline-none sm:text-sm"
-        >
-          {repositories.map((repository) => (
-            <option key={repository.id} value={repository.id}>
-              {repository.name}
-            </option>
-          ))}
-        </select>
+        <div className="relative flex-1">
+          <select
+            id="session-repository"
+            value={repositoryId}
+            onChange={(event) => { setChosenId(event.target.value); }}
+            className={`${inputClasses} appearance-none pr-10`}
+          >
+            {repositories.map((repository) => (
+              <option key={repository.id} value={repository.id}>
+                {repository.name}
+              </option>
+            ))}
+          </select>
+          <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-muted">
+            <ChevronDownIcon />
+          </span>
+        </div>
         <Button type="submit" variant="primary" disabled={start.isPending}>
+          <PlayIcon />
           {start.isPending ? "Starting…" : "Start session"}
         </Button>
       </div>
