@@ -16,8 +16,10 @@ export class FakeAnvilApi {
   readonly repositories: Repository[] = [];
   readonly sessions: Session[] = [];
   readonly requests: string[] = [];
+  login: string | null = null;
   private nextId = 1;
   private readonly routes: readonly (readonly [string, RegExp, Handler])[] = [
+    ["GET", /^\/api\/me$/, () => json({ login: this.login })],
     ["GET", /^\/api\/repositories$/, () => json(this.repositories)],
     ["POST", /^\/api\/repositories$/, (request) => this.registerRepository(request)],
     ["DELETE", new RegExp(`^/api/repositories/${guid}$`), (_, match) => this.removeRepository(match[1] ?? "")],

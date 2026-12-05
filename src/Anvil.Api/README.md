@@ -9,6 +9,7 @@ The backend the web app talks to. It stores repositories and sessions in Postgre
 | `ConnectionStrings:Anvil` | `ConnectionStrings__Anvil` | PostgreSQL connection string. Required |
 | `Runner:BaseUrl` | `Runner__BaseUrl` | Address of `anvil-runner`. Required |
 | `Runner:ApiKey` | `Runner__ApiKey` | Same key as the runner's `Runner:ApiKey`. Required, at least 32 characters |
+| `Access:AllowedUsers` | `Access__AllowedUsers` | Comma-separated Tailscale logins allowed to use the API. Empty leaves it open |
 | `Telegram:BotToken` | `Telegram__BotToken` | Bot token from BotFather. The bot is off without it |
 | `Telegram:UserId` | `Telegram__UserId` | The only Telegram user the bot answers and notifies. Required with the token |
 | `Telegram:NoticeDelayMinutes` | `Telegram__NoticeDelayMinutes` | How long a session waits for you before the bot tells you. Default 5 |
@@ -20,7 +21,8 @@ The API refuses to start when a required setting is missing, and applies pending
 
 | Method | Path | Result |
 | --- | --- | --- |
-| `GET` | `/healthz` | `200` |
+| `GET` | `/healthz` | `200`, without sign-in |
+| `GET` | `/api/me` | `{ "login" }` from `Tailscale-User-Login`, or `null` without it |
 | `GET` | `/api/repositories` | All repositories |
 | `POST` | `/api/repositories` | Registers `{ "name", "cloneUrl" }`. The URL must be https without credentials, names are unique |
 | `DELETE` | `/api/repositories/{id}` | Removes a repository, or `409` while it has sessions |
@@ -39,6 +41,8 @@ A running session also has an `activity`, `Idle`, `Working` or `WaitingForInput`
 With a bot token and user id set, a Telegram bot tells that user when a session has waited for their answer for the notice delay, or failed to start, and answers `/sessions` and `/status <id>`.
 
 The SignalR hub at `/api/hubs/sessions` sends `SessionChanged` with the whole session after every change, and `SessionDeleted` with the session id. Enums are sent as strings, as in the HTTP API.
+
+With `Access:AllowedUsers` set, every endpoint except `/healthz`, the hub and the terminal included, needs one of those logins in the `Tailscale-User-Login` header that `tailscale serve` adds: `401` without a login, `403` for another one. Logins are compared without regard to case.
 
 The terminal uses the runner's protocol unchanged: binary frames for terminal bytes, text frames for `{"type":"resize","columns":120,"rows":40}`.
 

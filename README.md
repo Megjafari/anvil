@@ -20,6 +20,7 @@ Anvil runs Claude Code sessions on a homelab server and lets you drive them from
 - See live which sessions are working, need you or are done, with the ones that need you first
 - Get a Telegram message when a session has waited for your answer for a while, or failed to start, and ask the bot what is running
 - Commit and push from sessions under your own git identity, without AI attribution
+- Reach it from your phone over Tailscale, open only to the Tailscale logins you allow
 
 ## Stack
 
@@ -31,7 +32,7 @@ Anvil runs Claude Code sessions on a homelab server and lets you drive them from
 | Runtime | Docker, tmux, Claude Code CLI |
 | Notifications | Telegram Bot API |
 | Infrastructure | Docker Compose, later Kubernetes and Argo CD |
-| Access | Tailscale, planned |
+| Access | Tailscale |
 
 ## Security model
 
@@ -43,9 +44,8 @@ See [deploy/compose](deploy/compose/README.md) to run the whole stack with Docke
 
 ## Status
 
-The whole stack runs with Docker Compose and is used on a single machine, with the web app bound to loopback. Still to come:
+The whole stack runs with Docker Compose on a single machine and is reached over Tailscale. Still to come:
 
-- Access over Tailscale, with sign-in tied to your Tailscale identity
 - Published images and a deployment for a homelab server
 - Recovery after the stack restarts with sessions running
 - Reviewing the changes a session made before they go anywhere
