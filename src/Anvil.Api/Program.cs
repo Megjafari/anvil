@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Anvil.Api.Access;
 using Anvil.Api.Live;
 using Anvil.Api.Persistence;
 using Anvil.Api.Repositories;
@@ -61,6 +62,9 @@ if (telegram is { IsEnabled: true, BotToken: { } botToken })
     builder.Services.AddHostedService<TelegramBot>();
 }
 
+var access = builder.Configuration.GetSection(AccessOptions.SectionName).Get<AccessOptions>() ?? new AccessOptions();
+builder.Services.AddTailscaleAccess(access);
+
 builder.Services.AddSignalR()
     .AddJsonProtocol(options => options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddSingleton<WebSocketRelay>();
@@ -77,9 +81,17 @@ await using (var scope = app.Services.CreateAsyncScope())
 
 app.UseExceptionHandler();
 app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(30) });
+app.UseAuthentication();
+app.UseAuthorization();
 
-app.MapGet("/healthz", () => TypedResults.Ok());
+if (!access.IsRestricted)
+{
+    app.Logger.LogWarning("Access:AllowedUsers is empty, so anyone who reaches the web app can use Anvil");
+}
+
+app.MapGet("/healthz", () => TypedResults.Ok()).AllowAnonymous();
 app.MapGroup("/api")
+    .MapAccessEndpoints()
     .MapRepositoryEndpoints()
     .MapSessionEndpoints()
     .MapTerminalEndpoints();
