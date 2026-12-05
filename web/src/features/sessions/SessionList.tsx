@@ -3,6 +3,7 @@ import { shortSessionId, type Session } from "../../api/sessions";
 import { EmptyState } from "../../ui/EmptyState";
 import { formatAge } from "../../ui/formatAge";
 import { ChevronRightIcon } from "../../ui/icons";
+import { cardClasses } from "../../ui/styles";
 import { SessionActions } from "./SessionActions";
 import { needsAttention } from "./sessionLifecycle";
 import { SessionStateBadge } from "./SessionStateBadge";
@@ -25,7 +26,7 @@ export function SessionList({ sessions, repositoryNames, now }: SessionListProps
         return (
           <li
             key={session.id}
-            className={`overflow-hidden rounded-2xl border bg-surface shadow-sm shadow-black/20 transition-colors ${needsAttention(session) ? "border-attention/40" : "border-line hover:border-muted/60"}`}
+            className={`${cardClasses} overflow-hidden transition-colors ${needsAttention(session) ? "border-attention/40" : "hover:border-muted/60"}`}
           >
             <Link
               to={`/sessions/${session.id}`}

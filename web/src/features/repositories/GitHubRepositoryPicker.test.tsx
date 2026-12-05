@@ -27,7 +27,8 @@ describe("GitHubRepositoryPicker", () => {
 
     await user.click(await screen.findByRole("button", { name: "Add meg/api" }));
 
-    expect(await screen.findByRole("button", { name: "meg/api is added" })).toBeDisabled();
+    expect(await screen.findByRole("img", { name: "meg/api is added" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add meg/api" })).not.toBeInTheDocument();
     expect(api.repositories).toEqual([expect.objectContaining({ name: "api", cloneUrl: "https://github.com/meg/api.git" })]);
   });
 

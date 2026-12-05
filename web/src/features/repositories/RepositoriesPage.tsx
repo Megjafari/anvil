@@ -10,7 +10,7 @@ export function RepositoriesPage() {
 
   return (
     <>
-      <PageHeading title="Repositories" />
+      <PageHeading title="Repositories" description="What sessions can check out and work on." />
       <div className="flex flex-col gap-6">
         <GitHubRepositoryPicker />
         <RepositoryForm />

@@ -2,6 +2,8 @@ import { Link, useParams } from "react-router";
 import { isSessionId, type Session } from "../../api/sessions";
 import { Button } from "../../ui/Button";
 import { EmptyState } from "../../ui/EmptyState";
+import { ChevronLeftIcon, PlayIcon } from "../../ui/icons";
+import { cardClasses } from "../../ui/styles";
 import { ErrorMessage } from "../../ui/ErrorMessage";
 import { Spinner } from "../../ui/Spinner";
 import { useRepositories } from "../repositories/repositoryQueries";
@@ -63,18 +65,16 @@ interface SessionHeaderProps {
 
 function SessionHeader({ title, session }: SessionHeaderProps) {
   return (
-    <header className="flex flex-wrap items-center gap-3 border-b border-line bg-surface px-3 py-2">
+    <header className="flex items-center gap-2 border-b border-line/70 bg-surface/90 px-2 py-1.5 backdrop-blur-md">
       <Link
         to="/"
         aria-label="Back to sessions"
-        className="inline-flex size-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-ink"
+        className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-muted transition-colors hover:bg-raised hover:text-ink active:bg-raised"
       >
-        <svg aria-hidden="true" viewBox="0 0 20 20" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.75">
-          <path d="M12.5 4.5 7 10l5.5 5.5" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <ChevronLeftIcon />
       </Link>
       <div className="flex min-w-0 flex-1 items-center gap-2">
-        <h1 className="truncate font-medium">{title}</h1>
+        <h1 className="truncate text-base font-semibold tracking-tight">{title}</h1>
         {session && <SessionStateBadge session={session} />}
       </div>
     </header>
@@ -91,7 +91,7 @@ function SessionPlaceholder({ session }: { readonly session: Session }) {
 
   return (
     <div className="flex flex-1 items-center justify-center p-4">
-      <div className="flex max-w-md flex-col items-center gap-3 text-center">
+      <div className={`${cardClasses} flex w-full max-w-md flex-col items-center gap-4 px-6 py-8 text-center`}>
         {session.state === "Starting" && <Spinner label="Starting session" />}
         <p className="text-muted">{message}</p>
         {session.failureReason && <p className="font-mono text-xs break-all text-danger">{session.failureReason}</p>}
@@ -107,6 +107,7 @@ function StartButton({ sessionId }: { readonly sessionId: string }) {
   return (
     <>
       <Button variant="primary" disabled={restart.isPending} onClick={() => { restart.mutate(sessionId); }}>
+        <PlayIcon />
         {restart.isPending ? "Starting…" : "Start"}
       </Button>
       <ErrorMessage error={restart.error} />

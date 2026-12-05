@@ -8,7 +8,7 @@ export function ErrorMessage({ error }: ErrorMessageProps) {
   }
 
   return (
-    <p role="alert" className="text-sm text-danger">
+    <p role="alert" className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">
       {error.message}
     </p>
   );

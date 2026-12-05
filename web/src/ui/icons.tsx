@@ -48,3 +48,52 @@ export function ChevronRightIcon() {
     </Icon>
   );
 }
+
+export function ChevronLeftIcon() {
+  return (
+    <Icon className="size-5">
+      <path d="M12.5 4.5 7 10l5.5 5.5" />
+    </Icon>
+  );
+}
+
+export function ChevronDownIcon() {
+  return (
+    <Icon>
+      <path d="m5 7.5 5 5 5-5" />
+    </Icon>
+  );
+}
+
+export function PlusIcon() {
+  return (
+    <Icon>
+      <path d="M10 4.5v11M4.5 10h11" />
+    </Icon>
+  );
+}
+
+export function CheckIcon() {
+  return (
+    <Icon>
+      <path d="m4.5 10.5 3.5 3.5 7.5-8" />
+    </Icon>
+  );
+}
+
+export function SearchIcon() {
+  return (
+    <Icon>
+      <circle cx="9" cy="9" r="4.75" />
+      <path d="m12.5 12.5 3.5 3.5" />
+    </Icon>
+  );
+}
+
+export function AnvilMark() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="currentColor">
+      <path d="M3 7h13.5c2.5 0 4.5 1.4 4.5 3.2 0 .5-.4.8-.9.8H17c-1 0-1.7.6-1.9 1.4L14.6 15h1.9a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H7.5a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1h1.9l-.5-2.6C8.6 10.6 7.6 10 6.5 10H4a1 1 0 0 1-1-1z" />
+    </svg>
+  );
+}
