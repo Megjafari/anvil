@@ -74,6 +74,7 @@ sequenceDiagram
 - Terminal traffic uses plain WebSockets with binary frames. SignalR carries only dashboard events, such as status changes.
 - tmux owns the process. When a WebSocket drops, only the `tmux attach` exec ends; Claude Code keeps running. Reconnecting starts a new attach to the same tmux session.
 - Several attaches to one session are allowed, for example a phone and a laptop at the same time.
+- Scrolling is turned into mouse-wheel events by the browser, one per row: a vertical swipe on a touch screen per row the finger moves, gliding briefly after the finger lifts, and the mouse wheel or trackpad per row it covers. tmux passes them to Claude Code, which scrolls its conversation. Claude Code's own wheel acceleration is turned off in the agent image, so the conversation moves evenly with the finger or the wheel.
 
 ## Session status
 

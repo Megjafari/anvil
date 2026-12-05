@@ -6,6 +6,7 @@ import { ChevronLeftIcon, PlayIcon } from "../../ui/icons";
 import { cardClasses } from "../../ui/styles";
 import { ErrorMessage } from "../../ui/ErrorMessage";
 import { Spinner } from "../../ui/Spinner";
+import { useVisibleViewport } from "../../ui/useVisibleViewport";
 import { useRepositories } from "../repositories/repositoryQueries";
 import { TerminalView } from "../terminal/TerminalView";
 import { describeSessionState } from "./sessionLifecycle";
@@ -15,9 +16,13 @@ import { useRepositoryNames } from "./useRepositoryNames";
 
 export function SessionPage() {
   const { sessionId = "" } = useParams();
+  const viewport = useVisibleViewport();
 
   return (
-    <div className="flex h-dvh flex-col pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]">
+    <div
+      style={viewport ? { height: viewport.height, transform: `translateY(${String(viewport.offsetTop)}px)` } : undefined}
+      className="fixed inset-x-0 top-0 flex h-dvh flex-col pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]"
+    >
       {isSessionId(sessionId) ? <SessionScreen sessionId={sessionId.toLowerCase()} /> : <MissingSession />}
     </div>
   );
