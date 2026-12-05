@@ -2,6 +2,7 @@ import type { Session } from "../../api/sessions";
 import { Button } from "../../ui/Button";
 import { ConfirmButton } from "../../ui/ConfirmButton";
 import { ErrorMessage } from "../../ui/ErrorMessage";
+import { PlayIcon, StopIcon, TrashIcon } from "../../ui/icons";
 import { describeSessionState } from "./sessionLifecycle";
 import { useDeleteSession, useRestartSession, useStopSession } from "./sessionQueries";
 
@@ -18,25 +19,31 @@ export function SessionActions({ session, label }: SessionActionsProps) {
   const busy = restart.isPending || stop.isPending || remove.isPending;
 
   return (
-    <div role="group" aria-label={label} className="flex flex-col items-end gap-2">
-      <div className="flex flex-wrap justify-end gap-2">
-        {canStart && (
-          <Button variant="primary" disabled={busy} onClick={() => { restart.mutate(session.id); }}>
-            {restart.isPending ? "Starting…" : "Start"}
-          </Button>
-        )}
-        {canStop && (
-          <Button disabled={busy} onClick={() => { stop.mutate(session.id); }}>
-            {stop.isPending ? "Stopping…" : "Stop"}
-          </Button>
-        )}
+    <div role="group" aria-label={label} className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex gap-1">
+          {canStart && (
+            <Button variant="quiet" size="compact" disabled={busy} onClick={() => { restart.mutate(session.id); }}>
+              <PlayIcon />
+              {restart.isPending ? "Starting…" : "Start"}
+            </Button>
+          )}
+          {canStop && (
+            <Button variant="quiet" size="compact" disabled={busy} onClick={() => { stop.mutate(session.id); }}>
+              <StopIcon />
+              {stop.isPending ? "Stopping…" : "Stop"}
+            </Button>
+          )}
+        </div>
         <ConfirmButton
+          quiet
           confirmLabel="Delete session"
           disabled={busy}
           onConfirm={() => {
             remove.mutate(session.id);
           }}
         >
+          <TrashIcon />
           Delete
         </ConfirmButton>
       </div>

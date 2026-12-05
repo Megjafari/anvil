@@ -6,14 +6,21 @@ interface ConfirmButtonProps {
   readonly confirmLabel: string;
   readonly disabled?: boolean;
   readonly onConfirm: () => void;
+  readonly quiet?: boolean;
 }
 
-export function ConfirmButton({ children, confirmLabel, disabled, onConfirm }: ConfirmButtonProps) {
+export function ConfirmButton({ children, confirmLabel, disabled, onConfirm, quiet = false }: ConfirmButtonProps) {
   const [confirming, setConfirming] = useState(false);
+  const size = quiet ? "compact" : "regular";
 
   if (!confirming) {
     return (
-      <Button variant="danger" disabled={disabled} onClick={() => { setConfirming(true); }}>
+      <Button
+        variant={quiet ? "quiet-danger" : "danger"}
+        size={size}
+        disabled={disabled}
+        onClick={() => { setConfirming(true); }}
+      >
         {children}
       </Button>
     );
@@ -21,9 +28,12 @@ export function ConfirmButton({ children, confirmLabel, disabled, onConfirm }: C
 
   return (
     <span className="inline-flex gap-2">
-      <Button onClick={() => { setConfirming(false); }}>Cancel</Button>
+      <Button variant={quiet ? "quiet" : "secondary"} size={size} onClick={() => { setConfirming(false); }}>
+        Cancel
+      </Button>
       <Button
         variant="danger"
+        size={size}
         disabled={disabled}
         onClick={() => {
           setConfirming(false);

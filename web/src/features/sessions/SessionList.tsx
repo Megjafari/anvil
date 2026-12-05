@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { shortSessionId, type Session } from "../../api/sessions";
 import { EmptyState } from "../../ui/EmptyState";
 import { formatAge } from "../../ui/formatAge";
+import { ChevronRightIcon } from "../../ui/icons";
 import { SessionActions } from "./SessionActions";
 import { needsAttention } from "./sessionLifecycle";
 import { SessionStateBadge } from "./SessionStateBadge";
@@ -24,21 +25,28 @@ export function SessionList({ sessions, repositoryNames, now }: SessionListProps
         return (
           <li
             key={session.id}
-            className={`overflow-hidden rounded-xl border bg-surface ${needsAttention(session) ? "border-attention/50" : "border-line"}`}
+            className={`overflow-hidden rounded-2xl border bg-surface shadow-sm shadow-black/20 transition-colors ${needsAttention(session) ? "border-attention/40" : "border-line hover:border-muted/60"}`}
           >
             <Link
               to={`/sessions/${session.id}`}
-              className="flex items-center justify-between gap-4 p-4 transition-colors hover:bg-raised/40 active:bg-raised"
+              className="group flex items-center gap-3 px-4 pt-4 pb-3 transition-colors active:bg-raised/60"
             >
-              <div className="min-w-0">
-                <p className="truncate font-medium">{name}</p>
-                <p className="font-mono text-xs text-muted">
-                  {shortSessionId(session.id)} · started {formatAge(session.createdAt, now)}
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="truncate text-base font-semibold tracking-tight">{name}</p>
+                  <SessionStateBadge session={session} />
+                </div>
+                <p className="truncate text-xs text-muted">
+                  <span className="font-mono">{shortSessionId(session.id)}</span>
+                  <span aria-hidden="true"> · </span>
+                  started {formatAge(session.createdAt, now)}
                 </p>
               </div>
-              <SessionStateBadge session={session} />
+              <span className="text-muted transition-transform group-hover:translate-x-0.5">
+                <ChevronRightIcon />
+              </span>
             </Link>
-            <div className="border-t border-line px-4 py-2">
+            <div className="border-t border-line/70 px-2 py-1">
               <SessionActions session={session} label={`${name} ${shortSessionId(session.id)}`} />
             </div>
           </li>
