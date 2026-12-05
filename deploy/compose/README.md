@@ -1,6 +1,6 @@
 # Docker Compose
 
-Runs PostgreSQL, `anvil-runner`, `anvil-api` and the web app with one command. Only the web app has a port, bound to loopback. PostgreSQL, the runner and the API share an internal network without a route out. The API also joins an `outbound` network so the Telegram bot can reach Telegram. Session and checkout containers get their own network, created by the runner.
+Runs PostgreSQL, `anvil-runner`, `anvil-api` and the web app with one command. Only the web app has a port, bound to loopback. PostgreSQL, the runner and the API share an internal network without a route out. The API and the runner also join an `outbound` network, so the Telegram bot can reach Telegram and the runner can list your GitHub repositories. Session and checkout containers get their own network, created by the runner.
 
 ## Start
 

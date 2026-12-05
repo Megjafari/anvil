@@ -33,7 +33,7 @@ flowchart LR
 
 ### Why a separate runner
 
-Access to the Docker socket is root on the host. Only the runner holds it, and it exposes a small, fixed interface: create, stop, list, attach and status. The API cannot start arbitrary containers, mount host paths or run commands; it can only ask the runner for those operations. The runner is never reachable from the browser or from agent containers.
+Access to the Docker socket is root on the host. Only the runner holds it, and it exposes a small, fixed interface: create, stop, list, attach and status, plus a read-only list of the GitHub repositories its token can reach. The API cannot start arbitrary containers, mount host paths or run commands; it can only ask the runner for those operations. The runner is never reachable from the browser or from agent containers.
 
 The runner is still the most privileged part of the system. In a later step the socket goes behind a socket proxy that only allows the Docker endpoints the runner uses, or the runner moves to rootless Docker.
 
@@ -112,6 +112,8 @@ Anvil has no login of its own. `tailscale serve` on the host publishes the web a
 
 The web app only listens on loopback, so the header can only be forged by something running on the host itself. With no allowed users set, the API is open to anyone who reaches it and logs a warning at start.
 
+The repositories page lists what the token can reach, so repositories can be added without typing their URL. GitHub's `/user/repos` lists every public repository of the user and the private ones selected in the token, but its permissions describe the user, not the token. The runner therefore asks git's push endpoint, `info/refs?service=git-receive-pack`, for each repository, which answers `200` when the token may push and `403` when it may not, without pushing anything.
+
 A fine-grained GitHub token only limits what it adds: sessions can clone any public repository without it, but they can only push to, and read private, repositories selected in the token.
 
 ## Isolation
@@ -130,7 +132,7 @@ Every session container:
 | Secret | Used by | Source |
 | --- | --- | --- |
 | Claude Code token | Session containers | Long-lived token from the user's subscription, stored by the runner and passed in as an environment variable |
-| GitHub fine-grained PAT | Checkout containers for fetch, session containers for push | Environment variable on the runner, scoped to selected repositories. A git credential helper in the agent image hands it only to `https://github.com`, so it never ends up in a URL or `.git/config` |
+| GitHub fine-grained PAT | Checkout containers for fetch, session containers for push, the runner to list repositories | Environment variable on the runner, scoped to selected repositories. A git credential helper in the agent image hands it only to `https://github.com`, so it never ends up in a URL or `.git/config`. The runner sends it only in request headers to GitHub |
 | Runner API key | `anvil-api` to `anvil-runner` | Environment variable on both |
 | Database credentials | `anvil-api` | Environment variable |
 | Telegram bot token | `anvil-api` | Environment variable |
