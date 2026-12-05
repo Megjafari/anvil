@@ -1,6 +1,7 @@
 import { useEffect, useState, type RefObject } from "react";
 import { createTerminal } from "./createTerminal";
 import { TerminalConnection, type ConnectionState } from "./TerminalConnection";
+import { attachTerminalScroll } from "./terminalScroll";
 
 export function useTerminalSession(sessionId: string, container: RefObject<HTMLElement | null>): ConnectionState {
   const [state, setState] = useState<ConnectionState>("connecting");
@@ -19,9 +20,13 @@ export function useTerminalSession(sessionId: string, container: RefObject<HTMLE
     const resize = terminal.onResize(() => {
       connection.sendSize();
     });
+    const detachScroll = attachTerminalScroll(terminal, (data) => {
+      connection.sendInput(data);
+    });
     connection.open();
 
     return () => {
+      detachScroll();
       input.dispose();
       resize.dispose();
       connection.close();
