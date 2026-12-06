@@ -44,8 +44,6 @@ See [deploy/compose](deploy/compose/README.md) to run the whole stack with Docke
 
 ## Status
 
-The whole stack runs with Docker Compose on a single machine and is reached over Tailscale. Still to come:
+The whole stack runs with Docker Compose on a single machine, from images CI publishes for amd64 and arm64, and is reached over Tailscale. Still to come:
 
-- Published images and a deployment for a homelab server
-- Recovery after the stack restarts with sessions running
 - Reviewing the changes a session made before they go anywhere
