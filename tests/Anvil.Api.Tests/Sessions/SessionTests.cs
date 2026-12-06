@@ -101,6 +101,31 @@ public sealed class SessionTests
     }
 
     [Fact]
+    public void ResumeAfterRecovery_RunsAStoppedSessionAgain()
+    {
+        var session = Session.Create(Guid.NewGuid(), _time);
+        session.MarkRunning();
+        session.Stop(_time);
+
+        Assert.True(session.ResumeAfterRecovery());
+        Assert.Equal(SessionState.Running, session.State);
+        Assert.Null(session.EndedAt);
+    }
+
+    [Fact]
+    public void ResumeAfterRecovery_LeavesOtherStatesAlone()
+    {
+        var failed = Session.Create(Guid.NewGuid(), _time);
+        failed.Fail("boom", _time);
+        var starting = Session.Create(Guid.NewGuid(), _time);
+
+        Assert.False(failed.ResumeAfterRecovery());
+        Assert.False(starting.ResumeAfterRecovery());
+        Assert.Equal(SessionState.Failed, failed.State);
+        Assert.Equal(SessionState.Starting, starting.State);
+    }
+
+    [Fact]
     public void Stop_ClearsTheActivity()
     {
         var session = Session.Create(Guid.NewGuid(), _time);

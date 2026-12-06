@@ -20,6 +20,8 @@ internal sealed class FakeRunnerClient : IRunnerClient
 
     public TaskCompletionSource? StartGate { get; set; }
 
+    public Func<Task>? AfterListing { get; set; }
+
     public Func<Guid, int, int, CancellationToken, Task<WebSocket>>? TerminalFactory { get; set; }
 
     public RunnerGitHubRepositoryList GitHubRepositories { get; set; } = new(false, []);
@@ -49,13 +51,27 @@ internal sealed class FakeRunnerClient : IRunnerClient
         Containers[sessionId] = new RunnerSession(sessionId.ToString("N"), "Running", null);
     }
 
-    public Task<IReadOnlyList<RunnerSession>> ListSessionsAsync(CancellationToken cancellationToken) =>
-        FailListing
-            ? Task.FromException<IReadOnlyList<RunnerSession>>(new HttpRequestException("runner unavailable"))
-            : Task.FromResult<IReadOnlyList<RunnerSession>>([.. Containers.Values]);
+    public async Task<IReadOnlyList<RunnerSession>> ListSessionsAsync(CancellationToken cancellationToken)
+    {
+        if (FailListing)
+        {
+            throw new HttpRequestException("runner unavailable");
+        }
+
+        IReadOnlyList<RunnerSession> listed = [.. Containers.Values];
+        if (AfterListing is { } afterListing)
+        {
+            await afterListing();
+        }
+
+        return listed;
+    }
 
     public void ReportActivity(Guid sessionId, string activity) =>
         Containers[sessionId] = Containers[sessionId] with { Activity = activity };
+
+    public void RunContainer(Guid sessionId, string? activity = null) =>
+        Containers[sessionId] = new RunnerSession(sessionId.ToString("N"), "Running", activity);
 
     public void ExitContainer(Guid sessionId) =>
         Containers[sessionId] = Containers[sessionId] with { State = "Exited", Activity = null };
