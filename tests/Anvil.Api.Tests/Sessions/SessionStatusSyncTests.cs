@@ -79,4 +79,75 @@ public sealed class SessionStatusSyncTests(ApiFactory factory) : IClassFixture<A
         Assert.Equal(SessionState.Failed, synced.State);
         Assert.Equal("Could not fetch the repository.", synced.FailureReason);
     }
+
+    [Fact]
+    public async Task Sync_ResumesASessionWhoseContainerCameBackAfterARestart()
+    {
+        var session = await _api.StartSessionAsync((await _api.RegisterRepositoryAsync()).Id);
+        factory.Runner.ExitContainer(session.Id);
+        await SyncAsync();
+
+        factory.Runner.RunContainer(session.Id, "Idle");
+        await SyncAsync();
+        var synced = await GetSessionAsync(session.Id);
+
+        Assert.Equal(SessionState.Running, synced.State);
+        Assert.Null(synced.EndedAt);
+        Assert.Equal(SessionActivity.Idle, synced.Activity);
+    }
+
+    [Fact]
+    public async Task Sync_KeepsAStoppedSessionStoppedWhileItsContainerIsDown()
+    {
+        var session = await _api.StartSessionAsync((await _api.RegisterRepositoryAsync()).Id);
+        factory.Runner.ExitContainer(session.Id);
+        await SyncAsync();
+
+        await SyncAsync();
+
+        Assert.Equal(SessionState.Stopped, (await GetSessionAsync(session.Id)).State);
+    }
+
+    [Fact]
+    public async Task Sync_DoesNotResumeASessionStoppedWhileTheRunnerWasAsked()
+    {
+        var session = await _api.StartSessionAsync((await _api.RegisterRepositoryAsync()).Id);
+        factory.Runner.AfterListing = async () =>
+        {
+            factory.Runner.AfterListing = null;
+            await _api.PostSessionAsync(session.Id, "stop");
+        };
+
+        await SyncAsync();
+
+        Assert.Equal(SessionState.Stopped, (await GetSessionAsync(session.Id)).State);
+    }
+
+    [Fact]
+    public async Task Sync_ReportsAContainerWithoutASessionOnce()
+    {
+        var orphan = Guid.NewGuid();
+        factory.Runner.RunContainer(orphan);
+        var report = factory.Services.GetRequiredService<OrphanedContainerReport>();
+        try
+        {
+            await SyncAsync();
+
+            Assert.Empty(report.Report([orphan]));
+        }
+        finally
+        {
+            factory.Runner.Containers.TryRemove(orphan, out _);
+        }
+    }
+
+    [Fact]
+    public async Task Sync_DoesNotReportContainersOfKnownSessions()
+    {
+        var session = await _api.StartSessionAsync((await _api.RegisterRepositoryAsync()).Id);
+
+        await SyncAsync();
+
+        Assert.Equal([session.Id], factory.Services.GetRequiredService<OrphanedContainerReport>().Report([session.Id]));
+    }
 }

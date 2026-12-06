@@ -9,6 +9,7 @@ public sealed class SessionContainerSpecification(IOptions<SessionContainerOptio
     private const long NanoCpusPerCpu = 1_000_000_000;
     private const string MirrorsPath = "/mirrors";
     private const string WorkspacePath = "/workspace";
+    private const long RestartAttempts = 5;
 
     private readonly SessionContainerOptions _options = options.Value;
 
@@ -18,11 +19,11 @@ public sealed class SessionContainerSpecification(IOptions<SessionContainerOptio
         Image = _options.Image,
         Labels = SessionResources.Labels(id),
         Env = SessionEnvironment(),
-        HostConfig = IsolatedHostConfig(
+        HostConfig = WithRestartAfterFailure(IsolatedHostConfig(
         [
             VolumeMount(SessionResources.HomeVolumeName(id), "/home/agent", SessionResources.Labels(id)),
             VolumeMount(SessionResources.WorkspaceVolumeName(id), WorkspacePath, SessionResources.Labels(id)),
-        ]),
+        ])),
     };
 
     public CreateContainerParameters DescribeCheckout(SessionId id, RepositoryUrl repository) => new()
@@ -39,6 +40,16 @@ public sealed class SessionContainerSpecification(IOptions<SessionContainerOptio
             VolumeMount(SessionResources.WorkspaceVolumeName(id), WorkspacePath, SessionResources.Labels(id)),
         ]),
     };
+
+    private static HostConfig WithRestartAfterFailure(HostConfig host)
+    {
+        host.RestartPolicy = new RestartPolicy
+        {
+            Name = RestartPolicyKind.OnFailure,
+            MaximumRetryCount = RestartAttempts,
+        };
+        return host;
+    }
 
     private HostConfig IsolatedHostConfig(IList<Mount> mounts) => new()
     {

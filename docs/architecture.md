@@ -144,8 +144,11 @@ Commits in sessions are made under the git name and email set on the runner, pas
 
 ## Recovery
 
-- Containers carry the label `anvil.session=<id>`. On start the runner lists them and reports what exists. The API reconciles: sessions in the database without a container become `Stopped`, containers without a session are reported and left for the user to decide.
-- If a container restarts, the tmux session is gone but the clone is intact. The entrypoint starts `claude --continue` to resume the last conversation.
+- Session containers have Docker's `on-failure` restart policy. A container that was killed, because Docker or the host restarted, comes back when Docker starts again. Leaving Claude Code with `/exit` ends the container cleanly, so it stays stopped. Stopping a session from Anvil removes the container, so nothing brings it back.
+- A container that comes back has no tmux session, but its clone and state volumes are intact. The entrypoint starts `claude --continue` to resume the last conversation.
+- The API compares its sessions with the runner's containers every few seconds. A running session whose container has exited or is gone becomes `Stopped`. A session that became `Stopped` that way becomes `Running` again when its container is back; one stopped after the API last asked the runner is left alone. Sessions still `Starting` when the API starts are queued again.
+- Containers labelled `anvil.session=<id>` for a session the API does not know are logged once and left for the user to decide.
+- The Compose services restart unless they were stopped, so the whole stack comes back with Docker.
 - A lost WebSocket is handled by the browser: it reconnects with backoff and attaches again.
 
 ## Repository layout

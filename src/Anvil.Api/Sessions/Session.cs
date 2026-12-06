@@ -51,6 +51,18 @@ public sealed class Session
         return true;
     }
 
+    public bool ResumeAfterRecovery()
+    {
+        if (State != SessionState.Stopped)
+        {
+            return false;
+        }
+
+        State = SessionState.Running;
+        EndedAt = null;
+        return true;
+    }
+
     public void Restart()
     {
         EnsureState(SessionState.Stopped, SessionState.Failed);

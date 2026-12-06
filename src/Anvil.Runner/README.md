@@ -42,6 +42,8 @@ Stopping keeps the home and workspace volumes, so starting the same id again res
 
 Before a new session container is created, the runner starts a checkout container from the agent image with the same isolation. It mounts the mirror volume and the session's workspace volume, fetches the repository into its mirror, clones the mirror into the workspace on the branch `anvil/<session-id>` and points `origin` back at the clone URL. Checkouts of the same repository run one at a time. A checkout that fails or takes longer than ten minutes leaves an empty workspace and fails the start with the reason.
 
+Session containers restart on failure, up to five times in a row. A container killed by a restart of Docker or the host comes back with Docker; one that ends cleanly, because Claude Code was left with `/exit`, stays stopped.
+
 ### Terminal protocol
 
 - Binary frames carry raw terminal bytes in both directions.

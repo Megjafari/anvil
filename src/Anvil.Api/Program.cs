@@ -35,6 +35,7 @@ builder.Services.AddScoped<RepositoryService>();
 builder.Services.AddScoped<GitHubRepositoryCatalog>();
 builder.Services.AddScoped<SessionService>();
 builder.Services.AddScoped<SessionStatusSync>();
+builder.Services.AddSingleton<OrphanedContainerReport>();
 builder.Services.AddSingleton<SessionLaunchQueue>();
 builder.Services.AddSingleton<SessionEvents>();
 builder.Services.AddSingleton<ISessionObserver, SignalRSessionObserver>();

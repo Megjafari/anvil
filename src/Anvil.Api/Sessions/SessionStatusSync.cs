@@ -4,22 +4,32 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Anvil.Api.Sessions;
 
-public sealed class SessionStatusSync(AnvilDbContext db, IRunnerClient runner, SessionEvents events, TimeProvider time)
+public sealed class SessionStatusSync(
+    AnvilDbContext db,
+    IRunnerClient runner,
+    SessionEvents events,
+    OrphanedContainerReport orphans,
+    TimeProvider time)
 {
     public async Task<int> SyncAsync(CancellationToken cancellationToken)
     {
-        var running = await db.Sessions
-            .Where(session => session.State == SessionState.Running)
-            .ToListAsync(cancellationToken);
-        if (running.Count == 0)
-        {
-            return 0;
-        }
-
+        var listedAt = time.GetUtcNow();
         var containers = (await runner.ListSessionsAsync(cancellationToken))
             .Where(container => container.SessionId is not null)
             .ToDictionary(container => container.SessionId.GetValueOrDefault());
-        var changed = running.Where(session => Apply(session, containers.GetValueOrDefault(session.Id))).ToList();
+        var containerIds = containers.Keys.ToList();
+        var runningIds = containers.Values
+            .Where(container => container.IsRunning)
+            .Select(container => container.SessionId.GetValueOrDefault())
+            .ToList();
+
+        var sessions = await db.Sessions
+            .Where(session => session.State == SessionState.Running
+                || (session.State == SessionState.Stopped
+                    && session.EndedAt < listedAt
+                    && runningIds.Contains(session.Id)))
+            .ToListAsync(cancellationToken);
+        var changed = sessions.Where(session => Apply(session, containers.GetValueOrDefault(session.Id))).ToList();
 
         await db.SaveChangesAsync(cancellationToken);
         foreach (var session in changed)
@@ -27,6 +37,7 @@ public sealed class SessionStatusSync(AnvilDbContext db, IRunnerClient runner, S
             await events.ChangedAsync(session, cancellationToken);
         }
 
+        await ReportOrphansAsync(containerIds, cancellationToken);
         return changed.Count;
     }
 
@@ -34,10 +45,26 @@ public sealed class SessionStatusSync(AnvilDbContext db, IRunnerClient runner, S
     {
         if (container is { IsRunning: true })
         {
-            return session.ObserveActivity(container.ParsedActivity, time);
+            var resumed = session.ResumeAfterRecovery();
+            var observed = session.ObserveActivity(container.ParsedActivity, time);
+            return resumed || observed;
         }
 
         session.Stop(time);
         return true;
+    }
+
+    private async Task ReportOrphansAsync(List<Guid> containerIds, CancellationToken cancellationToken)
+    {
+        if (containerIds.Count == 0)
+        {
+            return;
+        }
+
+        var known = await db.Sessions
+            .Where(session => containerIds.Contains(session.Id))
+            .Select(session => session.Id)
+            .ToListAsync(cancellationToken);
+        orphans.Report(containerIds.Except(known));
     }
 }

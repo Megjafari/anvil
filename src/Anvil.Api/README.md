@@ -37,7 +37,7 @@ The API refuses to start when a required setting is missing, and applies pending
 
 Session states are `Starting`, `Running`, `Stopped` and `Failed`. Both start endpoints answer at once with the session in `Starting`; a background service asks the runner for the container. When the runner cannot start it, the session becomes `Failed` with the reason in `failureReason`.
 
-A running session also has an `activity`, `Idle`, `Working` or `WaitingForInput`, and `activityChangedAt`. A background service reads them from the runner every three seconds and stops sessions whose container has exited or is gone.
+A running session also has an `activity`, `Idle`, `Working` or `WaitingForInput`, and `activityChangedAt`. A background service reads them from the runner every three seconds and stops sessions whose container has exited or is gone. When such a container comes back, for example after Docker restarted, the session is running again. Containers of sessions the API does not know are logged once.
 
 With a bot token and user id set, a Telegram bot tells that user when a session has waited for their answer for the notice delay, or failed to start, and answers `/sessions` and `/status <id>`.
 

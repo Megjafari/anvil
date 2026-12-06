@@ -71,6 +71,25 @@ public sealed class SessionContainerSpecificationTests
     }
 
     [Fact]
+    public void Describe_RestartsTheSessionOnlyAfterAFailure()
+    {
+        var policy = HostOf(Options()).RestartPolicy;
+
+        Assert.NotNull(policy);
+        Assert.Equal(RestartPolicyKind.OnFailure, policy.Name);
+        Assert.Equal(5, policy.MaximumRetryCount);
+    }
+
+    [Fact]
+    public void DescribeCheckout_IsNeverRestarted()
+    {
+        var checkout = Specification(Options()).DescribeCheckout(Id, Repository).HostConfig;
+
+        Assert.NotNull(checkout);
+        Assert.Null(checkout.RestartPolicy);
+    }
+
+    [Fact]
     public void Describe_MountsOnlyTheSessionsOwnVolumes()
     {
         var mounts = HostOf(Options()).Mounts;
