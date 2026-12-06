@@ -108,7 +108,7 @@ public sealed class DockerSessionRuntime(
 
     private static SessionId SessionIdOf(ContainerListResponse container) =>
         container.Labels is not null
-        && container.Labels.TryGetValue(SessionResources.SessionLabel, out var label)
+        && container.Labels.TryGetValue(SessionNaming.SessionLabel, out var label)
         && SessionId.TryParse(label, out var id)
             ? id
             : throw new InvalidOperationException($"Container {container.ID} has no valid session label.");

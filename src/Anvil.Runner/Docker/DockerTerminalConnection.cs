@@ -46,7 +46,7 @@ internal sealed class DockerTerminalConnection(
         try
         {
             var exec = await docker.Exec.CreateContainerExecAsync(
-                client.ContainerName,
+                client.SessionName,
                 new ContainerExecCreateParameters { Cmd = client.DetachCommand() },
                 timeout.Token);
             using var detach = await docker.Exec.StartContainerExecAsync(
@@ -57,7 +57,7 @@ internal sealed class DockerTerminalConnection(
         }
         catch (Exception exception) when (exception is DockerApiException or OperationCanceledException)
         {
-            logger.LogWarning(exception, "Could not detach terminal client from {Container}", client.ContainerName);
+            logger.LogWarning(exception, "Could not detach terminal client from {Container}", client.SessionName);
         }
     }
 }

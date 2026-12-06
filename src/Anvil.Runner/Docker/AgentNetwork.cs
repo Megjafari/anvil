@@ -1,3 +1,4 @@
+using Anvil.Runner.Sessions;
 using System.Net;
 using Docker.DotNet;
 using Docker.DotNet.Models;
@@ -72,7 +73,7 @@ public sealed class AgentNetwork(
             {
                 Name = _name,
                 Driver = "bridge",
-                Labels = new Dictionary<string, string> { [SessionResources.ManagedLabel] = "true" },
+                Labels = new Dictionary<string, string> { [SessionNaming.ManagedLabel] = "true" },
                 Options = new Dictionary<string, string> { ["com.docker.network.bridge.enable_icc"] = "false" },
             },
             cancellationToken);
