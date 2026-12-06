@@ -1,4 +1,5 @@
 using Anvil.Runner.Sessions;
+using Docker.DotNet.Models;
 
 namespace Anvil.Runner.Tests.Docker;
 
@@ -19,6 +20,7 @@ public sealed class DockerSessionRuntimeTests
         Assert.Contains(listed, listedSession => listedSession.Id == session.Id);
         Assert.True(inspected.HostConfig?.ReadonlyRootfs);
         Assert.Equal(session.Network, inspected.HostConfig?.NetworkMode);
+        Assert.Equal(RestartPolicyKind.OnFailure, inspected.HostConfig?.RestartPolicy?.Name);
 
         Assert.True(await session.Runtime.StopAsync(session.Id, Cancellation));
         Assert.Null(await session.Runtime.FindAsync(session.Id, Cancellation));
