@@ -18,6 +18,7 @@ services:
     restart: unless-stopped
 
   runner:
+    image: ${ANVIL_IMAGE_REGISTRY:-ghcr.io/megjafari}/anvil-runner:${ANVIL_IMAGE_TAG:-main}
     build:
       context: ../..
       dockerfile: src/Anvil.Runner/Dockerfile
@@ -36,6 +37,7 @@ services:
     restart: unless-stopped
 
   api:
+    image: ${ANVIL_IMAGE_REGISTRY:-ghcr.io/megjafari}/anvil-api:${ANVIL_IMAGE_TAG:-main}
     build:
       context: ../..
       dockerfile: src/Anvil.Api/Dockerfile
@@ -57,6 +59,7 @@ services:
     restart: unless-stopped
 
   web:
+    image: ${ANVIL_IMAGE_REGISTRY:-ghcr.io/megjafari}/anvil-web:${ANVIL_IMAGE_TAG:-main}
     build:
       context: ../../web
     depends_on: [api]

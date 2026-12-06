@@ -20,6 +20,7 @@ cp deploy/compose/.env.example deploy/compose/.env
 | --- | --- |
 | `POSTGRES_PASSWORD` | Database password, for example from `openssl rand -hex 32` |
 | `ANVIL_RUNNER_KEY` | Key between the API and the runner, at least 32 characters |
+| `ANVIL_IMAGE_TAG` | Tag of the published `anvil-api`, `anvil-runner` and `anvil-web` images, `main` by default |
 | `ANVIL_AGENT_IMAGE` | Agent image for sessions |
 | `ANVIL_WEB_PORT` | Port on `127.0.0.1` for the web app |
 | `ANVIL_ALLOWED_USERS` | Comma-separated Tailscale logins allowed to use Anvil, such as `you@example.com`. When set, requests need one of them in `Tailscale-User-Login`, so open Anvil through `tailscale serve` |
@@ -43,6 +44,64 @@ tailscale serve --bg http://127.0.0.1:8080
 ```
 
 Enable MagicDNS and HTTPS certificates for the tailnet first. Stop publishing with `tailscale serve --https=443 off`.
+
+## Run on a server
+
+CI publishes the images to the GitHub Container Registry for `linux/amd64` and `linux/arm64` on every push to `main`, so a server pulls them instead of building. These steps are for Debian.
+
+Install Docker Engine from Docker's apt repository by following [Install Docker Engine on Debian](https://docs.docker.com/engine/install/debian/), then install Tailscale and join your tailnet:
+
+```bash
+curl -fsSL https://tailscale.com/install.sh | sh
+```
+
+```bash
+sudo tailscale up
+```
+
+Clone the repository and create `.env`:
+
+```bash
+git clone https://github.com/Megjafari/anvil.git && cd anvil
+```
+
+```bash
+cp deploy/compose/.env.example deploy/compose/.env
+```
+
+Fill it in as in the table above, with these values for a server:
+
+- `ANVIL_AGENT_IMAGE=ghcr.io/megjafari/anvil-agent:main`
+- `ANVIL_ALLOWED_USERS` set to your Tailscale login
+- `ANVIL_WEB_URL` set to `https://<server>.<tailnet>.ts.net`, the address `tailscale serve` prints
+
+Pull the images and start the stack. The runner does not pull the agent image itself, so pull it first:
+
+```bash
+docker pull ghcr.io/megjafari/anvil-agent:main
+```
+
+```bash
+docker compose -f deploy/compose/docker-compose.yml pull
+```
+
+```bash
+docker compose -f deploy/compose/docker-compose.yml up -d --no-build
+```
+
+```bash
+sudo tailscale serve --bg http://127.0.0.1:8080
+```
+
+The stack and running sessions come back by themselves after a reboot.
+
+### Update
+
+```bash
+git pull && docker pull ghcr.io/megjafari/anvil-agent:main && docker compose -f deploy/compose/docker-compose.yml pull && docker compose -f deploy/compose/docker-compose.yml up -d --no-build
+```
+
+New sessions use the new agent image; running sessions keep theirs until they are stopped and started again.
 
 ## Stop
 
