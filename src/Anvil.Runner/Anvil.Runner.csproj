@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <PackageReference Include="Docker.DotNet.Enhanced" />
+    <PackageReference Include="KubernetesClient" />
   </ItemGroup>
 
   <ItemGroup>
