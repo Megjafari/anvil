@@ -74,7 +74,7 @@ internal sealed class DockerTestSession : IAsyncDisposable
     public async Task<string> ExecuteAsync(params string[] command)
     {
         var exec = await Docker.Exec.CreateContainerExecAsync(
-            SessionResources.ContainerName(Id),
+            SessionNaming.SessionName(Id),
             new ContainerExecCreateParameters { Cmd = command, AttachStdout = true, AttachStderr = true },
             CancellationToken.None);
         using var stream = await Docker.Exec.StartContainerExecAsync(

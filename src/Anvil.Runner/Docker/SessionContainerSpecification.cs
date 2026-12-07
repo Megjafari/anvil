@@ -15,29 +15,29 @@ public sealed class SessionContainerSpecification(IOptions<SessionContainerOptio
 
     public CreateContainerParameters Describe(SessionId id) => new()
     {
-        Name = SessionResources.ContainerName(id),
+        Name = SessionNaming.SessionName(id),
         Image = _options.Image,
-        Labels = SessionResources.Labels(id),
+        Labels = SessionNaming.Labels(id),
         Env = SessionEnvironment(),
         HostConfig = WithRestartAfterFailure(IsolatedHostConfig(
         [
-            VolumeMount(SessionResources.HomeVolumeName(id), "/home/agent", SessionResources.Labels(id)),
-            VolumeMount(SessionResources.WorkspaceVolumeName(id), WorkspacePath, SessionResources.Labels(id)),
+            VolumeMount(SessionNaming.HomeVolumeName(id), "/home/agent", SessionNaming.Labels(id)),
+            VolumeMount(SessionNaming.WorkspaceVolumeName(id), WorkspacePath, SessionNaming.Labels(id)),
         ])),
     };
 
     public CreateContainerParameters DescribeCheckout(SessionId id, RepositoryUrl repository) => new()
     {
-        Name = SessionResources.CheckoutContainerName(id),
+        Name = SessionNaming.CheckoutName(id),
         Image = _options.Image,
-        Labels = SessionResources.CheckoutLabels(id),
+        Labels = SessionNaming.CheckoutLabels(id),
         Entrypoint = ["tini", "--", "anvil-checkout"],
-        Cmd = [repository.ToString(), repository.MirrorName, SessionResources.BranchName(id)],
+        Cmd = [repository.ToString(), repository.MirrorName, SessionNaming.BranchName(id)],
         Env = ["HOME=/tmp", .. GitHubTokenVariable()],
         HostConfig = IsolatedHostConfig(
         [
-            VolumeMount(_options.MirrorVolume, MirrorsPath, SessionResources.MirrorLabels()),
-            VolumeMount(SessionResources.WorkspaceVolumeName(id), WorkspacePath, SessionResources.Labels(id)),
+            VolumeMount(_options.MirrorVolume, MirrorsPath, SessionNaming.ManagedLabels()),
+            VolumeMount(SessionNaming.WorkspaceVolumeName(id), WorkspacePath, SessionNaming.Labels(id)),
         ]),
     };
 

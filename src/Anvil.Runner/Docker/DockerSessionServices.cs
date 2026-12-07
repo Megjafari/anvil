@@ -1,0 +1,20 @@
+using Anvil.Runner.Sessions;
+using Anvil.Runner.Terminal;
+using Docker.DotNet;
+
+namespace Anvil.Runner.Docker;
+
+public static class DockerSessionServices
+{
+    public static IServiceCollection AddDockerSessions(this IServiceCollection services)
+    {
+        services.AddSingleton<IDockerClient>(_ => new DockerClientBuilder().Build());
+        services.AddSingleton<SessionContainerSpecification>();
+        services.AddSingleton<AgentNetwork>();
+        services.AddSingleton<WorkspaceCheckout>();
+        services.AddSingleton<SessionActivityReader>();
+        services.AddSingleton<ISessionRuntime, DockerSessionRuntime>();
+        services.AddSingleton<ITerminalAttacher, DockerTerminalAttacher>();
+        return services;
+    }
+}

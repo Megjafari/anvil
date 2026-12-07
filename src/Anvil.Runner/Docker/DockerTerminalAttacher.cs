@@ -13,14 +13,14 @@ public sealed class DockerTerminalAttacher(IDockerClient docker, ILogger<DockerT
         CancellationToken cancellationToken)
     {
         var client = new TerminalClient(id);
-        if (!await IsRunningAsync(client.ContainerName, cancellationToken))
+        if (!await IsRunningAsync(client.SessionName, cancellationToken))
         {
             return null;
         }
 
         var consoleSize = new ConsoleSize { Width = (ulong)size.Columns, Height = (ulong)size.Rows };
         var exec = await docker.Exec.CreateContainerExecAsync(
-            client.ContainerName,
+            client.SessionName,
             new ContainerExecCreateParameters
             {
                 Cmd = client.AttachCommand(),

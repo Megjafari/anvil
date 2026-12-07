@@ -1,6 +1,6 @@
 using Anvil.Runner.Sessions;
 
-namespace Anvil.Runner.Docker;
+namespace Anvil.Runner.Terminal;
 
 internal sealed class TerminalClient
 {
@@ -8,9 +8,9 @@ internal sealed class TerminalClient
 
     private readonly string _pidFile = $"/tmp/anvil-terminal-{Guid.NewGuid():N}.pid";
 
-    public TerminalClient(SessionId id) => ContainerName = SessionResources.ContainerName(id);
+    public TerminalClient(SessionId id) => SessionName = SessionNaming.SessionName(id);
 
-    public string ContainerName { get; }
+    public string SessionName { get; }
 
     public List<string> AttachCommand() =>
         ["sh", "-c", $"echo $$ > \"$1\" && exec tmux -u attach-session -t {TmuxSessionName}", "sh", _pidFile];

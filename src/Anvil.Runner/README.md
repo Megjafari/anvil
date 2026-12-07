@@ -1,12 +1,13 @@
 # Anvil.Runner
 
-The only component with access to the Docker socket. It creates, lists, stops and deletes session containers, and attaches terminals to them.
+The only component that starts sessions. It creates, lists, stops and deletes them, and attaches terminals to them. Sessions run as Docker containers through the Docker socket, or as pods in a Kubernetes namespace.
 
 ## Configuration
 
 | Setting | Environment variable | Description |
 | --- | --- | --- |
 | `Runner:ApiKey` | `Runner__ApiKey` | Shared key the API sends in `X-Anvil-Runner-Key`. Required, at least 32 characters |
+| `Runner:Runtime` | `Runner__Runtime` | `Docker` (default) or `Kubernetes` |
 | `SessionContainers:Image` | `SessionContainers__Image` | Agent image. `anvil-agent:dev` in Development |
 | `SessionContainers:Network` | `SessionContainers__Network` | Network for session containers, created on first use with inter-container traffic off |
 | `SessionContainers:MirrorVolume` | `SessionContainers__MirrorVolume` | Volume that holds a mirror of every repository, `anvil-mirrors` by default |
@@ -20,6 +21,23 @@ The only component with access to the Docker socket. It creates, lists, stops an
 | `SessionContainers:GitEmail` | `SessionContainers__GitEmail` | Author and committer email for commits in sessions. Optional, set together with the name |
 
 The runner refuses to start when a required setting is missing or out of range.
+
+### Kubernetes
+
+With `Runner:Runtime` set to `Kubernetes`, the runner uses its in-cluster service account, or the current kubeconfig context outside a cluster. `SessionContainers:Image`, the resource limits and the git identity apply as above. `Network`, `MirrorVolume`, `PidsLimit` and the two tokens apply only to Docker, except that the GitHub token still lists your repositories.
+
+| Setting | Environment variable | Description |
+| --- | --- | --- |
+| `Kubernetes:Namespace` | `Kubernetes__Namespace` | Namespace the session pods and their claims are created in |
+| `Kubernetes:MirrorClaim` | `Kubernetes__MirrorClaim` | Existing claim that holds the repository mirrors. Every checkout mounts it, so on more than one node it needs `ReadWriteMany` |
+| `Kubernetes:StorageClass` | `Kubernetes__StorageClass` | Storage class for the home and workspace claims. Optional; the cluster default otherwise |
+| `Kubernetes:HomeStorageBytes` | `Kubernetes__HomeStorageBytes` | Size of each session's home claim, at least 1 GiB |
+| `Kubernetes:WorkspaceStorageBytes` | `Kubernetes__WorkspaceStorageBytes` | Size of each session's workspace claim, at least 1 GiB |
+| `Kubernetes:CredentialsSecret` | `Kubernetes__CredentialsSecret` | Secret in the namespace with the keys `CLAUDE_CODE_OAUTH_TOKEN` and `GITHUB_TOKEN`. Pods read them from it, so the values never appear in a pod spec. Optional |
+
+Each session is a pod named `anvil-session-<id>` with two claims, `anvil-session-<id>-home` and `anvil-session-<id>-workspace`. Pods run as the agent user with a read-only root filesystem, no capabilities, no privilege escalation, the `RuntimeDefault` seccomp profile and no service account token, so they pass the `restricted` Pod Security Standard. Requests equal limits. The pod restarts on failure, and one that ends cleanly is replaced on the next start. Terminals and activity reports go through `pods/exec`.
+
+The service account needs, in that namespace only: `get`, `list`, `create` and `delete` on `pods` and `persistentvolumeclaims`, and `get` and `create` on `pods/exec`.
 
 ## API
 
@@ -40,7 +58,7 @@ Stopping keeps the home and workspace volumes, so starting the same id again res
 
 ### Repository checkout
 
-Before a new session container is created, the runner starts a checkout container from the agent image with the same isolation. It mounts the mirror volume and the session's workspace volume, fetches the repository into its mirror, clones the mirror into the workspace on the branch `anvil/<session-id>` and points `origin` back at the clone URL. Checkouts of the same repository run one at a time. A checkout that fails or takes longer than ten minutes leaves an empty workspace and fails the start with the reason.
+Before a new session container or pod is created, the runner starts a checkout container or pod from the agent image with the same isolation. It mounts the mirror volume and the session's workspace volume, fetches the repository into its mirror, clones the mirror into the workspace on the branch `anvil/<session-id>` and points `origin` back at the clone URL. Checkouts of the same repository run one at a time. A checkout that fails or takes longer than ten minutes leaves an empty workspace and fails the start with the reason.
 
 Session containers restart on failure, up to five times in a row. A container killed by a restart of Docker or the host comes back with Docker; one that ends cleanly, because Claude Code was left with `/exit`, stays stopped.
 
@@ -70,4 +88,10 @@ Tests against the real Docker engine are skipped unless enabled. They use `anvil
 
 ```bash
 ANVIL_DOCKER_TESTS=1 dotnet test
+```
+
+Tests against Kubernetes are skipped unless enabled, and they only use the kubeconfig context you name, never the current one. Each test creates and removes its own namespace. The agent image must be available to the cluster, for example with `kind load docker-image anvil-agent:dev`:
+
+```bash
+ANVIL_KUBERNETES_TESTS=1 ANVIL_KUBERNETES_CONTEXT=kind-anvil dotnet test
 ```

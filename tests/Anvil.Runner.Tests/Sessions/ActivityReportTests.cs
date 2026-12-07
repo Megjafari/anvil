@@ -1,7 +1,6 @@
-using Anvil.Runner.Docker;
 using Anvil.Runner.Sessions;
 
-namespace Anvil.Runner.Tests.Docker;
+namespace Anvil.Runner.Tests.Sessions;
 
 public sealed class ActivityReportTests
 {

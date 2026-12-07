@@ -1,7 +1,6 @@
 using System.Text.Json;
-using Anvil.Runner.Sessions;
 
-namespace Anvil.Runner.Docker;
+namespace Anvil.Runner.Sessions;
 
 internal static class ActivityReport
 {

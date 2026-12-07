@@ -1,9 +1,9 @@
 using Anvil.Runner.Api;
 using Anvil.Runner.Docker;
 using Anvil.Runner.GitHub;
+using Anvil.Runner.Kubernetes;
 using Anvil.Runner.Sessions;
 using Anvil.Runner.Terminal;
-using Docker.DotNet;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,13 +17,17 @@ builder.Services.AddOptions<SessionContainerOptions>()
     .ValidateDataAnnotations()
     .ValidateOnStart();
 
-builder.Services.AddSingleton<IDockerClient>(_ => new DockerClientBuilder().Build());
-builder.Services.AddSingleton<SessionContainerSpecification>();
-builder.Services.AddSingleton<AgentNetwork>();
-builder.Services.AddSingleton<WorkspaceCheckout>();
-builder.Services.AddSingleton<SessionActivityReader>();
-builder.Services.AddSingleton<ISessionRuntime, DockerSessionRuntime>();
-builder.Services.AddSingleton<ITerminalAttacher, DockerTerminalAttacher>();
+var runtime = builder.Configuration.GetSection(RunnerApiOptions.SectionName).Get<RunnerApiOptions>()?.Runtime
+    ?? SessionRuntimeKind.Docker;
+if (runtime == SessionRuntimeKind.Kubernetes)
+{
+    builder.Services.AddKubernetesSessions();
+}
+else
+{
+    builder.Services.AddDockerSessions();
+}
+
 builder.Services.AddSingleton<TerminalBridge>();
 builder.Services.AddHttpClient<IGitHubRepositorySource, GitHubRepositorySource>(http =>
 {
