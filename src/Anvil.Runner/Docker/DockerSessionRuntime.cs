@@ -1,3 +1,4 @@
+using System.Text;
 using Anvil.Runner.Sessions;
 using Docker.DotNet;
 using Docker.DotNet.Models;
@@ -35,6 +36,26 @@ public sealed class DockerSessionRuntime(
         return container is null ? null : await ToSessionAsync(container, cancellationToken);
     }
 
+    public async Task<SessionDiff?> DiffAsync(SessionId id, CancellationToken cancellationToken)
+    {
+        var container = await FindContainerAsync(id, cancellationToken);
+        if (container is null || SessionStates.FromContainerState(container.State) != SessionState.Running)
+        {
+            return null;
+        }
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(WorkspaceDiff.Timeout);
+        try
+        {
+            return WorkspaceDiff.Parse(await ReadDiffAsync(container.ID, timeout.Token));
+        }
+        catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new TimeoutException($"Reading the changes of session {id} took too long.", exception);
+        }
+    }
+
     public async Task<bool> StopAsync(SessionId id, CancellationToken cancellationToken)
     {
         var container = await FindContainerAsync(id, cancellationToken);
@@ -60,6 +81,33 @@ public sealed class DockerSessionRuntime(
         }
 
         return stopped || volumes.Volumes is { Count: > 0 };
+    }
+
+    private async Task<string> ReadDiffAsync(string containerId, CancellationToken cancellationToken)
+    {
+        var exec = await docker.Exec.CreateContainerExecAsync(
+            containerId,
+            new ContainerExecCreateParameters { Cmd = WorkspaceDiff.Command, AttachStdout = true },
+            cancellationToken);
+        using var stream = await docker.Exec.StartContainerExecAsync(
+            exec.ID,
+            new ContainerExecStartParameters(),
+            cancellationToken);
+
+        var buffer = new byte[WorkspaceDiff.MaximumOutputBytes];
+        var total = 0;
+        while (total < buffer.Length)
+        {
+            var read = await stream.ReadOutputAsync(buffer, total, buffer.Length - total, cancellationToken);
+            if (read.EOF)
+            {
+                break;
+            }
+
+            total += read.Count;
+        }
+
+        return Encoding.UTF8.GetString(buffer, 0, total);
     }
 
     private async Task<string> CreateContainerAsync(

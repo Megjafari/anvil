@@ -84,6 +84,39 @@ public sealed class DockerSessionRuntimeTests
     }
 
     [Fact]
+    public async Task DiffAsync_ShowsCommittedChangedAndNewFilesWithoutStagingThem()
+    {
+        await using var session = DockerTestSession.CreateOrSkip();
+        await session.StartAsync();
+        Assert.Equal(new SessionDiff("", false), await session.Runtime.DiffAsync(session.Id, Cancellation));
+
+        await session.ExecuteAsync("sh", "-c", """
+            cd /workspace && echo committed > committed.txt && git add . \
+              && git -c user.name=t -c user.email=t@example.com commit -qm test && echo changed >> README && echo new > new.txt
+            """);
+        var diff = await session.Runtime.DiffAsync(session.Id, Cancellation);
+
+        Assert.False(diff?.IsTruncated);
+        Assert.Contains("+committed", diff?.Patch, StringComparison.Ordinal);
+        Assert.Contains("+changed", diff?.Patch, StringComparison.Ordinal);
+        Assert.Contains("+++ b/new.txt", diff?.Patch, StringComparison.Ordinal);
+        Assert.Contains("?? new.txt", await session.ExecuteAsync("git", "-C", "/workspace", "status", "--short"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task DiffAsync_CutsOffAHugeDiff()
+    {
+        await using var session = DockerTestSession.CreateOrSkip();
+        await session.StartAsync();
+
+        await session.ExecuteAsync("sh", "-c", "yes line | head -n 500000 > /workspace/huge.txt");
+        var diff = await session.Runtime.DiffAsync(session.Id, Cancellation);
+
+        Assert.True(diff?.IsTruncated);
+        Assert.Equal(512 * 1024, diff?.Patch.Length);
+    }
+
+    [Fact]
     public async Task FindAsync_ReportsWhatTheHooksWrote()
     {
         await using var session = DockerTestSession.CreateOrSkip();

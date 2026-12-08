@@ -5,16 +5,18 @@ namespace Anvil.Runner.Kubernetes;
 
 public sealed class PodCommand(IKubernetes kubernetes, SessionPodSpecification specification)
 {
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(5);
 
     public async Task<string?> ReadOutputAsync(
         string podName,
         IReadOnlyList<string> command,
         int maximumBytes,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        TimeSpan? timeLimit = null)
     {
+        var limit = timeLimit ?? DefaultTimeout;
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(Timeout);
+        timeout.CancelAfter(limit);
         try
         {
             var socket = await kubernetes.WebSocketNamespacedPodExecAsync(
@@ -32,7 +34,7 @@ public sealed class PodCommand(IKubernetes kubernetes, SessionPodSpecification s
         }
         catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
         {
-            throw new TimeoutException($"A command in pod {podName} took longer than {Timeout.TotalSeconds} seconds.", exception);
+            throw new TimeoutException($"A command in pod {podName} took longer than {limit.TotalSeconds} seconds.", exception);
         }
     }
 
