@@ -1,0 +1,23 @@
+# Only Anvil's own Tailscale proxy may reach the web app. Anything else could forge Tailscale-User-Login.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: web-from-tailscale
+  namespace: anvil
+spec:
+  podSelector:
+    matchLabels:
+      app: web
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: tailscale
+          podSelector:
+            matchLabels:
+              tailscale.com/parent-resource: web
+              tailscale.com/parent-resource-ns: anvil
+              tailscale.com/parent-resource-type: ingress
+      ports:
+        - {protocol: TCP, port: 8080}

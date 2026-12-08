@@ -1,0 +1,33 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../base
+
+images:
+  - name: ghcr.io/megjafari/anvil-api
+    newName: anvil-api
+    newTag: dev
+  - name: ghcr.io/megjafari/anvil-runner
+    newName: anvil-runner
+    newTag: dev
+  - name: ghcr.io/megjafari/anvil-web
+    newName: anvil-web
+    newTag: dev
+
+configMapGenerator:
+  - name: runner
+    namespace: anvil
+    behavior: merge
+    literals:
+      - SessionContainers__Image=anvil-agent:dev
+      - SessionContainers__MemoryBytes=1073741824
+      - SessionContainers__Cpus=0.5
+
+patches:
+  - target:
+      kind: Deployment
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: IfNotPresent
