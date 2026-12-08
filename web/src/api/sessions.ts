@@ -46,6 +46,15 @@ export async function fetchSession(sessionId: string, signal?: AbortSignal): Pro
   }
 }
 
+export interface SessionDiff {
+  readonly patch: string;
+  readonly isTruncated: boolean;
+}
+
+export function fetchSessionDiff(sessionId: string, signal?: AbortSignal): Promise<SessionDiff> {
+  return requestJson<SessionDiff>(`${sessionPath(sessionId)}/diff`, { signal });
+}
+
 export function startSession(repositoryId: string): Promise<Session> {
   return requestJson<Session>(sessionsPath, postJson({ repositoryId }));
 }

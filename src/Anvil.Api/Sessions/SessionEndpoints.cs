@@ -1,3 +1,4 @@
+using Anvil.Api.Runner;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Anvil.Api.Sessions;
@@ -10,6 +11,7 @@ public static class SessionEndpoints
 
         sessions.MapGet("/", ListAsync);
         sessions.MapGet("/{id:guid}", GetAsync);
+        sessions.MapGet("/{id:guid}/diff", GetDiffAsync);
         sessions.MapPost("/", StartNewAsync);
         sessions.MapPost("/{id:guid}/start", RestartAsync);
         sessions.MapPost("/{id:guid}/stop", StopAsync);
@@ -33,6 +35,31 @@ public static class SessionEndpoints
         await sessions.FindAsync(id, cancellationToken) is { } session
             ? TypedResults.Ok(SessionResponse.From(session))
             : TypedResults.NotFound();
+
+    private static async Task<Results<Ok<RunnerDiff>, NotFound, Conflict<string>, ProblemHttpResult>> GetDiffAsync(
+        Guid id,
+        SessionService sessions,
+        IRunnerClient runner,
+        ILoggerFactory loggers,
+        CancellationToken cancellationToken)
+    {
+        if (await sessions.FindAsync(id, cancellationToken) is not { } session)
+        {
+            return TypedResults.NotFound();
+        }
+
+        try
+        {
+            return session.IsRunning && await runner.FindDiffAsync(id, cancellationToken) is { } diff
+                ? TypedResults.Ok(diff)
+                : TypedResults.Conflict("The session is not running.");
+        }
+        catch (HttpRequestException exception)
+        {
+            loggers.CreateLogger(nameof(SessionEndpoints)).LogWarning(exception, "Could not read the changes of session {SessionId}", id);
+            return TypedResults.Problem("The runner could not read the changes.", statusCode: StatusCodes.Status502BadGateway);
+        }
+    }
 
     private static async Task<Results<Created<SessionResponse>, ValidationProblem>> StartNewAsync(
         StartSessionRequest request,

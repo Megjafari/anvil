@@ -18,6 +18,7 @@ Anvil runs Claude Code sessions on a homelab server and lets you drive them from
 - Run each session in its own isolated container, on its own clone of the repository and its own branch `anvil/<session-id>`
 - Drive Claude Code through a browser terminal that survives disconnects; stopping a session keeps its work, and starting it again resumes the conversation
 - See live which sessions are working, need you or are done, with the ones that need you first
+- Review what a session has changed, file by file, from your phone
 - Get a Telegram message when a session has waited for your answer for a while, or failed to start, and ask the bot what is running
 - Commit and push from sessions under your own git identity, without AI attribution
 - Reach it from your phone over Tailscale, open only to the Tailscale logins you allow
@@ -44,6 +45,4 @@ See [deploy/compose](deploy/compose/README.md) to run the whole stack with Docke
 
 ## Status
 
-The whole stack runs with Docker Compose on a single machine, from images CI publishes for amd64 and arm64, and is reached over Tailscale. Still to come:
-
-- Reviewing the changes a session made before they go anywhere
+The whole stack runs with Docker Compose on a single machine, from images CI publishes for amd64 and arm64, and is reached over Tailscale.

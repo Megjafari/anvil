@@ -8,6 +8,8 @@ public interface IRunnerClient
 
     Task<IReadOnlyList<RunnerSession>> ListSessionsAsync(CancellationToken cancellationToken);
 
+    Task<RunnerDiff?> FindDiffAsync(Guid sessionId, CancellationToken cancellationToken);
+
     Task StopSessionAsync(Guid sessionId, CancellationToken cancellationToken);
 
     Task DeleteSessionAsync(Guid sessionId, CancellationToken cancellationToken);

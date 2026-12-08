@@ -48,7 +48,8 @@ internal sealed class KubernetesTestSession : IAsyncDisposable
             Specification,
             Pods,
             _checkout,
-            new PodActivityReader(_command, NullLogger<PodActivityReader>.Instance));
+            new PodActivityReader(_command, NullLogger<PodActivityReader>.Instance),
+            _command);
         Terminals = new KubernetesTerminalAttacher(Client, Specification, Pods, _command, NullLogger<KubernetesTerminalAttacher>.Instance);
     }
 

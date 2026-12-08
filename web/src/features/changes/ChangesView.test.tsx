@@ -1,0 +1,38 @@
+import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import { FakeAnvilApi } from "../../test/FakeAnvilApi";
+import { renderApp } from "../../test/renderApp";
+
+describe("ChangesView", () => {
+  it("opens from the terminal, shows a file's changes and goes back", async () => {
+    const api = new FakeAnvilApi().install();
+    api.patch = "diff --git a/README b/README\nindex 1..2 100644\n--- a/README\n+++ b/README\n@@ -1 +1 @@\n-old\n+new\n";
+    const session = api.addSession(api.addRepository("anvil"), "Running");
+    renderApp(`/sessions/${session.id}`);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("link", { name: "Changes" }));
+    expect(await screen.findByText("1 file changed")).toBeInTheDocument();
+    expect(screen.queryByText("+new")).not.toBeInTheDocument();
+
+    await user.click(screen.getByText("README"));
+    expect(await screen.findByText("+new")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("link", { name: "Terminal" }));
+    expect(await screen.findByText(`Terminal for ${session.id}`)).toBeInTheDocument();
+  });
+
+  it("refreshes on demand and says when changes are cut off", async () => {
+    const api = new FakeAnvilApi().install();
+    const session = api.addSession(api.addRepository("anvil"), "Running");
+    renderApp(`/sessions/${session.id}/changes`);
+
+    expect(await screen.findByText("No changes yet")).toBeInTheDocument();
+    api.patch = "diff --git a/a b/a\nnew file mode 100644\n";
+    api.patchIsTruncated = true;
+    await userEvent.setup().click(screen.getByRole("button", { name: "Refresh" }));
+
+    expect(await screen.findByText(/too many changes/)).toBeInTheDocument();
+  });
+});

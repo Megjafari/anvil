@@ -48,6 +48,7 @@ Every `/sessions` and `/github` endpoint requires the `X-Anvil-Runner-Key` heade
 | `GET` | `/healthz` | `200` |
 | `GET` | `/sessions` | All sessions. A running session includes its `activity` from the agent's hooks, or `null` before the first report |
 | `GET` | `/sessions/{id}` | One session, or `404` |
+| `GET` | `/sessions/{id}/diff` | `{ patch, isTruncated }`: what the session changed since it branched off, committed or not, as a git patch of at most 512 KiB. `404` when it is not running |
 | `PUT` | `/sessions/{id}` | Takes `{ "cloneUrl": "https://..." }`. Checks the repository out and starts the session if needed. Idempotent. `400` for a clone URL that is not plain https, `422` with the reason when the checkout fails |
 | `POST` | `/sessions/{id}/stop` | Removes the container and keeps its volumes, or `404` |
 | `DELETE` | `/sessions/{id}` | Removes the container and its volumes, or `404` |

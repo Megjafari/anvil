@@ -7,6 +7,26 @@ public sealed class KubernetesSessionRuntimeTests
     private static readonly CancellationToken Cancellation = TestContext.Current.CancellationToken;
 
     [Fact]
+    public async Task DiffAsync_ShowsCommittedChangedAndNewFilesWithoutStagingThem()
+    {
+        await using var session = await KubernetesTestSession.CreateOrSkipAsync();
+        await session.StartAsync();
+        Assert.Equal(new SessionDiff("", false), await session.Runtime.DiffAsync(session.Id, Cancellation));
+
+        await session.ExecuteAsync("sh", "-c", """
+            cd /workspace && echo committed > committed.txt && git add . \
+              && git -c user.name=t -c user.email=t@example.com commit -qm test && echo changed >> README && echo new > new.txt
+            """);
+        var diff = await session.Runtime.DiffAsync(session.Id, Cancellation);
+
+        Assert.False(diff?.IsTruncated);
+        Assert.Contains("+committed", diff?.Patch, StringComparison.Ordinal);
+        Assert.Contains("+changed", diff?.Patch, StringComparison.Ordinal);
+        Assert.Contains("+++ b/new.txt", diff?.Patch, StringComparison.Ordinal);
+        Assert.Contains("?? new.txt", await session.ExecuteAsync("git", "-C", "/workspace", "status", "--short"), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Session_StartsListsStopsAndDeletesItsResources()
     {
         await using var session = await KubernetesTestSession.CreateOrSkipAsync();

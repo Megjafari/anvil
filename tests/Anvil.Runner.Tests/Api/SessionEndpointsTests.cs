@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Anvil.Runner.Api;
+using Anvil.Runner.Sessions;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Anvil.Runner.Tests.Api;
@@ -75,6 +76,20 @@ public sealed class SessionEndpointsTests(RunnerApiFactory factory) : IClassFixt
         Assert.Equal(HttpStatusCode.NoContent, stopped.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, stoppedAgain.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, lookup.StatusCode);
+    }
+
+    [Fact]
+    public async Task Diff_IsThereOnlyForARunningSession()
+    {
+        var client = AuthorizedClient();
+        var id = Guid.NewGuid().ToString("N");
+        var missing = await client.GetAsync($"/sessions/{id}/diff", Cancellation);
+        await client.PutAsJsonAsync($"/sessions/{id}", Repository, Cancellation);
+
+        var diff = await client.GetFromJsonAsync<SessionDiff>($"/sessions/{id}/diff", Cancellation);
+
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+        Assert.StartsWith("diff --git", diff?.Patch, StringComparison.Ordinal);
     }
 
     [Theory]

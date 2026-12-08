@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Anvil.Api.Runner;
 using Anvil.Api.Sessions;
 using Anvil.Api.Tests.Infrastructure;
 
@@ -42,6 +43,27 @@ public sealed class SessionEndpointsTests(ApiFactory factory) : IClassFixture<Ap
         var response = await _api.Http.PostAsJsonAsync("/api/sessions", new StartSessionRequest(Guid.NewGuid()), Cancellation);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Diff_ComesFromTheRunnerWhileTheSessionRuns()
+    {
+        var repository = await _api.RegisterRepositoryAsync();
+        var session = await _api.StartSessionAsync(repository.Id);
+        var path = $"/api/sessions/{session.Id}/diff";
+
+        var diff = await _api.Http.GetFromJsonAsync<RunnerDiff>(path, Cancellation);
+        factory.Runner.FailDiffs = true;
+        var failed = await _api.Http.GetAsync(path, Cancellation);
+        factory.Runner.FailDiffs = false;
+        await _api.PostSessionAsync(session.Id, "stop");
+        var stopped = await _api.Http.GetAsync(path, Cancellation);
+        var missing = await _api.Http.GetAsync($"/api/sessions/{Guid.NewGuid()}/diff", Cancellation);
+
+        Assert.Equal(new RunnerDiff("diff --git a/a b/a\n", true), diff);
+        Assert.Equal(HttpStatusCode.BadGateway, failed.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, stopped.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
     }
 
     [Fact]

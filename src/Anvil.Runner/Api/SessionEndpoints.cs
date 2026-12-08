@@ -9,6 +9,7 @@ public static class SessionEndpoints
     {
         sessions.MapGet("/", ListSessionsAsync);
         sessions.MapGet("/{id}", GetSessionAsync);
+        sessions.MapGet("/{id}/diff", GetDiffAsync);
         sessions.MapPut("/{id}", StartSessionAsync);
         sessions.MapPost("/{id}/stop", StopSessionAsync);
         sessions.MapDelete("/{id}", DeleteSessionAsync);
@@ -31,6 +32,12 @@ public static class SessionEndpoints
         await runtime.FindAsync(id, cancellationToken) is { } session
             ? TypedResults.Ok(SessionResponse.From(session))
             : TypedResults.NotFound();
+
+    private static async Task<Results<Ok<SessionDiff>, NotFound>> GetDiffAsync(
+        SessionId id,
+        ISessionRuntime runtime,
+        CancellationToken cancellationToken) =>
+        await runtime.DiffAsync(id, cancellationToken) is { } diff ? TypedResults.Ok(diff) : TypedResults.NotFound();
 
     private static async Task<Results<Ok<SessionResponse>, ValidationProblem, ProblemHttpResult>> StartSessionAsync(
         SessionId id,

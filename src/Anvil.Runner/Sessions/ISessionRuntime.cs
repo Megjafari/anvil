@@ -8,6 +8,8 @@ public interface ISessionRuntime
 
     Task<Session?> FindAsync(SessionId id, CancellationToken cancellationToken);
 
+    Task<SessionDiff?> DiffAsync(SessionId id, CancellationToken cancellationToken);
+
     Task<bool> StopAsync(SessionId id, CancellationToken cancellationToken);
 
     Task<bool> DeleteAsync(SessionId id, CancellationToken cancellationToken);
