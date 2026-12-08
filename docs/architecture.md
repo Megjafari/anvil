@@ -33,7 +33,7 @@ flowchart LR
 
 ### Why a separate runner
 
-Access to the Docker socket is root on the host. Only the runner holds it, and it exposes a small, fixed interface: create, stop, list, attach and status, plus a read-only list of the GitHub repositories its token can reach. The API cannot start arbitrary containers, mount host paths or run commands; it can only ask the runner for those operations. The runner is never reachable from the browser or from agent containers.
+Access to the Docker socket is root on the host. Only the runner holds it, and it exposes a small, fixed interface: create, stop, list, attach, status and changes, plus a read-only list of the GitHub repositories its token can reach. The API cannot start arbitrary containers, mount host paths or run commands; it can only ask the runner for those operations. The runner is never reachable from the browser or from agent containers.
 
 The runner is still the most privileged part of the system. In a later step the socket goes behind a socket proxy that only allows the Docker endpoints the runner uses, or the runner moves to rootless Docker.
 
@@ -90,6 +90,10 @@ Claude Code hooks in the agent image's managed settings write what Claude is doi
 The runner reads the file through the Docker API without running anything in the container, and reports it with each running session. It treats the file as untrusted: anything larger than a few kilobytes or not one of the three names is ignored.
 
 Every few seconds the API compares its running sessions with the runner's. It stores the activity and when it last changed, and marks a session `Stopped` when its container has exited or is gone, for example after `/exit` in Claude Code. The browser shows the activity and lists sessions that need you first.
+
+## Changes
+
+The changes page shows what a running session did since it branched off from the default branch, committed or not. The runner runs `git diff` inside the session, so a repository's git settings never run anywhere else, and cuts the patch off at 512 KiB. New files are included through a copy of the index, which leaves the session's staging area alone.
 
 ## Live updates
 
