@@ -26,6 +26,8 @@ internal sealed class FakeRunnerClient : IRunnerClient
 
     public RunnerGitHubRepositoryList GitHubRepositories { get; set; } = new(false, []);
 
+    public bool FailDiffs { get; set; }
+
     public string? GitHubFailure { get; set; }
 
     public async Task StartSessionAsync(Guid sessionId, string cloneUrl, CancellationToken cancellationToken)
@@ -75,6 +77,11 @@ internal sealed class FakeRunnerClient : IRunnerClient
 
     public void ExitContainer(Guid sessionId) =>
         Containers[sessionId] = Containers[sessionId] with { State = "Exited", Activity = null };
+
+    public Task<RunnerDiff?> FindDiffAsync(Guid sessionId, CancellationToken cancellationToken) =>
+        FailDiffs
+            ? Task.FromException<RunnerDiff?>(new HttpRequestException("runner unavailable"))
+            : Task.FromResult(Containers.ContainsKey(sessionId) ? new RunnerDiff("diff --git a/a b/a\n", true) : null);
 
     public Task StopSessionAsync(Guid sessionId, CancellationToken cancellationToken)
     {

@@ -43,6 +43,18 @@ public sealed class RunnerClient(HttpClient http, IOptions<RunnerOptions> option
             ?? throw new GitHubUnavailableException("The runner sent no repositories.");
     }
 
+    public async Task<RunnerDiff?> FindDiffAsync(Guid sessionId, CancellationToken cancellationToken)
+    {
+        using var response = await http.GetAsync($"{SessionPath(sessionId)}/diff", cancellationToken);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<RunnerDiff>(cancellationToken);
+    }
+
     public Task StopSessionAsync(Guid sessionId, CancellationToken cancellationToken) =>
         SendIgnoringNotFoundAsync(HttpMethod.Post, $"{SessionPath(sessionId)}/stop", cancellationToken);
 
