@@ -8,13 +8,16 @@ import { ErrorMessage } from "../../ui/ErrorMessage";
 import { Spinner } from "../../ui/Spinner";
 import { useVisibleViewport } from "../../ui/useVisibleViewport";
 import { useRepositories } from "../repositories/repositoryQueries";
+import { ChangesView } from "../changes/ChangesView";
 import { TerminalView } from "../terminal/TerminalView";
 import { describeSessionState } from "./sessionLifecycle";
 import { useRestartSession, useSession } from "./sessionQueries";
 import { SessionStateBadge } from "./SessionStateBadge";
 import { useRepositoryNames } from "./useRepositoryNames";
 
-export function SessionPage() {
+type SessionView = "terminal" | "changes";
+
+export function SessionPage({ view }: { readonly view: SessionView }) {
   const { sessionId = "" } = useParams();
   const viewport = useVisibleViewport();
 
@@ -23,12 +26,12 @@ export function SessionPage() {
       style={viewport ? { height: viewport.height, transform: `translateY(${String(viewport.offsetTop)}px)` } : undefined}
       className="fixed inset-x-0 top-0 flex h-dvh flex-col pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]"
     >
-      {isSessionId(sessionId) ? <SessionScreen sessionId={sessionId.toLowerCase()} /> : <MissingSession />}
+      {isSessionId(sessionId) ? <SessionScreen sessionId={sessionId.toLowerCase()} view={view} /> : <MissingSession />}
     </div>
   );
 }
 
-function SessionScreen({ sessionId }: { readonly sessionId: string }) {
+function SessionScreen({ sessionId, view }: { readonly sessionId: string; readonly view: SessionView }) {
   const session = useSession(sessionId);
   const repositoryNames = useRepositoryNames(useRepositories().data);
 
@@ -53,9 +56,13 @@ function SessionScreen({ sessionId }: { readonly sessionId: string }) {
 
   return (
     <>
-      <SessionHeader title={repositoryNames.get(session.data.repositoryId) ?? "Session"} session={session.data} />
+      <SessionHeader title={repositoryNames.get(session.data.repositoryId) ?? "Session"} session={session.data} view={view} />
       {session.data.state === "Running" ? (
-        <TerminalView key={session.data.id} sessionId={session.data.id} />
+        view === "changes" ? (
+          <ChangesView key={session.data.id} sessionId={session.data.id} />
+        ) : (
+          <TerminalView key={session.data.id} sessionId={session.data.id} />
+        )
       ) : (
         <SessionPlaceholder session={session.data} />
       )}
@@ -66,9 +73,10 @@ function SessionScreen({ sessionId }: { readonly sessionId: string }) {
 interface SessionHeaderProps {
   readonly title: string;
   readonly session?: Session;
+  readonly view?: SessionView;
 }
 
-function SessionHeader({ title, session }: SessionHeaderProps) {
+function SessionHeader({ title, session, view }: SessionHeaderProps) {
   return (
     <header className="flex items-center gap-2 border-b border-line/70 bg-surface/90 px-2 py-1.5 backdrop-blur-md">
       <Link
@@ -82,6 +90,15 @@ function SessionHeader({ title, session }: SessionHeaderProps) {
         <h1 className="truncate text-base font-semibold tracking-tight">{title}</h1>
         {session && <SessionStateBadge session={session} />}
       </div>
+      {session?.state === "Running" && (
+        <Link
+          to={view === "changes" ? `/sessions/${session.id}` : `/sessions/${session.id}/changes`}
+          replace
+          className="inline-flex min-h-11 shrink-0 items-center rounded-xl px-3 text-sm font-medium text-accent transition-colors hover:bg-raised active:bg-raised"
+        >
+          {view === "changes" ? "Terminal" : "Changes"}
+        </Link>
+      )}
     </header>
   );
 }

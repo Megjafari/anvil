@@ -19,6 +19,8 @@ export class FakeAnvilApi {
   login: string | null = null;
   gitHubToken = false;
   gitHubFailure: string | null = null;
+  patch = "";
+  patchIsTruncated = false;
   readonly gitHub: Omit<GitHubRepository, "repositoryId">[] = [];
   private nextId = 1;
   private readonly routes: readonly (readonly [string, RegExp, Handler])[] = [
@@ -30,6 +32,7 @@ export class FakeAnvilApi {
     ["GET", /^\/api\/sessions$/, () => json(this.sessions)],
     ["POST", /^\/api\/sessions$/, (request) => this.startSession(request)],
     ["GET", new RegExp(`^/api/sessions/${guid}$`), (_, match) => this.withSession(match[1], (session) => json(session))],
+    ["GET", new RegExp(`^/api/sessions/${guid}/diff$`), () => json({ patch: this.patch, isTruncated: this.patchIsTruncated })],
     ["POST", new RegExp(`^/api/sessions/${guid}/start$`), (_, match) => this.changeState(match[1], "Starting")],
     ["POST", new RegExp(`^/api/sessions/${guid}/stop$`), (_, match) => this.changeState(match[1], "Stopped")],
     ["DELETE", new RegExp(`^/api/sessions/${guid}$`), (_, match) => this.deleteSession(match[1] ?? "")],

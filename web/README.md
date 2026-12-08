@@ -7,6 +7,7 @@ The dashboard: repositories, sessions and a terminal for each session. Built wit
 | `/` | Sessions, those that need you first and then the newest, each with start, stop and delete, and a form to start one for a repository |
 | `/repositories` | Your GitHub repositories to add with one tap, marked private or read only, a form to add any other by URL, and the registered ones to remove |
 | `/sessions/{id}` | Full-screen terminal for a running session, with only its name, its state and the way back. A stopped or failed session can be started again here |
+| `/sessions/{id}/changes` | What a running session has changed, file by file |
 
 The header shows the Tailscale login you are signed in with, when there is one. A running session shows what Claude is doing: Working, Needs you or Done. Each session shows the end of its id, the same id the Telegram bot's `/status` takes. Sessions update live over SignalR, and fall back to polling every few seconds while that connection is down. Starting a session opens it at once and shows its progress until it runs or fails. The terminal reconnects with backoff when the connection drops, and closes when the session stops.
 
