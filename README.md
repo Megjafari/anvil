@@ -29,9 +29,9 @@ Anvil runs Claude Code sessions on a homelab server and lets you drive them from
 | Backend | C#, ASP.NET Core, Entity Framework Core, PostgreSQL |
 | Frontend | React, TypeScript, Vite, Tailwind CSS, xterm.js |
 | Live updates | SignalR |
-| Runtime | Docker, tmux, Claude Code CLI |
+| Runtime | Docker or Kubernetes, tmux, Claude Code CLI |
 | Notifications | Telegram Bot API |
-| Infrastructure | Docker Compose, later Kubernetes and Argo CD |
+| Infrastructure | Docker Compose or Kubernetes, later Argo CD |
 | Access | Tailscale |
 
 ## Security model
@@ -40,7 +40,7 @@ Agents can run arbitrary shell commands, so isolation is part of the design from
 
 ## Run it
 
-See [deploy/compose](deploy/compose/README.md) to run the whole stack with Docker Compose, and [docs/architecture.md](docs/architecture.md) for how it fits together.
+See [deploy/compose](deploy/compose/README.md) to run the whole stack with Docker Compose, [deploy/kubernetes](deploy/kubernetes/README.md) to run it in a cluster, and [docs/architecture.md](docs/architecture.md) for how it fits together.
 
 ## Status
 

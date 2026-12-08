@@ -128,6 +128,16 @@ Every session container:
 - gets no Docker socket and no host paths, only its own clone and its own state volume
 - gets only the secrets it needs: the Claude Code token and a fine-grained GitHub token for the repositories the user selected
 
+## Kubernetes
+
+The runner can run sessions as pods instead of Docker containers; the rest of Anvil does not know the difference. The text above describes Docker. In Kubernetes:
+
+- Anvil runs in one namespace and sessions in another. The runner has no Docker socket and no root, only a role to manage pods and claims and to exec into pods in the session namespace. It cannot read secrets.
+- Session volumes are persistent volume claims, and tokens come from a secret in the session namespace.
+- A NetworkPolicy replaces the separate session network. Sessions reach DNS and public addresses only, so unlike in Docker they cannot reach the local network or the tailnet either.
+- Both namespaces enforce the `restricted` Pod Security Standard.
+- Pods restart on failure, as the containers do.
+
 ## Credentials
 
 | Secret | Used by | Source |
@@ -167,7 +177,8 @@ anvil/
 │   ├── entrypoint.sh
 │   └── hooks/
 ├── deploy/
-│   └── compose/
+│   ├── compose/
+│   └── kubernetes/
 ├── docs/
 └── Anvil.slnx
 ```
