@@ -1,0 +1,133 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  namespace: anvil
+spec:
+  selector:
+    app: api
+  ports:
+    - port: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: anvil
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      labels:
+        app: api
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1654
+        runAsGroup: 1654
+        fsGroup: 1654
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: wait-for-postgres
+          image: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+          command: [sh, -c, "until pg_isready -h postgres -U anvil -d anvil -t 2; do sleep 1; done"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+      containers:
+        - name: api
+          image: ghcr.io/megjafari/anvil-api:main
+          imagePullPolicy: Always
+          env:
+            - name: DOTNET_EnableDiagnostics
+              value: "0"
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: anvil
+                  key: POSTGRES_PASSWORD
+            - name: ConnectionStrings__Anvil
+              value: Host=postgres;Database=anvil;Username=anvil;Password=$(POSTGRES_PASSWORD);GSS Encryption Mode=Disable
+            - name: Runner__BaseUrl
+              value: http://runner:8080
+            - name: Runner__ApiKey
+              valueFrom:
+                secretKeyRef:
+                  name: anvil
+                  key: ANVIL_RUNNER_KEY
+            - name: Access__AllowedUsers
+              valueFrom:
+                secretKeyRef:
+                  name: anvil
+                  key: ANVIL_ALLOWED_USERS
+                  optional: true
+            - name: Telegram__BotToken
+              valueFrom:
+                secretKeyRef:
+                  name: anvil
+                  key: ANVIL_TELEGRAM_BOT_TOKEN
+                  optional: true
+            - name: Telegram__UserId
+              valueFrom:
+                secretKeyRef:
+                  name: anvil
+                  key: ANVIL_TELEGRAM_USER_ID
+                  optional: true
+            - name: Telegram__WebUrl
+              valueFrom:
+                secretKeyRef:
+                  name: anvil
+                  key: ANVIL_WEB_URL
+                  optional: true
+            - name: Telegram__NoticeDelayMinutes
+              valueFrom:
+                secretKeyRef:
+                  name: anvil
+                  key: ANVIL_TELEGRAM_NOTICE_MINUTES
+                  optional: true
+          ports:
+            - containerPort: 8080
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            periodSeconds: 2
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            timeoutSeconds: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}

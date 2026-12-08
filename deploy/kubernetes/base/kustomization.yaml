@@ -1,0 +1,25 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - namespaces.yaml
+  - postgres.yaml
+  - runner.yaml
+  - runner-access.yaml
+  - api.yaml
+  - web.yaml
+  - network-policies.yaml
+  - session-network-policies.yaml
+  - session-mirrors.yaml
+
+configMapGenerator:
+  - name: runner
+    namespace: anvil
+    literals:
+      - Runner__Runtime=Kubernetes
+      - Kubernetes__Namespace=anvil-sessions
+      - Kubernetes__MirrorClaim=anvil-mirrors
+      - Kubernetes__CredentialsSecret=session-credentials
+      - Kubernetes__HomeStorageBytes=5368709120
+      - Kubernetes__WorkspaceStorageBytes=10737418240
+      - SessionContainers__Image=ghcr.io/megjafari/anvil-agent:main

@@ -1,0 +1,100 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: runner
+  namespace: anvil
+spec:
+  selector:
+    app: runner
+  ports:
+    - port: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: runner
+  namespace: anvil
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: runner
+  template:
+    metadata:
+      labels:
+        app: runner
+    spec:
+      serviceAccountName: runner
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1654
+        runAsGroup: 1654
+        fsGroup: 1654
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: runner
+          image: ghcr.io/megjafari/anvil-runner:main
+          imagePullPolicy: Always
+          envFrom:
+            - configMapRef:
+                name: runner
+          env:
+            - name: DOTNET_EnableDiagnostics
+              value: "0"
+            - name: Runner__ApiKey
+              valueFrom:
+                secretKeyRef:
+                  name: anvil
+                  key: ANVIL_RUNNER_KEY
+            - name: SessionContainers__GitHubToken
+              valueFrom:
+                secretKeyRef:
+                  name: anvil
+                  key: ANVIL_GITHUB_TOKEN
+                  optional: true
+            - name: SessionContainers__GitName
+              valueFrom:
+                secretKeyRef:
+                  name: anvil
+                  key: ANVIL_GIT_NAME
+                  optional: true
+            - name: SessionContainers__GitEmail
+              valueFrom:
+                secretKeyRef:
+                  name: anvil
+                  key: ANVIL_GIT_EMAIL
+                  optional: true
+          ports:
+            - containerPort: 8080
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            periodSeconds: 2
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            timeoutSeconds: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
