@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
-import { fetchSessionDiff } from "../../api/sessions";
+import { useEffect, useState } from "react";
+import { fetchSessionDiff, type SessionActivity } from "../../api/sessions";
 import { Button } from "../../ui/Button";
 import { EmptyState } from "../../ui/EmptyState";
 import { ErrorMessage } from "../../ui/ErrorMessage";
@@ -10,17 +10,35 @@ import { cardClasses } from "../../ui/styles";
 import { PushForm } from "./PushForm";
 import { parseDiff, type FileDiff } from "./parseDiff";
 
-export function ChangesView({ sessionId }: { readonly sessionId: string }) {
+const workingRefreshIntervalMs = 5_000;
+
+interface ChangesViewProps {
+  readonly sessionId: string;
+  readonly activity: SessionActivity | null;
+}
+
+export function ChangesView({ sessionId, activity }: ChangesViewProps) {
   const diff = useQuery({
     queryKey: ["diff", sessionId],
     queryFn: ({ signal }) => fetchSessionDiff(sessionId, signal),
     select: ({ patch, isTruncated }) => ({ files: parseDiff(patch), isTruncated }),
+    // shortcut: sends the whole patch on every poll, add an ETag on the runner's diff when patches get large.
+    refetchInterval: activity === "Working" ? workingRefreshIntervalMs : false,
   });
+
+  // Claude's last edits land just before it stops working, after the last poll.
+  const { refetch } = diff;
+  useEffect(() => {
+    void refetch({ cancelRefetch: false });
+  }, [activity, refetch]);
 
   return (
     <main className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-3">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm text-muted">{diff.data && summarize(diff.data.files)}</p>
+        <p className="text-sm text-muted">
+          {diff.data && summarize(diff.data.files)}
+          {diff.dataUpdatedAt > 0 && <span className="block text-xs">Updated {new Date(diff.dataUpdatedAt).toLocaleTimeString()}</span>}
+        </p>
         <Button variant="quiet" size="compact" disabled={diff.isFetching} onClick={() => { void diff.refetch(); }}>
           {diff.isFetching ? "Refreshing…" : "Refresh"}
         </Button>
@@ -92,5 +110,8 @@ function lineClasses(line: string): string {
 }
 
 function summarize(files: readonly FileDiff[]): string {
-  return `${String(files.length)} ${files.length === 1 ? "file" : "files"} changed`;
+  const added = files.reduce((sum, file) => sum + file.added, 0);
+  const removed = files.reduce((sum, file) => sum + file.removed, 0);
+  const count = `${String(files.length)} ${files.length === 1 ? "file" : "files"} changed`;
+  return files.length === 0 ? count : `${count}, +${String(added)} −${String(removed)}`;
 }

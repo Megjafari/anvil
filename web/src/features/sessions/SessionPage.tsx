@@ -59,7 +59,7 @@ function SessionScreen({ sessionId, view }: { readonly sessionId: string; readon
       <SessionHeader title={repositoryNames.get(session.data.repositoryId) ?? "Session"} session={session.data} view={view} />
       {session.data.state === "Running" ? (
         view === "changes" ? (
-          <ChangesView key={session.data.id} sessionId={session.data.id} />
+          <ChangesView key={session.data.id} sessionId={session.data.id} activity={session.data.activity} />
         ) : (
           <TerminalView key={session.data.id} sessionId={session.data.id} />
         )
