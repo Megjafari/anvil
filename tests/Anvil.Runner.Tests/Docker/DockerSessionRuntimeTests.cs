@@ -8,6 +8,46 @@ public sealed class DockerSessionRuntimeTests
     private static readonly CancellationToken Cancellation = TestContext.Current.CancellationToken;
 
     [Fact]
+    public async Task CommitAndPushAsync_CommitsEverythingAndPushesOnlyToTheSessionBranch()
+    {
+        await using var session = DockerTestSession.CreateOrSkip();
+        await session.StartAsync();
+        await session.ExecuteAsync("sh", "-c", """
+            set -e
+            git init -q --bare /tmp/origin.git
+            cd /workspace && git remote set-url origin /tmp/origin.git && git switch -q -c elsewhere
+            echo changed >> README && echo new > "new file.txt"
+            """);
+
+        var pushed = await session.Runtime.CommitAndPushAsync(session.Id, "Change $(touch /tmp/injected) `x` \"quoted\"", Cancellation);
+        var nothingNew = await session.Runtime.CommitAndPushAsync(session.Id, "Nothing", Cancellation);
+
+        Assert.True(pushed?.Succeeded, pushed?.Output);
+        Assert.True(nothingNew?.Succeeded, nothingNew?.Output);
+        Assert.Equal(
+            $"anvil/{session.Id}",
+            (await session.ExecuteAsync("git", "-C", "/tmp/origin.git", "for-each-ref", "--format=%(refname:short)")).Trim());
+        Assert.Equal(
+            "Change $(touch /tmp/injected) `x` \"quoted\"",
+            (await session.ExecuteAsync("git", "-C", "/workspace", "log", "-1", "--format=%s")).Trim());
+        Assert.Equal("", await session.ExecuteAsync("git", "-C", "/workspace", "status", "--porcelain"));
+        Assert.Equal("", await session.ExecuteAsync("sh", "-c", "ls /tmp/injected 2>/dev/null || true"));
+    }
+
+    [Fact]
+    public async Task CommitAndPushAsync_ReportsWhyAPushFailed()
+    {
+        await using var session = DockerTestSession.CreateOrSkip();
+        await session.StartAsync();
+        await session.ExecuteAsync("sh", "-c", "echo changed >> /workspace/README && git -C /workspace remote set-url origin /tmp/missing.git");
+
+        var result = await session.Runtime.CommitAndPushAsync(session.Id, "Change", Cancellation);
+
+        Assert.False(result?.Succeeded);
+        Assert.Contains("/tmp/missing.git", result?.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Session_StartsListsStopsAndDeletesItsResources()
     {
         await using var session = DockerTestSession.CreateOrSkip();

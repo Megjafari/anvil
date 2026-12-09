@@ -36,7 +36,12 @@ public sealed class DockerSessionRuntime(
         return container is null ? null : await ToSessionAsync(container, cancellationToken);
     }
 
-    public async Task<SessionDiff?> DiffAsync(SessionId id, CancellationToken cancellationToken)
+    public async Task<string?> ReadCommandOutputAsync(
+        SessionId id,
+        IList<string> command,
+        int maximumBytes,
+        TimeSpan timeout,
+        CancellationToken cancellationToken)
     {
         var container = await FindContainerAsync(id, cancellationToken);
         if (container is null || SessionStates.FromContainerState(container.State) != SessionState.Running)
@@ -44,15 +49,15 @@ public sealed class DockerSessionRuntime(
             return null;
         }
 
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(WorkspaceDiff.Timeout);
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        limit.CancelAfter(timeout);
         try
         {
-            return WorkspaceDiff.Parse(await ReadDiffAsync(container.ID, timeout.Token));
+            return await ReadOutputAsync(container.ID, command, maximumBytes, limit.Token);
         }
         catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
         {
-            throw new TimeoutException($"Reading the changes of session {id} took too long.", exception);
+            throw new TimeoutException($"A command in session {id} took longer than {timeout.TotalSeconds} seconds.", exception);
         }
     }
 
@@ -83,18 +88,22 @@ public sealed class DockerSessionRuntime(
         return stopped || volumes.Volumes is { Count: > 0 };
     }
 
-    private async Task<string> ReadDiffAsync(string containerId, CancellationToken cancellationToken)
+    private async Task<string> ReadOutputAsync(
+        string containerId,
+        IList<string> command,
+        int maximumBytes,
+        CancellationToken cancellationToken)
     {
         var exec = await docker.Exec.CreateContainerExecAsync(
             containerId,
-            new ContainerExecCreateParameters { Cmd = WorkspaceDiff.Command, AttachStdout = true },
+            new ContainerExecCreateParameters { Cmd = command, AttachStdout = true },
             cancellationToken);
         using var stream = await docker.Exec.StartContainerExecAsync(
             exec.ID,
             new ContainerExecStartParameters(),
             cancellationToken);
 
-        var buffer = new byte[WorkspaceDiff.MaximumOutputBytes];
+        var buffer = new byte[maximumBytes];
         var total = 0;
         while (total < buffer.Length)
         {

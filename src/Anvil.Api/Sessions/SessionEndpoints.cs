@@ -12,6 +12,7 @@ public static class SessionEndpoints
         sessions.MapGet("/", ListAsync);
         sessions.MapGet("/{id:guid}", GetAsync);
         sessions.MapGet("/{id:guid}/diff", GetDiffAsync);
+        sessions.MapPost("/{id:guid}/push", PushAsync);
         sessions.MapPost("/", StartNewAsync);
         sessions.MapPost("/{id:guid}/start", RestartAsync);
         sessions.MapPost("/{id:guid}/stop", StopAsync);
@@ -58,6 +59,49 @@ public static class SessionEndpoints
         {
             loggers.CreateLogger(nameof(SessionEndpoints)).LogWarning(exception, "Could not read the changes of session {SessionId}", id);
             return TypedResults.Problem("The runner could not read the changes.", statusCode: StatusCodes.Status502BadGateway);
+        }
+    }
+
+    private static async Task<Results<Ok<PushResponse>, NotFound, ValidationProblem, Conflict<string>, ProblemHttpResult>> PushAsync(
+        Guid id,
+        PushRequest request,
+        SessionService sessions,
+        IRunnerClient runner,
+        ILoggerFactory loggers,
+        CancellationToken cancellationToken)
+    {
+        if (!request.IsValid)
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                [nameof(PushRequest.Message)] = [$"A commit message is required and at most {PushRequest.MessageMaxLength} characters."],
+            });
+        }
+
+        var session = await sessions.FindAsync(id, cancellationToken);
+        var cloneUrl = await sessions.FindCloneUrlAsync(id, cancellationToken);
+        if (session is null || cloneUrl is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        try
+        {
+            var result = session.IsRunning ? await runner.PushAsync(id, request.Message!.Trim(), cancellationToken) : null;
+            return result switch
+            {
+                null => TypedResults.Conflict("The session is not running."),
+                { Succeeded: false } => TypedResults.Problem(
+                    result.Output,
+                    statusCode: StatusCodes.Status422UnprocessableEntity,
+                    title: "The changes could not be pushed."),
+                _ => TypedResults.Ok(PushResponse.For(result.Branch, cloneUrl)),
+            };
+        }
+        catch (HttpRequestException exception)
+        {
+            loggers.CreateLogger(nameof(SessionEndpoints)).LogWarning(exception, "Could not push the changes of session {SessionId}", id);
+            return TypedResults.Problem("The runner could not push the changes.", statusCode: StatusCodes.Status502BadGateway);
         }
     }
 

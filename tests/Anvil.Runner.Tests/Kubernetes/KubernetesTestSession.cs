@@ -32,6 +32,8 @@ internal sealed class KubernetesTestSession : IAsyncDisposable
                 Cpus = 1,
                 PidsLimit = 256,
                 TmpSizeBytes = 64L * 1024 * 1024,
+                GitName = "Anvil Test",
+                GitEmail = "test@example.com",
             }),
             Microsoft.Extensions.Options.Options.Create(new KubernetesSessionOptions
             {

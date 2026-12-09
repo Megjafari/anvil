@@ -21,6 +21,8 @@ export class FakeAnvilApi {
   gitHubFailure: string | null = null;
   patch = "";
   patchIsTruncated = false;
+  pushFailure: string | null = null;
+  readonly pushMessages: string[] = [];
   readonly gitHub: Omit<GitHubRepository, "repositoryId">[] = [];
   private nextId = 1;
   private readonly routes: readonly (readonly [string, RegExp, Handler])[] = [
@@ -33,6 +35,7 @@ export class FakeAnvilApi {
     ["POST", /^\/api\/sessions$/, (request) => this.startSession(request)],
     ["GET", new RegExp(`^/api/sessions/${guid}$`), (_, match) => this.withSession(match[1], (session) => json(session))],
     ["GET", new RegExp(`^/api/sessions/${guid}/diff$`), () => json({ patch: this.patch, isTruncated: this.patchIsTruncated })],
+    ["POST", new RegExp(`^/api/sessions/${guid}/push$`), (request, match) => this.push(request, match[1] ?? "")],
     ["POST", new RegExp(`^/api/sessions/${guid}/start$`), (_, match) => this.changeState(match[1], "Starting")],
     ["POST", new RegExp(`^/api/sessions/${guid}/stop$`), (_, match) => this.changeState(match[1], "Stopped")],
     ["DELETE", new RegExp(`^/api/sessions/${guid}$`), (_, match) => this.deleteSession(match[1] ?? "")],
@@ -147,6 +150,17 @@ export class FakeAnvilApi {
     }
 
     return json(this.addSession(repository, "Starting"), 201);
+  }
+
+  private async push(request: Request, sessionId: string): Promise<Response> {
+    const { message } = (await request.json()) as { message: string };
+    this.pushMessages.push(message);
+    if (this.pushFailure) {
+      return json({ title: "The changes could not be pushed.", detail: this.pushFailure }, 422);
+    }
+
+    const branch = `anvil/${sessionId.replaceAll("-", "")}`;
+    return json({ branch, pullRequestUrl: `https://github.com/example/anvil/compare/${branch}?expand=1` });
   }
 
   private changeState(sessionId: string | undefined, state: SessionState): Response {

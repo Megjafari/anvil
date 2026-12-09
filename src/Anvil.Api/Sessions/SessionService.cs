@@ -18,6 +18,12 @@ public sealed class SessionService(
     public Task<Session?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         db.Sessions.AsNoTracking().SingleOrDefaultAsync(session => session.Id == id, cancellationToken);
 
+    public Task<string?> FindCloneUrlAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Sessions
+            .Where(session => session.Id == id)
+            .Join(db.Repositories, session => session.RepositoryId, repository => repository.Id, (_, repository) => repository.CloneUrl)
+            .SingleOrDefaultAsync(cancellationToken);
+
     public async Task<Session?> StartNewAsync(Guid repositoryId, CancellationToken cancellationToken)
     {
         if (!await db.Repositories.AnyAsync(repository => repository.Id == repositoryId, cancellationToken))

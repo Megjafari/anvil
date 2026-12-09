@@ -9,6 +9,9 @@ RUN dotnet publish src/Anvil.Runner/Anvil.Runner.csproj --configuration Release 
     --arch "$(echo "$TARGETARCH" | sed 's/amd64/x64/')" --output /app
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:446dbac5f41166b69462c29c109999b5bfc893993c4fe112cfe4a25e953272c5
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /app .
 ENTRYPOINT ["dotnet", "Anvil.Runner.dll"]

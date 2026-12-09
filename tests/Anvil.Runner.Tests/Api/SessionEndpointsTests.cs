@@ -92,6 +92,24 @@ public sealed class SessionEndpointsTests(RunnerApiFactory factory) : IClassFixt
         Assert.StartsWith("diff --git", diff?.Patch, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Push_NeedsAMessageAndARunningSession()
+    {
+        var client = AuthorizedClient();
+        var id = Guid.NewGuid().ToString("N");
+        var notRunning = await client.PostAsJsonAsync($"/sessions/{id}/push", new PushRequest("Fix it"), Cancellation);
+        await client.PutAsJsonAsync($"/sessions/{id}", Repository, Cancellation);
+
+        var withoutMessage = await client.PostAsJsonAsync($"/sessions/{id}/push", new PushRequest(" "), Cancellation);
+        var pushed = await client.PostAsJsonAsync($"/sessions/{id}/push", new PushRequest("Fix it"), Cancellation);
+        var result = await pushed.Content.ReadFromJsonAsync<PushResult>(Cancellation);
+
+        Assert.Equal(HttpStatusCode.NotFound, notRunning.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, withoutMessage.StatusCode);
+        Assert.True(result?.Succeeded);
+        Assert.Equal($"anvil/{id}", result?.Branch);
+    }
+
     [Theory]
     [InlineData("http://github.com/example/anvil.git")]
     [InlineData("https://user:token@github.com/example/anvil.git")]

@@ -28,6 +28,10 @@ internal sealed class FakeRunnerClient : IRunnerClient
 
     public bool FailDiffs { get; set; }
 
+    public string? PushFailure { get; set; }
+
+    public ConcurrentQueue<string> PushMessages { get; } = new();
+
     public string? GitHubFailure { get; set; }
 
     public async Task StartSessionAsync(Guid sessionId, string cloneUrl, CancellationToken cancellationToken)
@@ -82,6 +86,14 @@ internal sealed class FakeRunnerClient : IRunnerClient
         FailDiffs
             ? Task.FromException<RunnerDiff?>(new HttpRequestException("runner unavailable"))
             : Task.FromResult(Containers.ContainsKey(sessionId) ? new RunnerDiff("diff --git a/a b/a\n", true) : null);
+
+    public Task<RunnerPushResult?> PushAsync(Guid sessionId, string message, CancellationToken cancellationToken)
+    {
+        PushMessages.Enqueue(message);
+        return Task.FromResult(Containers.ContainsKey(sessionId)
+            ? new RunnerPushResult(PushFailure is null, $"anvil/{sessionId:N}", PushFailure ?? "")
+            : null);
+    }
 
     public Task StopSessionAsync(Guid sessionId, CancellationToken cancellationToken)
     {

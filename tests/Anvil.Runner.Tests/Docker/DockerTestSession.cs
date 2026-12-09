@@ -24,6 +24,8 @@ internal sealed class DockerTestSession : IAsyncDisposable
             Cpus = 1,
             PidsLimit = 256,
             TmpSizeBytes = 64L * 1024 * 1024,
+            GitName = "Anvil Test",
+            GitEmail = "test@example.com",
         });
         AgentNetwork = new AgentNetwork(Docker, options, NullLogger<AgentNetwork>.Instance);
         var specification = new SessionContainerSpecification(options);

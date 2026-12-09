@@ -55,6 +55,15 @@ export function fetchSessionDiff(sessionId: string, signal?: AbortSignal): Promi
   return requestJson<SessionDiff>(`${sessionPath(sessionId)}/diff`, { signal });
 }
 
+export interface PushResult {
+  readonly branch: string;
+  readonly pullRequestUrl: string | null;
+}
+
+export function pushSession(sessionId: string, message: string): Promise<PushResult> {
+  return requestJson<PushResult>(`${sessionPath(sessionId)}/push`, postJson({ message }));
+}
+
 export function startSession(repositoryId: string): Promise<Session> {
   return requestJson<Session>(sessionsPath, postJson({ repositoryId }));
 }
