@@ -94,7 +94,7 @@ Every few seconds the API compares its running sessions with the runner's. It st
 
 ## Changes
 
-The changes page shows what a running session did since it branched off from the default branch, committed or not. The runner runs `git diff` inside the session, so a repository's git settings never run anywhere else, and cuts the patch off at 512 KiB. New files are included through a copy of the index, which leaves the session's staging area alone.
+The changes page shows what a running session did since it branched off from the default branch, committed or not. The runner runs `git diff` inside the session, so a repository's git settings never run anywhere else, and cuts the patch off at 512 KiB. New files are included through a copy of the index, which leaves the session's staging area alone. While Claude is working the page reloads the changes every five seconds, and once more when it stops, so its last edits show up; a session that waits or is done is not polled.
 
 Commit and push also run inside the session, with its own git identity and GitHub token. They commit every change and push `HEAD` to the session's branch `anvil/<session-id>`, whatever branch is checked out, so Anvil never pushes to the default branch. The commit message is passed as an argument, never as part of the command. For GitHub repositories the page then links to a new pull request.
 
