@@ -1,7 +1,8 @@
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { FakeAnvilApi } from "../../test/FakeAnvilApi";
+import { FakeSessionEvents } from "../../test/FakeSessionEvents";
 import { renderApp } from "../../test/renderApp";
 
 describe("ChangesView", () => {
@@ -13,7 +14,7 @@ describe("ChangesView", () => {
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole("link", { name: "Changes" }));
-    expect(await screen.findByText("1 file changed")).toBeInTheDocument();
+    expect(await screen.findByText("1 file changed, +1 −1")).toBeInTheDocument();
     expect(screen.queryByText("+new")).not.toBeInTheDocument();
 
     await user.click(screen.getByText("README"));
@@ -34,6 +35,20 @@ describe("ChangesView", () => {
     await userEvent.setup().click(screen.getByRole("button", { name: "Refresh" }));
 
     expect(await screen.findByText(/too many changes/)).toBeInTheDocument();
+  });
+
+  it("picks up Claude's last edits when it stops working", async () => {
+    const api = new FakeAnvilApi().install();
+    const events = new FakeSessionEvents();
+    const session = api.addSession(api.addRepository("anvil"), "Running", { activity: "Working" });
+    renderApp(`/sessions/${session.id}/changes`, events);
+
+    expect(await screen.findByText("No changes yet")).toBeInTheDocument();
+    expect(screen.getByText(/^Updated /)).toBeInTheDocument();
+    api.patch = "diff --git a/b b/b\nnew file mode 100644\n";
+    act(() => { events.sessionChanged(api.updateSession(session.id, { activity: "WaitingForInput" })); });
+
+    expect(await screen.findByText("1 file changed, +0 −0")).toBeInTheDocument();
   });
 
   it("commits, pushes and links to a pull request", async () => {
