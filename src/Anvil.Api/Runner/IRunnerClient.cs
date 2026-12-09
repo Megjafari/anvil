@@ -12,6 +12,9 @@ public interface IRunnerClient
 
     Task<RunnerPushResult?> PushAsync(Guid sessionId, string message, CancellationToken cancellationToken);
 
+    // False when the session is not running.
+    Task<bool> SendInputAsync(Guid sessionId, string text, CancellationToken cancellationToken);
+
     Task StopSessionAsync(Guid sessionId, CancellationToken cancellationToken);
 
     Task DeleteSessionAsync(Guid sessionId, CancellationToken cancellationToken);

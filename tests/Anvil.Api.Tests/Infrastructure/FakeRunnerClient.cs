@@ -95,6 +95,14 @@ internal sealed class FakeRunnerClient : IRunnerClient
             : null);
     }
 
+    public ConcurrentQueue<(Guid SessionId, string Text)> Inputs { get; } = new();
+
+    public Task<bool> SendInputAsync(Guid sessionId, string text, CancellationToken cancellationToken)
+    {
+        Inputs.Enqueue((sessionId, text));
+        return Task.FromResult(Containers.ContainsKey(sessionId));
+    }
+
     public Task StopSessionAsync(Guid sessionId, CancellationToken cancellationToken)
     {
         Calls.Enqueue(("stop", sessionId));

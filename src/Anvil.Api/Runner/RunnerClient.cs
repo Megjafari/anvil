@@ -67,6 +67,18 @@ public sealed class RunnerClient(HttpClient http, IOptions<RunnerOptions> option
         return await response.Content.ReadFromJsonAsync<RunnerPushResult>(cancellationToken);
     }
 
+    public async Task<bool> SendInputAsync(Guid sessionId, string text, CancellationToken cancellationToken)
+    {
+        using var response = await http.PostAsJsonAsync($"{SessionPath(sessionId)}/input", new { text }, cancellationToken);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return false;
+        }
+
+        response.EnsureSuccessStatusCode();
+        return true;
+    }
+
     public Task StopSessionAsync(Guid sessionId, CancellationToken cancellationToken) =>
         SendIgnoringNotFoundAsync(HttpMethod.Post, $"{SessionPath(sessionId)}/stop", cancellationToken);
 
