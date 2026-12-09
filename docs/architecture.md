@@ -95,6 +95,8 @@ Every few seconds the API compares its running sessions with the runner's. It st
 
 The changes page shows what a running session did since it branched off from the default branch, committed or not. The runner runs `git diff` inside the session, so a repository's git settings never run anywhere else, and cuts the patch off at 512 KiB. New files are included through a copy of the index, which leaves the session's staging area alone.
 
+Commit and push also run inside the session, with its own git identity and GitHub token. They commit every change and push `HEAD` to the session's branch `anvil/<session-id>`, whatever branch is checked out, so Anvil never pushes to the default branch. The commit message is passed as an argument, never as part of the command. For GitHub repositories the page then links to a new pull request.
+
 ## Live updates
 
 Every change to a session, whether from a user action, a background start or the status check, is published as a session event inside the API. Observers receive the whole session after the change is saved, or its id when it is deleted. One observer is a SignalR hub at `/api/hubs/sessions` that sends `SessionChanged` and `SessionDeleted` to every connected browser. The Telegram bot is another observer of the same events.
