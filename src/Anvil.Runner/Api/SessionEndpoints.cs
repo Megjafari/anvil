@@ -11,6 +11,7 @@ public static class SessionEndpoints
         sessions.MapGet("/{id}", GetSessionAsync);
         sessions.MapGet("/{id}/diff", GetDiffAsync);
         sessions.MapPost("/{id}/push", PushAsync);
+        sessions.MapPost("/{id}/input", SendInputAsync);
         sessions.MapPut("/{id}", StartSessionAsync);
         sessions.MapPost("/{id}/stop", StopSessionAsync);
         sessions.MapDelete("/{id}", DeleteSessionAsync);
@@ -57,6 +58,28 @@ public static class SessionEndpoints
         return await runtime.CommitAndPushAsync(id, request.Message.Trim(), cancellationToken) is { } result
             ? TypedResults.Ok(result)
             : TypedResults.NotFound();
+    }
+
+    private static async Task<Results<NoContent, NotFound, ValidationProblem, ProblemHttpResult>> SendInputAsync(
+        SessionId id,
+        InputRequest request,
+        ISessionRuntime runtime,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.Text) || request.Text.Length > WorkspaceInput.TextMaxLength)
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                [nameof(InputRequest.Text)] = [$"Text is required and at most {WorkspaceInput.TextMaxLength} characters."],
+            });
+        }
+
+        return await runtime.SendInputAsync(id, request.Text.Trim(), cancellationToken) switch
+        {
+            null => TypedResults.NotFound(),
+            true => TypedResults.NoContent(),
+            false => TypedResults.Problem("tmux did not take the text.", statusCode: StatusCodes.Status422UnprocessableEntity),
+        };
     }
 
     private static async Task<Results<Ok<SessionResponse>, ValidationProblem, ProblemHttpResult>> StartSessionAsync(

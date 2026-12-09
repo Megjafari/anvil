@@ -110,6 +110,22 @@ public sealed class SessionEndpointsTests(RunnerApiFactory factory) : IClassFixt
         Assert.Equal($"anvil/{id}", result?.Branch);
     }
 
+    [Fact]
+    public async Task Input_NeedsTextAndARunningSession()
+    {
+        var client = AuthorizedClient();
+        var id = Guid.NewGuid().ToString("N");
+        var notRunning = await client.PostAsJsonAsync($"/sessions/{id}/input", new InputRequest("yes"), Cancellation);
+        await client.PutAsJsonAsync($"/sessions/{id}", Repository, Cancellation);
+
+        var withoutText = await client.PostAsJsonAsync($"/sessions/{id}/input", new InputRequest(" "), Cancellation);
+        var sent = await client.PostAsJsonAsync($"/sessions/{id}/input", new InputRequest("yes"), Cancellation);
+
+        Assert.Equal(HttpStatusCode.NotFound, notRunning.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, withoutText.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, sent.StatusCode);
+    }
+
     [Theory]
     [InlineData("http://github.com/example/anvil.git")]
     [InlineData("https://user:token@github.com/example/anvil.git")]
