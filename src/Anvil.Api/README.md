@@ -30,6 +30,7 @@ The API refuses to start when a required setting is missing, and applies pending
 | `GET` | `/api/sessions` | All sessions |
 | `GET` | `/api/sessions/{id}` | One session, or `404` |
 | `GET` | `/api/sessions/{id}/diff` | `{ patch, isTruncated }`: what the session changed, or `409` when it is not running |
+| `POST` | `/api/sessions/{id}/push` | Takes `{ "message" }`, commits every change and pushes the session's branch. Answers `{ branch, pullRequestUrl }`, with a link that opens a pull request for GitHub repositories. `422` with git's output when it fails, `409` when the session is not running |
 | `POST` | `/api/sessions` | Creates a session for `{ "repositoryId" }` and starts it in the background |
 | `POST` | `/api/sessions/{id}/start` | Starts a stopped or failed session again in the background and resumes its conversation |
 | `POST` | `/api/sessions/{id}/stop` | Stops the container and keeps its volumes |

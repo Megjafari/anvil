@@ -10,6 +10,8 @@ public interface IRunnerClient
 
     Task<RunnerDiff?> FindDiffAsync(Guid sessionId, CancellationToken cancellationToken);
 
+    Task<RunnerPushResult?> PushAsync(Guid sessionId, string message, CancellationToken cancellationToken);
+
     Task StopSessionAsync(Guid sessionId, CancellationToken cancellationToken);
 
     Task DeleteSessionAsync(Guid sessionId, CancellationToken cancellationToken);

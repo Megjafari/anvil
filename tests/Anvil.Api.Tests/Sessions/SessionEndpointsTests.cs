@@ -67,6 +67,32 @@ public sealed class SessionEndpointsTests(ApiFactory factory) : IClassFixture<Ap
     }
 
     [Fact]
+    public async Task Push_CommitsThroughTheRunnerAndLinksToAPullRequest()
+    {
+        var repository = await _api.RegisterRepositoryAsync();
+        var session = await _api.StartSessionAsync(repository.Id);
+        var path = $"/api/sessions/{session.Id}/push";
+
+        var withoutMessage = await _api.Http.PostAsJsonAsync(path, new PushRequest(""), Cancellation);
+        var pushed = await _api.Http.PostAsJsonAsync(path, new PushRequest("  Fix the login  "), Cancellation);
+        var response = await pushed.Content.ReadFromJsonAsync<PushResponse>(Cancellation);
+        factory.Runner.PushFailure = "rejected: non-fast-forward";
+        var failed = await _api.Http.PostAsJsonAsync(path, new PushRequest("Again"), Cancellation);
+        factory.Runner.PushFailure = null;
+        await _api.PostSessionAsync(session.Id, "stop");
+        var stopped = await _api.Http.PostAsJsonAsync(path, new PushRequest("Again"), Cancellation);
+
+        Assert.Equal(HttpStatusCode.BadRequest, withoutMessage.StatusCode);
+        Assert.Contains("Fix the login", factory.Runner.PushMessages);
+        Assert.Equal(
+            $"https://github.com/Megjafari/anvil/compare/anvil/{session.Id:N}?expand=1",
+            response?.PullRequestUrl);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, failed.StatusCode);
+        Assert.Contains("non-fast-forward", await failed.Content.ReadAsStringAsync(Cancellation), StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.Conflict, stopped.StatusCode);
+    }
+
+    [Fact]
     public async Task Stop_ThenStart_RestartsTheSameSession()
     {
         var repository = await _api.RegisterRepositoryAsync();
