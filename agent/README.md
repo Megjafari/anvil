@@ -1,10 +1,10 @@
 # Agent image
 
-The container a session runs in: Claude Code, tmux and git, as a non-root user. npm, npx, corepack and yarn from the base image are removed. The entrypoint starts Claude Code inside a tmux session named `anvil` in `/workspace`, and the container lives as long as Claude Code does. If the home volume already holds a conversation for `/workspace`, it resumes it with `claude --continue`.
+The container a session runs in: Claude Code, tmux, git and the GitHub CLI, as a non-root user. npm, npx, corepack and yarn from the base image are removed. The entrypoint starts Claude Code inside a tmux session named `anvil` in `/workspace`, and the container lives as long as Claude Code does. If the home volume already holds a conversation for `/workspace`, it resumes it with `claude --continue`.
 
 ## Managed settings
 
-`/etc/claude-code/managed-settings.json` turns off Claude Code's attribution, so commits and pull requests from sessions carry no co-author trailer, generated-with line or session link. It turns off Claude Code's mouse-wheel acceleration, so the browser terminal, which sends one wheel event per row, scrolls the conversation evenly with a swipe or the mouse wheel. It also registers Claude Code hooks that call `anvil-activity` with `Idle`, `Working` or `WaitingForInput`. It writes the activity and the time to `~/.anvil/activity.json`, which the runner reads.
+`/etc/claude-code/managed-settings.json` turns off Claude Code's attribution, so commits and pull requests from sessions carry no co-author trailer, generated-with line or session link. It turns off Claude Code's mouse-wheel acceleration, so the browser terminal, which sends one wheel event per row, scrolls the conversation evenly with a swipe or the mouse wheel. It also registers Claude Code hooks that call `anvil-activity` with `Idle`, `Working` or `WaitingForInput`. A turn that ends in an error, such as a revoked login, counts as `WaitingForInput`, since it needs you. It writes the activity and the time to `~/.anvil/activity.json`, which the runner reads.
 
 ## Git
 
@@ -15,6 +15,8 @@ The runner passes the owner's git name and email as `GIT_AUTHOR_*` and `GIT_COMM
 `anvil-checkout <clone-url> <mirror-name> <branch>` is what the runner's checkout containers run. It fetches the repository into `/mirrors/<mirror-name>` and clones it into an empty `/workspace` on a new branch. When `/workspace` already holds a clone it does nothing.
 
 `/etc/gitconfig` sets a credential helper for `https://github.com` that answers with `GITHUB_TOKEN` when it is set. No other host gets the token.
+
+`gh` reads the same `GITHUB_TOKEN`, so Claude can open pull requests and read CI results. That needs Pull requests: Read and write on the token, besides Contents.
 
 ## Build
 
