@@ -29,7 +29,7 @@ flowchart LR
 | `web` | Dashboard, repositories, sessions, terminal | `anvil-api` only |
 | `anvil-api` | Auth, repositories, sessions, persistence, live events, terminal proxy, Telegram bot | PostgreSQL, `anvil-runner`, Telegram |
 | `anvil-runner` | Container lifecycle, terminal attach, session status, repository checkout | Docker |
-| Agent image | Claude Code, tmux, git, Claude Code hooks | Its own workspace |
+| Agent image | Claude Code, tmux, git, the GitHub CLI, Claude Code hooks | Its own workspace |
 
 ### Why a separate runner
 
@@ -86,6 +86,7 @@ Claude Code hooks in the agent image's managed settings write what Claude is doi
 | `UserPromptSubmit`, `PreToolUse`, `PostToolUse` | `Working` |
 | `Notification` for a permission prompt or a question | `WaitingForInput` |
 | `Stop` | `Idle` |
+| `StopFailure`, when a turn ends in an error such as a revoked login | `WaitingForInput` |
 
 The runner reads the file through the Docker API without running anything in the container, and reports it with each running session. It treats the file as untrusted: anything larger than a few kilobytes or not one of the three names is ignored.
 

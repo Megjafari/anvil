@@ -12,6 +12,7 @@
         "hooks": [{ "type": "command", "command": "anvil-activity WaitingForInput" }]
       }
     ],
-    "Stop": [{ "hooks": [{ "type": "command", "command": "anvil-activity Idle" }] }]
+    "Stop": [{ "hooks": [{ "type": "command", "command": "anvil-activity Idle" }] }],
+    "StopFailure": [{ "hooks": [{ "type": "command", "command": "anvil-activity WaitingForInput" }] }]
   }
 }

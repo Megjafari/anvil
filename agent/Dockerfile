@@ -7,6 +7,14 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates git less procps ripgrep tini tmux \
     && rm -rf /var/lib/apt/lists/*
 
+# GitHub CLI from GitHub's own apt repository, so `apt-get upgrade` keeps it current
+ADD --chmod=644 https://cli.github.com/packages/githubcli-archive-keyring.gpg /usr/share/keyrings/githubcli-archive-keyring.gpg
+RUN echo "deb [signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" \
+        > /etc/apt/sources.list.d/github-cli.list \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends gh \
+    && rm -rf /var/lib/apt/lists/*
+
 RUN npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" \
     && npm cache clean --force \
     && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* /root/.npm \
@@ -29,7 +37,8 @@ ENV HOME=/home/agent \
     LANG=C.UTF-8 \
     TERM=xterm-256color \
     COLORTERM=truecolor \
-    DISABLE_AUTOUPDATER=1
+    DISABLE_AUTOUPDATER=1 \
+    GH_NO_UPDATE_NOTIFIER=1
 
 USER agent
 WORKDIR /workspace
