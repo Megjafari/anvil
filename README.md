@@ -4,6 +4,10 @@
 
 <h1 align="center">Anvil</h1>
 
+<p align="center">
+  <a href="https://github.com/Megjafari/anvil/actions/workflows/ci.yml"><img src="https://github.com/Megjafari/anvil/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+</p>
+
 <p align="center">A self-hosted workbench for running Claude Code on your own server, from any device.</p>
 
 ---
