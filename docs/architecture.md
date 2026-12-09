@@ -110,7 +110,7 @@ The bot is a small conversational interface to Anvil, not a second terminal. It 
 
 - It sends a message when a session has waited for your answer for a while, five minutes by default. Answering in time cancels it, so it only reaches you when you are away. A session that fails to start is reported at once. A session that is merely done is not reported.
 - `/sessions` lists running sessions, those that need you first, and `/status <id>` describes one.
-- Later it can pass a short instruction to a session.
+- `/send <id> <text>` answers a running session, as if the text were typed in its terminal. The runner pastes it into the session's tmux and presses Enter, so a line break stays inside the message.
 
 It only answers the one Telegram user id it is configured for, in a private chat, and ignores every other chat. It reads messages by long polling, so nothing has to reach `anvil-api` from outside; the API joins a network with outbound access for this. The bot token and the user id are settings on `anvil-api`, and without them the bot is off.
 

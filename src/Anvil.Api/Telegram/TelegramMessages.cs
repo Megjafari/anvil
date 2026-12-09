@@ -13,6 +13,7 @@ public sealed class TelegramMessages(IOptions<TelegramOptions> options, TimeProv
 
         /sessions – what is running and what needs you
         /status <id> – one session, by the id /sessions shows
+        /send <id> <text> – answer a session, as if typed in its terminal
         """;
 
     public static string ShortId(Guid sessionId) => sessionId.ToString("N")[^ShortIdLength..];

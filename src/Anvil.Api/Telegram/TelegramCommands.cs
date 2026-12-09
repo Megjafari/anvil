@@ -1,9 +1,15 @@
 using Anvil.Api.Repositories;
+using Anvil.Api.Runner;
 using Anvil.Api.Sessions;
 
 namespace Anvil.Api.Telegram;
 
-public sealed class TelegramCommands(SessionService sessions, RepositoryService repositories, TelegramMessages messages)
+public sealed class TelegramCommands(
+    SessionService sessions,
+    RepositoryService repositories,
+    IRunnerClient runner,
+    TelegramMessages messages,
+    ILogger<TelegramCommands> logger)
 {
     public async Task<string> AnswerAsync(string text, CancellationToken cancellationToken)
     {
@@ -15,6 +21,7 @@ public sealed class TelegramCommands(SessionService sessions, RepositoryService 
         {
             "/sessions" => await ListActiveAsync(cancellationToken),
             "/status" => await DescribeAsync(argument, cancellationToken),
+            "/send" => await SendAsync(argument, cancellationToken),
             _ => TelegramMessages.Help,
         };
     }
@@ -35,10 +42,49 @@ public sealed class TelegramCommands(SessionService sessions, RepositoryService 
 
     private async Task<string> DescribeAsync(string givenId, CancellationToken cancellationToken)
     {
+        var (session, problem) = await FindByShortIdAsync(givenId, "/status", cancellationToken);
+        return session is null
+            ? problem!
+            : messages.SessionDetails(SessionResponse.From(session), await RepositoryNameAsync(session.RepositoryId, cancellationToken));
+    }
+
+    private async Task<string> SendAsync(string argument, CancellationToken cancellationToken)
+    {
+        var parts = argument.Split([' ', '\n'], 2, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (parts.Length < 2)
+        {
+            return "Add the session id and what to send, for example /send 764fd1e3 yes, go ahead.";
+        }
+
+        var (session, problem) = await FindByShortIdAsync(parts[0], "/send", cancellationToken);
+        if (session is null)
+        {
+            return problem!;
+        }
+
+        var name = await RepositoryNameAsync(session.RepositoryId, cancellationToken);
+        try
+        {
+            return session.IsRunning && await runner.SendInputAsync(session.Id, parts[1], cancellationToken)
+                ? $"Sent to {name}."
+                : $"{name} is not running.";
+        }
+        catch (HttpRequestException exception)
+        {
+            logger.LogWarning(exception, "Could not send Telegram input to session {SessionId}", session.Id);
+            return $"Could not reach {name}. Try again, or open it in Anvil.";
+        }
+    }
+
+    private async Task<(Session? Session, string? Problem)> FindByShortIdAsync(
+        string givenId,
+        string command,
+        CancellationToken cancellationToken)
+    {
         var id = givenId.Replace("-", "", StringComparison.Ordinal).ToLowerInvariant();
         if (id.Length < TelegramMessages.ShortIdLength)
         {
-            return "Add the session id that /sessions shows, for example /status 764fd1e3.";
+            return (null, $"Add the session id that /sessions shows, for example {command} 764fd1e3.");
         }
 
         var matches = (await sessions.ListAsync(cancellationToken))
@@ -47,11 +93,9 @@ public sealed class TelegramCommands(SessionService sessions, RepositoryService 
             .ToList();
         return matches switch
         {
-            [var session] => messages.SessionDetails(
-                SessionResponse.From(session),
-                await RepositoryNameAsync(session.RepositoryId, cancellationToken)),
-            [] => $"No session has the id {givenId}.",
-            _ => $"More than one session ends with {givenId}. Add more of the id.",
+            [var session] => (session, null),
+            [] => (null, $"No session has the id {givenId}."),
+            _ => (null, $"More than one session ends with {givenId}. Add more of the id."),
         };
     }
 

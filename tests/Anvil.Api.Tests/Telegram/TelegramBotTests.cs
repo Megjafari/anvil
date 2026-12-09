@@ -65,6 +65,42 @@ public sealed class TelegramBotTests(TelegramApiFactory factory) : IClassFixture
     }
 
     [Fact]
+    public async Task Send_PassesTheRestOfTheMessageToTheSession()
+    {
+        var repository = await _api.RegisterRepositoryAsync("telegram-send");
+        var session = await _api.StartSessionAsync(repository.Id);
+
+        factory.Telegram.Receive(TelegramApiFactory.UserId, $"/send {session.Id.ToString("N")[^8..]} yes, go ahead\nand run the tests");
+        var (_, text) = await factory.Telegram.NextSentAsync(Cancellation);
+
+        Assert.Equal("Sent to telegram-send.", text);
+        Assert.Contains((session.Id, "yes, go ahead\nand run the tests"), factory.Runner.Inputs);
+    }
+
+    [Fact]
+    public async Task Send_RefusesASessionThatIsNotRunning()
+    {
+        var repository = await _api.RegisterRepositoryAsync("telegram-send-stopped");
+        var session = await _api.StartSessionAsync(repository.Id);
+        await _api.PostSessionAsync(session.Id, "stop");
+
+        factory.Telegram.Receive(TelegramApiFactory.UserId, $"/send {session.Id.ToString("N")[^8..]} hello");
+        var (_, text) = await factory.Telegram.NextSentAsync(Cancellation);
+
+        Assert.Equal("telegram-send-stopped is not running.", text);
+        Assert.DoesNotContain(factory.Runner.Inputs, input => input.SessionId == session.Id);
+    }
+
+    [Fact]
+    public async Task Send_AsksForTheTextWhenItIsMissing()
+    {
+        factory.Telegram.Receive(TelegramApiFactory.UserId, "/send 764fd1e3");
+        var (_, text) = await factory.Telegram.NextSentAsync(Cancellation);
+
+        Assert.StartsWith("Add the session id and what to send", text);
+    }
+
+    [Fact]
     public async Task Messages_FromAnyoneElseAreIgnored()
     {
         factory.Telegram.Receive(TelegramApiFactory.UserId + 1, "/sessions");
