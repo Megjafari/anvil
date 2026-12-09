@@ -47,6 +47,14 @@ Enable MagicDNS and HTTPS certificates for the tailnet first. Stop publishing wi
 
 ## Run on a server
 
+The quickest way is the installer, which does every step below on a Linux server: it installs Docker and Tailscale if they are missing, keeps its files in `/opt/anvil`, writes `.env` with generated secrets and the tokens it asks for, starts the stack and publishes it with `tailscale serve`. Running it again updates Anvil and keeps `.env`.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Megjafari/anvil/main/install.sh | sudo bash
+```
+
+To do it by hand instead:
+
 CI publishes the images to the GitHub Container Registry for `linux/amd64` and `linux/arm64` on every push to `main`, so a server pulls them instead of building. These steps are for Debian.
 
 Install Docker Engine from Docker's apt repository by following [Install Docker Engine on Debian](https://docs.docker.com/engine/install/debian/), then install Tailscale and join your tailnet:

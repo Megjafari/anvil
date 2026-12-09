@@ -45,7 +45,13 @@ Agents can run arbitrary shell commands, so isolation is part of the design from
 
 ## Run it
 
-See [deploy/compose](deploy/compose/README.md) to run the whole stack with Docker Compose, [deploy/kubernetes](deploy/kubernetes/README.md) to run it in a cluster, and [docs/architecture.md](docs/architecture.md) for how it fits together.
+On a Linux server, one command installs Docker and Tailscale if they are missing, asks for your tokens, and starts Anvil in your tailnet. Run it again to update.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Megjafari/anvil/main/install.sh | sudo bash
+```
+
+Otherwise see [deploy/compose](deploy/compose/README.md) to run the whole stack with Docker Compose, [deploy/kubernetes](deploy/kubernetes/README.md) to run it in a cluster, and [docs/architecture.md](docs/architecture.md) for how it fits together.
 
 ## Status
 
