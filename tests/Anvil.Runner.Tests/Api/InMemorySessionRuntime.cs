@@ -20,8 +20,13 @@ internal sealed class InMemorySessionRuntime : ISessionRuntime
     public Task<Session?> FindAsync(SessionId id, CancellationToken cancellationToken) =>
         Task.FromResult(_sessions.GetValueOrDefault(id));
 
-    public Task<SessionDiff?> DiffAsync(SessionId id, CancellationToken cancellationToken) =>
-        Task.FromResult(_sessions.ContainsKey(id) ? new SessionDiff("diff --git a/a b/a\n", false) : null);
+    public Task<string?> ReadCommandOutputAsync(
+        SessionId id,
+        IList<string> command,
+        int maximumBytes,
+        TimeSpan timeout,
+        CancellationToken cancellationToken) =>
+        Task.FromResult(_sessions.ContainsKey(id) ? (command.Count > 3 ? "ok\n" : "complete\ndiff --git a/a b/a\n") : null);
 
     public Task<bool> StopAsync(SessionId id, CancellationToken cancellationToken) =>
         Task.FromResult(_sessions.TryRemove(id, out _));

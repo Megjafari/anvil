@@ -4,9 +4,9 @@ internal static class WorkspaceDiff
 {
     public const int MaximumBytes = 512 * 1024;
 
-    public const int MaximumOutputBytes = MaximumBytes + 64;
+    private const int MaximumOutputBytes = MaximumBytes + 64;
 
-    public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
     private const string Complete = "complete";
     private const string Truncated = "truncated";
@@ -29,9 +29,15 @@ internal static class WorkspaceDiff
         head -c {{MaximumBytes}} "$dir/diff"
         """;
 
-    public static IList<string> Command => ["sh", "-c", Script];
+    public static async Task<SessionDiff?> DiffAsync(
+        this ISessionRuntime runtime,
+        SessionId id,
+        CancellationToken cancellationToken) =>
+        await runtime.ReadCommandOutputAsync(id, ["sh", "-c", Script], MaximumOutputBytes, Timeout, cancellationToken) is { } output
+            ? Parse(output)
+            : null;
 
-    public static SessionDiff Parse(string? output)
+    private static SessionDiff Parse(string? output)
     {
         var parts = output?.Split('\n', 2);
         return parts is [Complete or Truncated, _]

@@ -10,6 +10,7 @@ public static class SessionEndpoints
         sessions.MapGet("/", ListSessionsAsync);
         sessions.MapGet("/{id}", GetSessionAsync);
         sessions.MapGet("/{id}/diff", GetDiffAsync);
+        sessions.MapPost("/{id}/push", PushAsync);
         sessions.MapPut("/{id}", StartSessionAsync);
         sessions.MapPost("/{id}/stop", StopSessionAsync);
         sessions.MapDelete("/{id}", DeleteSessionAsync);
@@ -38,6 +39,25 @@ public static class SessionEndpoints
         ISessionRuntime runtime,
         CancellationToken cancellationToken) =>
         await runtime.DiffAsync(id, cancellationToken) is { } diff ? TypedResults.Ok(diff) : TypedResults.NotFound();
+
+    private static async Task<Results<Ok<PushResult>, NotFound, ValidationProblem>> PushAsync(
+        SessionId id,
+        PushRequest request,
+        ISessionRuntime runtime,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.Message) || request.Message.Length > WorkspacePush.MessageMaxLength)
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                [nameof(PushRequest.Message)] = [$"A commit message is required and at most {WorkspacePush.MessageMaxLength} characters."],
+            });
+        }
+
+        return await runtime.CommitAndPushAsync(id, request.Message.Trim(), cancellationToken) is { } result
+            ? TypedResults.Ok(result)
+            : TypedResults.NotFound();
+    }
 
     private static async Task<Results<Ok<SessionResponse>, ValidationProblem, ProblemHttpResult>> StartSessionAsync(
         SessionId id,

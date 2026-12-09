@@ -10,7 +10,7 @@ public sealed class KubernetesSessionRuntime(
     SessionPods pods,
     PodCheckout checkout,
     PodActivityReader activities,
-    PodCommand command) : ISessionRuntime
+    PodCommand commands) : ISessionRuntime
 {
     public async Task<Session> StartAsync(SessionId id, RepositoryUrl repository, CancellationToken cancellationToken)
     {
@@ -48,7 +48,12 @@ public sealed class KubernetesSessionRuntime(
         return pod is null || PodStates.IsDeleting(pod) ? null : await ToSessionAsync(pod, cancellationToken);
     }
 
-    public async Task<SessionDiff?> DiffAsync(SessionId id, CancellationToken cancellationToken)
+    public async Task<string?> ReadCommandOutputAsync(
+        SessionId id,
+        IList<string> command,
+        int maximumBytes,
+        TimeSpan timeout,
+        CancellationToken cancellationToken)
     {
         var name = SessionNaming.SessionName(id);
         var pod = await pods.FindAsync(name, cancellationToken);
@@ -57,12 +62,7 @@ public sealed class KubernetesSessionRuntime(
             return null;
         }
 
-        return WorkspaceDiff.Parse(await command.ReadOutputAsync(
-            name,
-            [.. WorkspaceDiff.Command],
-            WorkspaceDiff.MaximumOutputBytes,
-            cancellationToken,
-            WorkspaceDiff.Timeout));
+        return await commands.ReadOutputAsync(name, [.. command], maximumBytes, cancellationToken, timeout);
     }
 
     public Task<bool> StopAsync(SessionId id, CancellationToken cancellationToken) =>
