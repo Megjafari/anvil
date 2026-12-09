@@ -56,3 +56,7 @@ Otherwise see [deploy/compose](deploy/compose/README.md) to run the whole stack 
 ## Status
 
 The whole stack runs with Docker Compose on a single machine, from images CI publishes for amd64 and arm64, and is reached over Tailscale.
+
+## License
+
+Anvil is licensed under the [Apache License 2.0](LICENSE). Report security problems as described in [SECURITY.md](SECURITY.md).
