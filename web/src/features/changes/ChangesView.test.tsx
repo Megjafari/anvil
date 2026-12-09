@@ -35,4 +35,37 @@ describe("ChangesView", () => {
 
     expect(await screen.findByText(/too many changes/)).toBeInTheDocument();
   });
+
+  it("commits, pushes and links to a pull request", async () => {
+    const api = new FakeAnvilApi().install();
+    api.patch = "diff --git a/a b/a\nnew file mode 100644\n";
+    const session = api.addSession(api.addRepository("anvil"), "Running");
+    renderApp(`/sessions/${session.id}/changes`);
+    const user = userEvent.setup();
+
+    const push = await screen.findByRole("button", { name: "Commit and push" });
+    expect(push).toBeDisabled();
+    await user.type(screen.getByLabelText("Commit message"), "Fix the login");
+    await user.click(push);
+
+    expect(await screen.findByRole("link", { name: "Open pull request" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("/compare/anvil/") as string,
+    );
+    expect(api.pushMessages).toEqual(["Fix the login"]);
+  });
+
+  it("shows why a push failed", async () => {
+    const api = new FakeAnvilApi().install();
+    api.patch = "diff --git a/a b/a\nnew file mode 100644\n";
+    api.pushFailure = "rejected: non-fast-forward";
+    const session = api.addSession(api.addRepository("anvil"), "Running");
+    renderApp(`/sessions/${session.id}/changes`);
+    const user = userEvent.setup();
+
+    await user.type(await screen.findByLabelText("Commit message"), "Fix");
+    await user.click(screen.getByRole("button", { name: "Commit and push" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("rejected: non-fast-forward");
+  });
 });

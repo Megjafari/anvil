@@ -7,6 +7,7 @@ import { ErrorMessage } from "../../ui/ErrorMessage";
 import { ChevronRightIcon } from "../../ui/icons";
 import { Spinner } from "../../ui/Spinner";
 import { cardClasses } from "../../ui/styles";
+import { PushForm } from "./PushForm";
 import { parseDiff, type FileDiff } from "./parseDiff";
 
 export function ChangesView({ sessionId }: { readonly sessionId: string }) {
@@ -41,6 +42,7 @@ export function ChangesView({ sessionId }: { readonly sessionId: string }) {
           </li>
         ))}
       </ul>
+      {diff.data && diff.data.files.length > 0 && <PushForm sessionId={sessionId} onPushed={() => { void diff.refetch(); }} />}
     </main>
   );
 }
