@@ -90,10 +90,44 @@ export function SearchIcon() {
   );
 }
 
-export function AnvilMark() {
+export function AnvilMark({ className = "size-6" }: { readonly className?: string }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="currentColor">
-      <path d="M3 7h13.5c2.5 0 4.5 1.4 4.5 3.2 0 .5-.4.8-.9.8H17c-1 0-1.7.6-1.9 1.4L14.6 15h1.9a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H7.5a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1h1.9l-.5-2.6C8.6 10.6 7.6 10 6.5 10H4a1 1 0 0 1-1-1z" />
+    <svg aria-hidden="true" viewBox="0.5 1.25 22 22" className={className} fill="currentColor">
+      <path d="M1 7.5C3 6.6 5 6 7 6H22V9.5H17C16.4 10.6 16 11.8 16 13L19 16.3V18.5H14.5Q12 15.5 9.5 18.5H5V16.3L8 13C8 11.8 7.8 11 7.6 10.4C5 10.4 2.6 9.2 1 7.5Z" />
     </svg>
+  );
+}
+
+export function SessionsIcon() {
+  return (
+    <Icon className="size-5">
+      <rect x="2.5" y="3.5" width="15" height="13" rx="2.5" />
+      <path d="m6 8 2.5 2L6 12M10.5 12.5H14" />
+    </Icon>
+  );
+}
+
+export function RepositoriesIcon() {
+  return (
+    <Icon className="size-5">
+      <path d="M3.5 5.5A2 2 0 0 1 5.5 3.5h3l2 2h4a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2z" />
+    </Icon>
+  );
+}
+
+export function MenuIcon() {
+  return (
+    <Icon className="size-5">
+      <path d="M3.5 6h13M3.5 10h13M3.5 14h13" />
+    </Icon>
+  );
+}
+
+export function SidebarIcon() {
+  return (
+    <Icon className="size-5">
+      <rect x="2.5" y="3.5" width="15" height="13" rx="2.5" />
+      <path d="M7.5 3.5v13" />
+    </Icon>
   );
 }

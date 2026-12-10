@@ -25,7 +25,7 @@ export function SessionPage({ view }: { readonly view: SessionView }) {
   return (
     <div
       style={viewport ? { height: viewport.height, transform: `translateY(${String(viewport.offsetTop)}px)` } : undefined}
-      className="fixed inset-x-0 top-0 flex h-dvh flex-col pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]"
+      className="fixed inset-x-0 top-0 flex h-dvh flex-col pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] lg:sticky lg:p-0"
     >
       {isSessionId(sessionId) ? <SessionScreen sessionId={sessionId.toLowerCase()} view={view} /> : <MissingSession />}
     </div>

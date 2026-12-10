@@ -11,9 +11,9 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <SessionsPage /> },
       { path: "repositories", element: <RepositoriesPage /> },
+      { path: "sessions/:sessionId", element: <SessionPage view="terminal" /> },
+      { path: "sessions/:sessionId/changes", element: <SessionPage view="changes" /> },
       { path: "*", element: <NotFoundPage /> },
     ],
   },
-  { path: "sessions/:sessionId", element: <SessionPage view="terminal" /> },
-  { path: "sessions/:sessionId/changes", element: <SessionPage view="changes" /> },
 ];

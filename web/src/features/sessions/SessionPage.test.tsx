@@ -1,4 +1,4 @@
-import { act, screen } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { FakeAnvilApi } from "../../test/FakeAnvilApi";
@@ -41,7 +41,7 @@ describe("SessionPage", () => {
     expect(await screen.findByText(`Terminal for ${session.id}`)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to sessions" })).toHaveAttribute("href", "/");
     expect(screen.getByText("Running")).toBeInTheDocument();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(within(screen.getByRole("banner")).queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("starts a stopped session again", async () => {
