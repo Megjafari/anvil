@@ -1,4 +1,5 @@
 using System.Net.WebSockets;
+using Anvil.Api.Sessions;
 
 namespace Anvil.Api.Runner;
 
@@ -10,7 +11,11 @@ public interface IRunnerClient
 
     Task<RunnerDiff?> FindDiffAsync(Guid sessionId, CancellationToken cancellationToken);
 
-    Task<RunnerPushResult?> PushAsync(Guid sessionId, string message, CancellationToken cancellationToken);
+    Task<RunnerGitResult?> ChangeFilesAsync(Guid sessionId, FileAction action, IReadOnlyList<string> paths, CancellationToken cancellationToken);
+
+    Task<RunnerGitResult?> CommitAsync(Guid sessionId, string message, CancellationToken cancellationToken);
+
+    Task<RunnerPushResult?> PushAsync(Guid sessionId, CancellationToken cancellationToken);
 
     // False when the session is not running.
     Task<bool> SendInputAsync(Guid sessionId, string text, CancellationToken cancellationToken);

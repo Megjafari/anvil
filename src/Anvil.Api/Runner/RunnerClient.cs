@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Net.WebSockets;
+using Anvil.Api.Sessions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 
@@ -55,16 +56,31 @@ public sealed class RunnerClient(HttpClient http, IOptions<RunnerOptions> option
         return await response.Content.ReadFromJsonAsync<RunnerDiff>(cancellationToken);
     }
 
-    public async Task<RunnerPushResult?> PushAsync(Guid sessionId, string message, CancellationToken cancellationToken)
+    public Task<RunnerGitResult?> ChangeFilesAsync(
+        Guid sessionId,
+        FileAction action,
+        IReadOnlyList<string> paths,
+        CancellationToken cancellationToken) =>
+        PostAsync<RunnerGitResult>($"{SessionPath(sessionId)}/files", new { action = action.ToString(), paths }, cancellationToken);
+
+    public Task<RunnerGitResult?> CommitAsync(Guid sessionId, string message, CancellationToken cancellationToken) =>
+        PostAsync<RunnerGitResult>($"{SessionPath(sessionId)}/commit", new { message }, cancellationToken);
+
+    public Task<RunnerPushResult?> PushAsync(Guid sessionId, CancellationToken cancellationToken) =>
+        PostAsync<RunnerPushResult>($"{SessionPath(sessionId)}/push", new { }, cancellationToken);
+
+    // Null when the session is not running.
+    private async Task<T?> PostAsync<T>(string path, object body, CancellationToken cancellationToken)
+        where T : class
     {
-        using var response = await http.PostAsJsonAsync($"{SessionPath(sessionId)}/push", new { message }, cancellationToken);
+        using var response = await http.PostAsJsonAsync(path, body, cancellationToken);
         if (response.StatusCode == HttpStatusCode.NotFound)
         {
             return null;
         }
 
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<RunnerPushResult>(cancellationToken);
+        return await response.Content.ReadFromJsonAsync<T>(cancellationToken);
     }
 
     public async Task<bool> SendInputAsync(Guid sessionId, string text, CancellationToken cancellationToken)

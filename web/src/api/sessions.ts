@@ -49,6 +49,9 @@ export async function fetchSession(sessionId: string, signal?: AbortSignal): Pro
 export interface SessionDiff {
   readonly patch: string;
   readonly isTruncated: boolean;
+  // A path in neither list was committed in the session.
+  readonly stagedPaths: readonly string[];
+  readonly unstagedPaths: readonly string[];
 }
 
 export function fetchSessionDiff(sessionId: string, signal?: AbortSignal): Promise<SessionDiff> {
@@ -60,8 +63,18 @@ export interface PushResult {
   readonly pullRequestUrl: string | null;
 }
 
-export function pushSession(sessionId: string, message: string): Promise<PushResult> {
-  return requestJson<PushResult>(`${sessionPath(sessionId)}/push`, postJson({ message }));
+export type FileAction = "Stage" | "Unstage" | "Discard";
+
+export function changeFiles(sessionId: string, action: FileAction, paths: readonly string[]): Promise<void> {
+  return requestWithoutContent(`${sessionPath(sessionId)}/files`, postJson({ action, paths }));
+}
+
+export function commitSession(sessionId: string, message: string): Promise<void> {
+  return requestWithoutContent(`${sessionPath(sessionId)}/commit`, postJson({ message }));
+}
+
+export function pushSession(sessionId: string): Promise<PushResult> {
+  return requestJson<PushResult>(`${sessionPath(sessionId)}/push`, postJson());
 }
 
 export function startSession(repositoryId: string): Promise<Session> {

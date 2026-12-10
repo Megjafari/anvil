@@ -48,8 +48,10 @@ Every `/sessions` and `/github` endpoint requires the `X-Anvil-Runner-Key` heade
 | `GET` | `/healthz` | `200` |
 | `GET` | `/sessions` | All sessions. A running session includes its `activity` from the agent's hooks, or `null` before the first report |
 | `GET` | `/sessions/{id}` | One session, or `404` |
-| `GET` | `/sessions/{id}/diff` | `{ patch, isTruncated }`: what the session changed since it branched off, committed or not, as a git patch of at most 512 KiB. `404` when it is not running |
-| `POST` | `/sessions/{id}/push` | Takes `{ "message" }`. Commits every change in the workspace, if there is any, and pushes `HEAD` to the session's branch `anvil/<id>`, never to another branch. Answers `{ succeeded, branch, output }` with git's output, or `404` when the session is not running |
+| `GET` | `/sessions/{id}/diff` | `{ patch, isTruncated, stagedPaths, unstagedPaths }`: what the session changed since it branched off, committed or not, as a git patch of at most 512 KiB, and which changed paths are staged and which are not. A path in neither list was committed in the session. `404` when it is not running |
+| `POST` | `/sessions/{id}/files` | Takes `{ "action": "Stage" \| "Unstage" \| "Discard", "paths": [...] }`, 1 to 1000 relative paths inside the repository. Discard puts a file back as the last commit has it, or removes it when that commit does not have it. Answers `{ succeeded, output }`, `400` for other paths, or `404` when the session is not running |
+| `POST` | `/sessions/{id}/commit` | Takes `{ "message" }`. Commits what is staged. Answers `{ succeeded, output }` with git's output, or `404` when the session is not running |
+| `POST` | `/sessions/{id}/push` | Pushes `HEAD` to the session's branch `anvil/<id>`, never to another branch. Answers `{ succeeded, branch, output }` with git's output, or `404` when the session is not running |
 | `POST` | `/sessions/{id}/input` | Takes `{ "text" }`, at most 4096 characters. Pastes it into Claude Code and presses Enter, as if typed in the terminal. `204`, or `404` when the session is not running |
 | `PUT` | `/sessions/{id}` | Takes `{ "cloneUrl": "https://..." }`. Checks the repository out and starts the session if needed. Idempotent. `400` for a clone URL that is not plain https, `422` with the reason when the checkout fails |
 | `POST` | `/sessions/{id}/stop` | Removes the container and keeps its volumes, or `404` |
