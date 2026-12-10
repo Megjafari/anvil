@@ -135,6 +135,27 @@ Every session container:
 - gets no Docker socket and no host paths, only its own clone and its own state volume
 - gets only the secrets it needs: the Claude Code token and a fine-grained GitHub token for the repositories the user selected
 
+## Toolchains
+
+Sessions build and test code with the toolchain images described in [agent/README.md](../agent/README.md#toolchains): .NET, npm and pnpm, or both. A package manager runs code the packages bring: an npm package can run any command when it is installed, as can a NuGet package's build targets or a test it adds. That is true wherever packages are installed, and is the real risk of letting Claude install them.
+
+### What a harmful package can reach
+
+| | On your own computer | In an Anvil session |
+| --- | --- | --- |
+| Runs as | You | A user with no root and no capabilities, on a read-only system |
+| Files | Everything you can open: every repository, SSH keys, browser data, cloud credentials | Only the session's own clone and home directory |
+| Secrets | Anything stored on the machine or in your shell | The session's Claude Code token and the GitHub token |
+| Other work | Every project and running program | Nothing: other sessions, the database, the API and the runner are out of reach |
+| Network | Everything your computer reaches | The internet; with Docker also the local network and the tailnet, with Kubernetes only the internet |
+| Staying | Can install itself to start with the computer | Ends with the container; only the clone and home volume keep files |
+
+A session is therefore safer than running the same install on your own computer, but not harmless. What is at stake is the two tokens and the repositories they reach. Keep the GitHub token fine-grained and limited to the repositories you use in Anvil, review changes, new dependencies in particular, before pushing, and replace both tokens if a session did something you do not recognise.
+
+### Accepted scan findings
+
+CI's image scan fails on any high or critical vulnerability that has a fix. npm bundles its own copy of node-tar, and even the newest npm ships a version with known vulnerabilities that only a later major version fixes. They concern unpacking a harmful package, which in a session gains nothing beyond what that package's install script can do anyway. `.trivyignore.yaml` accepts exactly these findings, only in npm's bundled node-tar, until 2027-03-10. The same vulnerabilities anywhere else still fail the build, and Renovate brings in the npm that fixes them, after which the entries go.
+
 ## Kubernetes
 
 The runner can run sessions as pods instead of Docker containers; the rest of Anvil does not know the difference. The text above describes Docker. In Kubernetes:
