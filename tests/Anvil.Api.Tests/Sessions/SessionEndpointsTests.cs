@@ -60,30 +60,60 @@ public sealed class SessionEndpointsTests(ApiFactory factory) : IClassFixture<Ap
         var stopped = await _api.Http.GetAsync(path, Cancellation);
         var missing = await _api.Http.GetAsync($"/api/sessions/{Guid.NewGuid()}/diff", Cancellation);
 
-        Assert.Equal(new RunnerDiff("diff --git a/a b/a\n", true), diff);
+        Assert.Equal("diff --git a/a b/a\n", diff?.Patch);
+        Assert.True(diff?.IsTruncated);
+        Assert.Equal(["a"], diff?.StagedPaths);
         Assert.Equal(HttpStatusCode.BadGateway, failed.StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, stopped.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
     }
 
     [Fact]
-    public async Task Push_CommitsThroughTheRunnerAndLinksToAPullRequest()
+    public async Task Files_AreChangedThroughTheRunnerOnlyForPathsInsideTheRepository()
     {
         var repository = await _api.RegisterRepositoryAsync();
         var session = await _api.StartSessionAsync(repository.Id);
-        var path = $"/api/sessions/{session.Id}/push";
+        var path = $"/api/sessions/{session.Id}/files";
 
-        var withoutMessage = await _api.Http.PostAsJsonAsync(path, new PushRequest(""), Cancellation);
-        var pushed = await _api.Http.PostAsJsonAsync(path, new PushRequest("  Fix the login  "), Cancellation);
-        var response = await pushed.Content.ReadFromJsonAsync<PushResponse>(Cancellation);
-        factory.Runner.PushFailure = "rejected: non-fast-forward";
-        var failed = await _api.Http.PostAsJsonAsync(path, new PushRequest("Again"), Cancellation);
-        factory.Runner.PushFailure = null;
+        var staged = await _api.Http.PostAsJsonAsync(path, new { action = "Stage", paths = new[] { "src/a b.txt" } }, Cancellation);
+        var outside = await _api.Http.PostAsJsonAsync(path, new { action = "Discard", paths = new[] { "../secret" } }, Cancellation);
+        var noAction = await _api.Http.PostAsJsonAsync(path, new { paths = new[] { "a" } }, Cancellation);
+        factory.Runner.GitFailure = "pathspec did not match";
+        var failed = await _api.Http.PostAsJsonAsync(path, new { action = "Discard", paths = new[] { "gone" } }, Cancellation);
+        factory.Runner.GitFailure = null;
         await _api.PostSessionAsync(session.Id, "stop");
-        var stopped = await _api.Http.PostAsJsonAsync(path, new PushRequest("Again"), Cancellation);
+        var stopped = await _api.Http.PostAsJsonAsync(path, new { action = "Unstage", paths = new[] { "a" } }, Cancellation);
+
+        Assert.Equal(HttpStatusCode.NoContent, staged.StatusCode);
+        Assert.Contains(factory.Runner.FileChanges, change => change.Action == FileAction.Stage && change.Paths.SequenceEqual(["src/a b.txt"]));
+        Assert.Equal(HttpStatusCode.BadRequest, outside.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, noAction.StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, failed.StatusCode);
+        Assert.Contains("pathspec did not match", await failed.Content.ReadAsStringAsync(Cancellation), StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.Conflict, stopped.StatusCode);
+    }
+
+    [Fact]
+    public async Task CommitAndPush_GoThroughTheRunnerAndLinkToAPullRequest()
+    {
+        var repository = await _api.RegisterRepositoryAsync();
+        var session = await _api.StartSessionAsync(repository.Id);
+        var commit = $"/api/sessions/{session.Id}/commit";
+        var push = $"/api/sessions/{session.Id}/push";
+
+        var withoutMessage = await _api.Http.PostAsJsonAsync(commit, new CommitRequest(""), Cancellation);
+        var committed = await _api.Http.PostAsJsonAsync(commit, new CommitRequest("  Fix the login  "), Cancellation);
+        var pushed = await _api.Http.PostAsync(push, null, Cancellation);
+        var response = await pushed.Content.ReadFromJsonAsync<PushResponse>(Cancellation);
+        factory.Runner.GitFailure = "rejected: non-fast-forward";
+        var failed = await _api.Http.PostAsync(push, null, Cancellation);
+        factory.Runner.GitFailure = null;
+        await _api.PostSessionAsync(session.Id, "stop");
+        var stopped = await _api.Http.PostAsync(push, null, Cancellation);
 
         Assert.Equal(HttpStatusCode.BadRequest, withoutMessage.StatusCode);
-        Assert.Contains("Fix the login", factory.Runner.PushMessages);
+        Assert.Equal(HttpStatusCode.NoContent, committed.StatusCode);
+        Assert.Contains("Fix the login", factory.Runner.CommitMessages);
         Assert.Equal(
             $"https://github.com/Megjafari/anvil/compare/anvil/{session.Id:N}?expand=1",
             response?.PullRequestUrl);

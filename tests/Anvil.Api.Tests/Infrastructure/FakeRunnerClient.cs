@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Net.WebSockets;
 using Anvil.Api.Runner;
+using Anvil.Api.Sessions;
 
 namespace Anvil.Api.Tests.Infrastructure;
 
@@ -28,9 +29,11 @@ internal sealed class FakeRunnerClient : IRunnerClient
 
     public bool FailDiffs { get; set; }
 
-    public string? PushFailure { get; set; }
+    public string? GitFailure { get; set; }
 
-    public ConcurrentQueue<string> PushMessages { get; } = new();
+    public ConcurrentQueue<string> CommitMessages { get; } = new();
+
+    public ConcurrentQueue<(FileAction Action, IReadOnlyList<string> Paths)> FileChanges { get; } = new();
 
     public string? GitHubFailure { get; set; }
 
@@ -85,15 +88,28 @@ internal sealed class FakeRunnerClient : IRunnerClient
     public Task<RunnerDiff?> FindDiffAsync(Guid sessionId, CancellationToken cancellationToken) =>
         FailDiffs
             ? Task.FromException<RunnerDiff?>(new HttpRequestException("runner unavailable"))
-            : Task.FromResult(Containers.ContainsKey(sessionId) ? new RunnerDiff("diff --git a/a b/a\n", true) : null);
+            : Task.FromResult(Containers.ContainsKey(sessionId) ? new RunnerDiff("diff --git a/a b/a\n", true, ["a"], []) : null);
 
-    public Task<RunnerPushResult?> PushAsync(Guid sessionId, string message, CancellationToken cancellationToken)
+    public Task<RunnerGitResult?> ChangeFilesAsync(
+        Guid sessionId,
+        FileAction action,
+        IReadOnlyList<string> paths,
+        CancellationToken cancellationToken)
     {
-        PushMessages.Enqueue(message);
-        return Task.FromResult(Containers.ContainsKey(sessionId)
-            ? new RunnerPushResult(PushFailure is null, $"anvil/{sessionId:N}", PushFailure ?? "")
-            : null);
+        FileChanges.Enqueue((action, paths));
+        return Task.FromResult(Containers.ContainsKey(sessionId) ? new RunnerGitResult(GitFailure is null, GitFailure ?? "") : null);
     }
+
+    public Task<RunnerGitResult?> CommitAsync(Guid sessionId, string message, CancellationToken cancellationToken)
+    {
+        CommitMessages.Enqueue(message);
+        return Task.FromResult(Containers.ContainsKey(sessionId) ? new RunnerGitResult(GitFailure is null, GitFailure ?? "") : null);
+    }
+
+    public Task<RunnerPushResult?> PushAsync(Guid sessionId, CancellationToken cancellationToken) =>
+        Task.FromResult(Containers.ContainsKey(sessionId)
+            ? new RunnerPushResult(GitFailure is null, $"anvil/{sessionId:N}", GitFailure ?? "")
+            : null);
 
     public ConcurrentQueue<(Guid SessionId, string Text)> Inputs { get; } = new();
 
