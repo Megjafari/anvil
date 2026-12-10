@@ -12,6 +12,11 @@ internal sealed class RepositoryConfiguration : IEntityTypeConfiguration<Reposit
         builder.HasKey(repository => repository.Id);
         builder.Property(repository => repository.Name).HasMaxLength(Repository.NameMaxLength).IsRequired();
         builder.Property(repository => repository.CloneUrl).HasMaxLength(Repository.CloneUrlMaxLength).IsRequired();
+        builder.Property(repository => repository.Toolchain)
+            .HasConversion<string>()
+            .HasMaxLength(20)
+            .HasDefaultValue(Toolchain.None)
+            .HasSentinel(Toolchain.None);
         builder.HasIndex(repository => repository.Name).IsUnique();
     }
 }

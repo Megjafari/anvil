@@ -24,20 +24,23 @@ The API refuses to start when a required setting is missing, and applies pending
 | `GET` | `/healthz` | `200`, without sign-in |
 | `GET` | `/api/me` | `{ "login" }` from `Tailscale-User-Login`, or `null` without it |
 | `GET` | `/api/repositories` | All repositories |
-| `POST` | `/api/repositories` | Registers `{ "name", "cloneUrl" }`. The URL must be https without credentials, names are unique |
+| `POST` | `/api/repositories` | Registers `{ "name", "cloneUrl", "toolchain" }`. The URL must be https without credentials, names are unique. `toolchain` is `None`, `DotNet`, `Node` or `Full`, `None` when left out |
+| `PATCH` | `/api/repositories/{id}` | Changes `{ "name", "toolchain" }`; a field left out keeps its value. A new toolchain applies to sessions started afterwards. `400` for an empty or taken name |
 | `GET` | `/api/repositories/github` | The runner's list of GitHub repositories, each with `repositoryId` when it is already registered. `502` with the reason when GitHub cannot be listed |
 | `DELETE` | `/api/repositories/{id}` | Removes a repository, or `409` while it has sessions |
 | `GET` | `/api/sessions` | All sessions |
 | `GET` | `/api/sessions/{id}` | One session, or `404` |
-| `GET` | `/api/sessions/{id}/diff` | `{ patch, isTruncated }`: what the session changed, or `409` when it is not running |
-| `POST` | `/api/sessions/{id}/push` | Takes `{ "message" }`, commits every change and pushes the session's branch. Answers `{ branch, pullRequestUrl }`, with a link that opens a pull request for GitHub repositories. `422` with git's output when it fails, `409` when the session is not running |
+| `GET` | `/api/sessions/{id}/diff` | `{ patch, isTruncated, stagedPaths, unstagedPaths, commits }`: what the session changed and committed, or `409` when it is not running |
+| `POST` | `/api/sessions/{id}/files` | Takes `{ "action": "Stage" \| "Unstage" \| "Discard", "paths": [...] }` with relative paths inside the repository. `422` with git's output when it fails, `409` when the session is not running |
+| `POST` | `/api/sessions/{id}/commit` | Takes `{ "message" }` and commits what is staged. `422` with git's output when it fails, `409` when the session is not running |
+| `POST` | `/api/sessions/{id}/push` | Pushes the session's branch. Answers `{ branch, pullRequestUrl }`, with a link that opens a pull request for GitHub repositories. `422` with git's output when it fails, `409` when the session is not running |
 | `POST` | `/api/sessions` | Creates a session for `{ "repositoryId" }` and starts it in the background |
 | `POST` | `/api/sessions/{id}/start` | Starts a stopped or failed session again in the background and resumes its conversation |
 | `POST` | `/api/sessions/{id}/stop` | Stops the container and keeps its volumes |
 | `DELETE` | `/api/sessions/{id}` | Removes the container and its volumes |
 | `GET` | `/api/sessions/{id}/terminal?columns=&rows=` | WebSocket relayed to the runner, or `409` when the session is not running |
 
-Session states are `Starting`, `Running`, `Stopped` and `Failed`. Both start endpoints answer at once with the session in `Starting`; a background service asks the runner for the container. When the runner cannot start it, the session becomes `Failed` with the reason in `failureReason`.
+Session states are `Starting`, `Running`, `Stopped` and `Failed`. Both start endpoints answer at once with the session in `Starting`; a background service asks the runner for the container, with the repository's toolchain. When the runner cannot start it, the session becomes `Failed` with the reason in `failureReason`.
 
 A running session also has an `activity`, `Idle`, `Working` or `WaitingForInput`, and `activityChangedAt`. A background service reads them from the runner every three seconds and stops sessions whose container has exited or is gone. When such a container comes back, for example after Docker restarted, the session is running again. Containers of sessions the API does not know are logged once.
 

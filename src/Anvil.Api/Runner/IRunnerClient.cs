@@ -1,11 +1,12 @@
 using System.Net.WebSockets;
+using Anvil.Api.Repositories;
 using Anvil.Api.Sessions;
 
 namespace Anvil.Api.Runner;
 
 public interface IRunnerClient
 {
-    Task StartSessionAsync(Guid sessionId, string cloneUrl, CancellationToken cancellationToken);
+    Task StartSessionAsync(Guid sessionId, string cloneUrl, Toolchain toolchain, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<RunnerSession>> ListSessionsAsync(CancellationToken cancellationToken);
 
