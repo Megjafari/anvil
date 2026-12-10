@@ -17,7 +17,7 @@ internal sealed class DockerTestSession : IAsyncDisposable
         MirrorVolume = $"anvil-mirrors-test-{Id}";
         var options = Microsoft.Extensions.Options.Options.Create(new SessionContainerOptions
         {
-            Image = Environment.GetEnvironmentVariable(ImageVariable) ?? "anvil-agent:dev",
+            Image = Image,
             Network = Network,
             MirrorVolume = MirrorVolume,
             MemoryBytes = 1024L * 1024 * 1024,
@@ -30,11 +30,19 @@ internal sealed class DockerTestSession : IAsyncDisposable
         AgentNetwork = new AgentNetwork(Docker, options, NullLogger<AgentNetwork>.Instance);
         var specification = new SessionContainerSpecification(options);
         Checkout = new WorkspaceCheckout(Docker, specification, NullLogger<WorkspaceCheckout>.Instance);
-        Runtime = new DockerSessionRuntime(Docker, specification, AgentNetwork, Checkout, new SessionActivityReader(Docker));
+        Runtime = new DockerSessionRuntime(
+            Docker,
+            specification,
+            AgentNetwork,
+            new AgentImages(Docker, NullLogger<AgentImages>.Instance),
+            Checkout,
+            new SessionActivityReader(Docker));
         Terminals = new DockerTerminalAttacher(Docker, NullLogger<DockerTerminalAttacher>.Instance);
     }
 
     public SessionId Id { get; } = SessionId.From(Guid.NewGuid());
+
+    public string Image { get; } = Environment.GetEnvironmentVariable(ImageVariable) ?? "anvil-agent:dev";
 
     public string Network { get; }
 
@@ -55,7 +63,7 @@ internal sealed class DockerTestSession : IAsyncDisposable
     public static RepositoryUrl Repository(string text) =>
         RepositoryUrl.TryParse(text, out var url) ? url : throw new ArgumentException(text, nameof(text));
 
-    public Task<Session> StartAsync() => Runtime.StartAsync(Id, PublicRepository, CancellationToken.None);
+    public Task<Session> StartAsync() => Runtime.StartAsync(Id, PublicRepository, Image, CancellationToken.None);
 
     public async Task<int> CheckoutContainerCountAsync()
     {

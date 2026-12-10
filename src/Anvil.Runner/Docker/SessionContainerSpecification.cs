@@ -13,10 +13,10 @@ public sealed class SessionContainerSpecification(IOptions<SessionContainerOptio
 
     private readonly SessionContainerOptions _options = options.Value;
 
-    public CreateContainerParameters Describe(SessionId id) => new()
+    public CreateContainerParameters Describe(SessionId id, string? image = null) => new()
     {
         Name = SessionNaming.SessionName(id),
-        Image = _options.Image,
+        Image = image ?? _options.Image,
         Labels = SessionNaming.Labels(id),
         Env = SessionEnvironment(),
         HostConfig = WithRestartAfterFailure(IsolatedHostConfig(

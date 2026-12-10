@@ -8,7 +8,8 @@ The only component that starts sessions. It creates, lists, stops and deletes th
 | --- | --- | --- |
 | `Runner:ApiKey` | `Runner__ApiKey` | Shared key the API sends in `X-Anvil-Runner-Key`. Required, at least 32 characters |
 | `Runner:Runtime` | `Runner__Runtime` | `Docker` (default) or `Kubernetes` |
-| `SessionContainers:Image` | `SessionContainers__Image` | Agent image. `anvil-agent:dev` in Development |
+| `SessionContainers:Image` | `SessionContainers__Image` | Agent image for sessions without a toolchain, and for checkouts. `anvil-agent:dev` in Development |
+| `SessionContainers:ToolchainImages:DotNet`, `:Node`, `:Full` | `SessionContainers__ToolchainImages__DotNet` and so on | Agent images with a toolchain. A toolchain without an image cannot be chosen |
 | `SessionContainers:Network` | `SessionContainers__Network` | Network for session containers, created on first use with inter-container traffic off |
 | `SessionContainers:MirrorVolume` | `SessionContainers__MirrorVolume` | Volume that holds a mirror of every repository, `anvil-mirrors` by default |
 | `SessionContainers:MemoryBytes` | `SessionContainers__MemoryBytes` | Memory limit per session |
@@ -53,7 +54,7 @@ Every `/sessions` and `/github` endpoint requires the `X-Anvil-Runner-Key` heade
 | `POST` | `/sessions/{id}/commit` | Takes `{ "message" }`. Commits what is staged. Answers `{ succeeded, output }` with git's output, or `404` when the session is not running |
 | `POST` | `/sessions/{id}/push` | Pushes `HEAD` to the session's branch `anvil/<id>`, never to another branch. Answers `{ succeeded, branch, output }` with git's output, or `404` when the session is not running |
 | `POST` | `/sessions/{id}/input` | Takes `{ "text" }`, at most 4096 characters. Pastes it into Claude Code and presses Enter, as if typed in the terminal. `204`, or `404` when the session is not running |
-| `PUT` | `/sessions/{id}` | Takes `{ "cloneUrl": "https://..." }`. Checks the repository out and starts the session if needed. Idempotent. `400` for a clone URL that is not plain https, `422` with the reason when the checkout fails |
+| `PUT` | `/sessions/{id}` | Takes `{ "cloneUrl": "https://...", "toolchain": "None" }`. Checks the repository out and starts the session if needed, from the toolchain's image, which Docker pulls first when it is missing. Idempotent; the image only applies when the container or pod is created. `400` for a clone URL that is not plain https, `422` with the reason when the toolchain has no image, the image cannot be pulled or the checkout fails |
 | `POST` | `/sessions/{id}/stop` | Removes the container and keeps its volumes, or `404` |
 | `DELETE` | `/sessions/{id}` | Removes the container and its volumes, or `404` |
 | `GET` | `/sessions/{id}/terminal?columns=&rows=` | WebSocket attached to the session's tmux session, or `404` when it is not running |

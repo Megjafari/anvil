@@ -11,6 +11,7 @@ public static class DockerSessionServices
         services.AddSingleton<IDockerClient>(_ => new DockerClientBuilder().Build());
         services.AddSingleton<SessionContainerSpecification>();
         services.AddSingleton<AgentNetwork>();
+        services.AddSingleton<AgentImages>();
         services.AddSingleton<WorkspaceCheckout>();
         services.AddSingleton<SessionActivityReader>();
         services.AddSingleton<ISessionRuntime, DockerSessionRuntime>();

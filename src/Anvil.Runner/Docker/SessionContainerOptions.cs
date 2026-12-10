@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Anvil.Runner.Sessions;
 
 namespace Anvil.Runner.Docker;
 
@@ -8,6 +9,9 @@ public sealed class SessionContainerOptions : IValidatableObject
 
     [Required]
     public string Image { get; init; } = string.Empty;
+
+    // The images with a toolchain; one that is not set cannot be chosen.
+    public ToolchainImageOptions ToolchainImages { get; init; } = new();
 
     [Required]
     public string Network { get; init; } = string.Empty;
@@ -35,6 +39,19 @@ public sealed class SessionContainerOptions : IValidatableObject
 
     public string? GitEmail { get; init; }
 
+    // Null when this runner has no image for the toolchain.
+    public string? ImageFor(Toolchain toolchain)
+    {
+        var image = toolchain switch
+        {
+            Toolchain.DotNet => ToolchainImages.DotNet,
+            Toolchain.Node => ToolchainImages.Node,
+            Toolchain.Full => ToolchainImages.Full,
+            _ => Image,
+        };
+        return string.IsNullOrWhiteSpace(image) ? null : image;
+    }
+
     public bool HasGitIdentity => !string.IsNullOrWhiteSpace(GitName) && !string.IsNullOrWhiteSpace(GitEmail);
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
@@ -49,4 +66,13 @@ public sealed class SessionContainerOptions : IValidatableObject
             yield return new ValidationResult("The git email is not an email address.", [nameof(GitEmail)]);
         }
     }
+}
+
+public sealed class ToolchainImageOptions
+{
+    public string? DotNet { get; init; }
+
+    public string? Node { get; init; }
+
+    public string? Full { get; init; }
 }

@@ -147,7 +147,7 @@ public sealed class KubernetesSessionRuntimeTests
         var missing = KubernetesTestSession.Repository("https://github.com/octocat/this-repository-does-not-exist-anvil.git");
 
         var failure = await Assert.ThrowsAsync<CheckoutFailedException>(
-            () => session.Runtime.StartAsync(session.Id, missing, Cancellation));
+            () => session.Runtime.StartAsync(session.Id, missing, session.Image, Cancellation));
 
         Assert.StartsWith($"Could not fetch {missing}.", failure.Message, StringComparison.Ordinal);
         Assert.Null(await session.Runtime.FindAsync(session.Id, Cancellation));

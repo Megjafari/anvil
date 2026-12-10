@@ -21,6 +21,7 @@ public sealed class RunnerApiFactory : WebApplicationFactory<Program>
     {
         builder.UseSetting("Runner:ApiKey", ApiKey);
         builder.UseSetting("SessionContainers:Image", "anvil-agent:test");
+        builder.UseSetting("SessionContainers:ToolchainImages:DotNet", "anvil-agent-dotnet:test");
         builder.ConfigureServices(services =>
         {
             services.Replace(ServiceDescriptor.Singleton<ISessionRuntime, InMemorySessionRuntime>());

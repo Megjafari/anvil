@@ -9,13 +9,14 @@ public sealed class DockerSessionRuntime(
     IDockerClient docker,
     SessionContainerSpecification specification,
     AgentNetwork network,
+    AgentImages images,
     WorkspaceCheckout checkout,
     SessionActivityReader activities) : ISessionRuntime
 {
-    public async Task<Session> StartAsync(SessionId id, RepositoryUrl repository, CancellationToken cancellationToken)
+    public async Task<Session> StartAsync(SessionId id, RepositoryUrl repository, string image, CancellationToken cancellationToken)
     {
         var containerId = (await FindContainerAsync(id, cancellationToken))?.ID
-            ?? await CreateContainerAsync(id, repository, cancellationToken);
+            ?? await CreateContainerAsync(id, repository, image, cancellationToken);
 
         await docker.Containers.StartContainerAsync(containerId, new ContainerStartParameters(), cancellationToken);
 
@@ -122,11 +123,13 @@ public sealed class DockerSessionRuntime(
     private async Task<string> CreateContainerAsync(
         SessionId id,
         RepositoryUrl repository,
+        string image,
         CancellationToken cancellationToken)
     {
         await network.EnsureExistsAsync(cancellationToken);
+        await images.EnsurePresentAsync(image, cancellationToken);
         await checkout.CheckOutAsync(id, repository, cancellationToken);
-        var created = await docker.Containers.CreateContainerAsync(specification.Describe(id), cancellationToken);
+        var created = await docker.Containers.CreateContainerAsync(specification.Describe(id, image), cancellationToken);
         return created.ID;
     }
 
