@@ -1,6 +1,6 @@
 import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { FakeAnvilApi } from "../../test/FakeAnvilApi";
 import { FakeSessionEvents } from "../../test/FakeSessionEvents";
 import { renderApp } from "../../test/renderApp";
@@ -13,6 +13,24 @@ describe("SessionPage", () => {
 
     expect(await screen.findByText(`Terminal for ${session.id}`)).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "anvil" })).toBeInTheDocument();
+  });
+
+  it("shows the terminal and the changes side by side on a wide screen", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(min-width: 1024px)",
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    const api = new FakeAnvilApi().install();
+    api.commits = [{ hash: "abc1234", subject: "Fix the login" }];
+    const session = api.addSession(api.addRepository("anvil"), "Running");
+    renderApp(`/sessions/${session.id}`);
+
+    expect(await screen.findByText(`Terminal for ${session.id}`)).toBeInTheDocument();
+    expect(screen.getByRole("complementary", { name: "Changes" })).toBeInTheDocument();
+    expect(await screen.findByText("Fix the login")).toBeInTheDocument();
+    expect(screen.getByText(`anvil/${session.id.replaceAll("-", "")}`)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Changes" })).not.toBeInTheDocument();
   });
 
   it("shows only the session, its state and the way back", async () => {

@@ -6,6 +6,7 @@ import { ChevronLeftIcon, PlayIcon } from "../../ui/icons";
 import { cardClasses } from "../../ui/styles";
 import { ErrorMessage } from "../../ui/ErrorMessage";
 import { Spinner } from "../../ui/Spinner";
+import { useMediaQuery } from "../../ui/useMediaQuery";
 import { useVisibleViewport } from "../../ui/useVisibleViewport";
 import { useRepositories } from "../repositories/repositoryQueries";
 import { ChangesView } from "../changes/ChangesView";
@@ -34,6 +35,8 @@ export function SessionPage({ view }: { readonly view: SessionView }) {
 function SessionScreen({ sessionId, view }: { readonly sessionId: string; readonly view: SessionView }) {
   const session = useSession(sessionId);
   const repositoryNames = useRepositoryNames(useRepositories().data);
+  // Wide enough for the terminal and the changes side by side.
+  const wide = useMediaQuery("(min-width: 1024px)");
 
   if (session.isPending) {
     return <SessionHeader title="Loading session…" />;
@@ -56,9 +59,20 @@ function SessionScreen({ sessionId, view }: { readonly sessionId: string; readon
 
   return (
     <>
-      <SessionHeader title={repositoryNames.get(session.data.repositoryId) ?? "Session"} session={session.data} view={view} />
+      <SessionHeader
+        title={repositoryNames.get(session.data.repositoryId) ?? "Session"}
+        session={session.data}
+        view={wide ? undefined : view}
+      />
       {session.data.state === "Running" ? (
-        view === "changes" ? (
+        wide ? (
+          <div className="flex min-h-0 flex-1">
+            <TerminalView key={session.data.id} sessionId={session.data.id} />
+            <aside aria-label="Changes" className="flex min-h-0 w-[28rem] shrink-0 flex-col border-l border-line/70 xl:w-[36rem]">
+              <ChangesView key={session.data.id} sessionId={session.data.id} activity={session.data.activity} />
+            </aside>
+          </div>
+        ) : view === "changes" ? (
           <ChangesView key={session.data.id} sessionId={session.data.id} activity={session.data.activity} />
         ) : (
           <TerminalView key={session.data.id} sessionId={session.data.id} />
@@ -73,6 +87,7 @@ function SessionScreen({ sessionId, view }: { readonly sessionId: string; readon
 interface SessionHeaderProps {
   readonly title: string;
   readonly session?: Session;
+  // Without a view both are on screen, so there is nothing to switch to.
   readonly view?: SessionView;
 }
 
@@ -89,8 +104,11 @@ function SessionHeader({ title, session, view }: SessionHeaderProps) {
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <h1 className="truncate text-base font-semibold tracking-tight">{title}</h1>
         {session && <SessionStateBadge session={session} />}
+        {session && (
+          <span className="hidden truncate font-mono text-xs text-muted sm:inline">anvil/{session.id.replaceAll("-", "")}</span>
+        )}
       </div>
-      {session?.state === "Running" && (
+      {session?.state === "Running" && view && (
         <Link
           to={view === "changes" ? `/sessions/${session.id}` : `/sessions/${session.id}/changes`}
           replace

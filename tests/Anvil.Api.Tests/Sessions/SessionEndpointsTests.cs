@@ -63,6 +63,7 @@ public sealed class SessionEndpointsTests(ApiFactory factory) : IClassFixture<Ap
         Assert.Equal("diff --git a/a b/a\n", diff?.Patch);
         Assert.True(diff?.IsTruncated);
         Assert.Equal(["a"], diff?.StagedPaths);
+        Assert.Equal([new RunnerCommit("abc1234", "Fix it")], diff?.Commits);
         Assert.Equal(HttpStatusCode.BadGateway, failed.StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, stopped.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);

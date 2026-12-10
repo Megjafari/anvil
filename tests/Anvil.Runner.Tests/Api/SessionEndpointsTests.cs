@@ -91,6 +91,7 @@ public sealed class SessionEndpointsTests(RunnerApiFactory factory) : IClassFixt
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
         Assert.StartsWith("diff --git", diff?.Patch, StringComparison.Ordinal);
         Assert.Equal(["a"], diff?.StagedPaths);
+        Assert.Equal([new SessionCommit("abc1234", "Fix it")], diff?.Commits);
     }
 
     [Fact]
