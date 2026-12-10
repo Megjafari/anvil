@@ -21,8 +21,11 @@ export class FakeAnvilApi {
   gitHubFailure: string | null = null;
   patch = "";
   patchIsTruncated = false;
-  pushFailure: string | null = null;
-  readonly pushMessages: string[] = [];
+  stagedPaths: string[] = [];
+  unstagedPaths: string[] = [];
+  gitFailure: string | null = null;
+  readonly commitMessages: string[] = [];
+  readonly fileChanges: string[] = [];
   readonly gitHub: Omit<GitHubRepository, "repositoryId">[] = [];
   private nextId = 1;
   private readonly routes: readonly (readonly [string, RegExp, Handler])[] = [
@@ -34,8 +37,14 @@ export class FakeAnvilApi {
     ["GET", /^\/api\/sessions$/, () => json(this.sessions)],
     ["POST", /^\/api\/sessions$/, (request) => this.startSession(request)],
     ["GET", new RegExp(`^/api/sessions/${guid}$`), (_, match) => this.withSession(match[1], (session) => json(session))],
-    ["GET", new RegExp(`^/api/sessions/${guid}/diff$`), () => json({ patch: this.patch, isTruncated: this.patchIsTruncated })],
-    ["POST", new RegExp(`^/api/sessions/${guid}/push$`), (request, match) => this.push(request, match[1] ?? "")],
+    [
+      "GET",
+      new RegExp(`^/api/sessions/${guid}/diff$`),
+      () => json({ patch: this.patch, isTruncated: this.patchIsTruncated, stagedPaths: this.stagedPaths, unstagedPaths: this.unstagedPaths }),
+    ],
+    ["POST", new RegExp(`^/api/sessions/${guid}/files$`), (request) => this.changeFiles(request)],
+    ["POST", new RegExp(`^/api/sessions/${guid}/commit$`), (request) => this.commit(request)],
+    ["POST", new RegExp(`^/api/sessions/${guid}/push$`), (_, match) => this.push(match[1] ?? "")],
     ["POST", new RegExp(`^/api/sessions/${guid}/start$`), (_, match) => this.changeState(match[1], "Starting")],
     ["POST", new RegExp(`^/api/sessions/${guid}/stop$`), (_, match) => this.changeState(match[1], "Stopped")],
     ["DELETE", new RegExp(`^/api/sessions/${guid}$`), (_, match) => this.deleteSession(match[1] ?? "")],
@@ -152,11 +161,29 @@ export class FakeAnvilApi {
     return json(this.addSession(repository, "Starting"), 201);
   }
 
-  private async push(request: Request, sessionId: string): Promise<Response> {
+  private async changeFiles(request: Request): Promise<Response> {
+    const { action, paths } = (await request.json()) as { action: string; paths: string[] };
+    this.fileChanges.push(`${action} ${paths.join(", ")}`);
+    const others = (list: string[]) => list.filter((path) => !paths.includes(path));
+    this.stagedPaths = action === "Stage" ? [...others(this.stagedPaths), ...paths] : others(this.stagedPaths);
+    this.unstagedPaths = action === "Unstage" ? [...others(this.unstagedPaths), ...paths] : others(this.unstagedPaths);
+    return new Response(null, { status: 204 });
+  }
+
+  private async commit(request: Request): Promise<Response> {
     const { message } = (await request.json()) as { message: string };
-    this.pushMessages.push(message);
-    if (this.pushFailure) {
-      return json({ title: "The changes could not be pushed.", detail: this.pushFailure }, 422);
+    this.commitMessages.push(message);
+    if (this.gitFailure) {
+      return json({ title: "The changes could not be committed.", detail: this.gitFailure }, 422);
+    }
+
+    this.stagedPaths = [];
+    return new Response(null, { status: 204 });
+  }
+
+  private push(sessionId: string): Response {
+    if (this.gitFailure) {
+      return json({ title: "The branch could not be pushed.", detail: this.gitFailure }, 422);
     }
 
     const branch = `anvil/${sessionId.replaceAll("-", "")}`;

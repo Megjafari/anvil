@@ -1,6 +1,6 @@
 import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { FakeAnvilApi } from "../../test/FakeAnvilApi";
 import { FakeSessionEvents } from "../../test/FakeSessionEvents";
 import { renderApp } from "../../test/renderApp";
@@ -74,35 +74,59 @@ describe("ChangesView", () => {
     expect(screen.getByText("Binary file, not shown.")).toBeInTheDocument();
   });
 
-  it("commits, pushes and links to a pull request", async () => {
+  it("stages a file, commits only what is staged and pushes", async () => {
     const api = new FakeAnvilApi().install();
-    api.patch = "diff --git a/a b/a\nnew file mode 100644\n";
+    api.patch = "diff --git a/a b/a\nnew file mode 100644\ndiff --git a/b b/b\nnew file mode 100644\n";
+    api.unstagedPaths = ["a", "b"];
     const session = api.addSession(api.addRepository("anvil"), "Running");
     renderApp(`/sessions/${session.id}/changes`);
     const user = userEvent.setup();
 
-    const push = await screen.findByRole("button", { name: "Commit and push" });
-    expect(push).toBeDisabled();
+    const commit = await screen.findByRole("button", { name: "Commit 0 staged files" });
     await user.type(screen.getByLabelText("Commit message"), "Fix the login");
-    await user.click(push);
+    expect(commit).toBeDisabled();
+
+    await user.click(screen.getByRole("button", { name: "Stage a" }));
+    await user.click(await screen.findByRole("button", { name: "Commit 1 staged file" }));
+    expect(await screen.findByText("Committed.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Push branch" }));
 
     expect(await screen.findByRole("link", { name: "Open pull request" })).toHaveAttribute(
       "href",
       expect.stringContaining("/compare/anvil/") as string,
     );
-    expect(api.pushMessages).toEqual(["Fix the login"]);
+    expect(api.fileChanges).toEqual(["Stage a"]);
+    expect(api.commitMessages).toEqual(["Fix the login"]);
+    expect(screen.getByRole("button", { name: "Stage b" })).toBeInTheDocument();
   });
 
-  it("shows why a push failed", async () => {
+  it("discards a file only after confirming", async () => {
     const api = new FakeAnvilApi().install();
-    api.patch = "diff --git a/a b/a\nnew file mode 100644\n";
-    api.pushFailure = "rejected: non-fast-forward";
+    api.patch = "diff --git a/a b/a\nindex 1..2 100644\n--- a/a\n+++ b/a\n@@ -1 +1 @@\n-old\n+new\n";
+    api.unstagedPaths = ["a"];
     const session = api.addSession(api.addRepository("anvil"), "Running");
     renderApp(`/sessions/${session.id}/changes`);
     const user = userEvent.setup();
 
-    await user.type(await screen.findByLabelText("Commit message"), "Fix");
-    await user.click(screen.getByRole("button", { name: "Commit and push" }));
+    await user.click(await screen.findByText("a"));
+    await user.click(screen.getByRole("button", { name: "Discard changes" }));
+    expect(api.fileChanges).toEqual([]);
+    await user.click(screen.getByRole("button", { name: "Discard a" }));
+
+    await vi.waitFor(() => { expect(api.fileChanges).toEqual(["Discard a"]); });
+  });
+
+  it("says a file was committed in the session and shows why a push failed", async () => {
+    const api = new FakeAnvilApi().install();
+    api.patch = "diff --git a/a b/a\nnew file mode 100644\n";
+    api.gitFailure = "rejected: non-fast-forward";
+    const session = api.addSession(api.addRepository("anvil"), "Running");
+    renderApp(`/sessions/${session.id}/changes`);
+    const user = userEvent.setup();
+
+    expect(await screen.findByText("Committed")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Stage a" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Push branch" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("rejected: non-fast-forward");
   });
