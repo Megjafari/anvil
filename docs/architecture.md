@@ -137,7 +137,7 @@ Every session container:
 
 ## Toolchains
 
-Sessions build and test code with the toolchain images described in [agent/README.md](../agent/README.md#toolchains): .NET, npm and pnpm, or both. A package manager runs code the packages bring: an npm package can run any command when it is installed, as can a NuGet package's build targets or a test it adds. That is true wherever packages are installed, and is the real risk of letting Claude install them.
+Sessions build and test code with the toolchain images described in [agent/README.md](../agent/README.md#toolchains): .NET, npm and pnpm, or both. Each repository chooses one, `None` by default, and can change it later; the API passes it to the runner when a session starts, and the runner maps it to an image and pulls that image the first time. A package manager runs code the packages bring: an npm package can run any command when it is installed, as can a NuGet package's build targets or a test it adds. That is true wherever packages are installed, and is the real risk of letting Claude install them.
 
 ### What a harmful package can reach
 

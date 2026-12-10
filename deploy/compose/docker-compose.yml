@@ -26,6 +26,9 @@ services:
     environment:
       Runner__ApiKey: ${ANVIL_RUNNER_KEY:?Set ANVIL_RUNNER_KEY in .env}
       SessionContainers__Image: ${ANVIL_AGENT_IMAGE:-anvil-agent:dev}
+      SessionContainers__ToolchainImages__DotNet: ${ANVIL_AGENT_DOTNET_IMAGE:-ghcr.io/megjafari/anvil-agent-dotnet:main}
+      SessionContainers__ToolchainImages__Node: ${ANVIL_AGENT_NODE_IMAGE:-ghcr.io/megjafari/anvil-agent-node:main}
+      SessionContainers__ToolchainImages__Full: ${ANVIL_AGENT_FULL_IMAGE:-ghcr.io/megjafari/anvil-agent-full:main}
       SessionContainers__Network: anvil-agents
       SessionContainers__ClaudeCodeToken: ${CLAUDE_CODE_OAUTH_TOKEN:-}
       SessionContainers__GitHubToken: ${ANVIL_GITHUB_TOKEN:-}

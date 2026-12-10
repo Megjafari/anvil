@@ -23,3 +23,6 @@ configMapGenerator:
       - Kubernetes__HomeStorageBytes=5368709120
       - Kubernetes__WorkspaceStorageBytes=10737418240
       - SessionContainers__Image=ghcr.io/megjafari/anvil-agent:main
+      - SessionContainers__ToolchainImages__DotNet=ghcr.io/megjafari/anvil-agent-dotnet:main
+      - SessionContainers__ToolchainImages__Node=ghcr.io/megjafari/anvil-agent-node:main
+      - SessionContainers__ToolchainImages__Full=ghcr.io/megjafari/anvil-agent-full:main

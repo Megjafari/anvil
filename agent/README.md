@@ -15,7 +15,7 @@ The base image has no compilers or package managers, so a session can change cod
 
 The .NET SDK is copied from Microsoft's SDK image, since it has none for Debian 12, without the `dotnet-user-jwts` tool, which carries a vulnerable library. npm comes from the same Node.js image as the base and is updated to a pinned version. Renovate keeps the SDK, npm and pnpm current. CI builds the three after the base, so they always start from the base it just published. What npm brings into a session, and why CI accepts its known findings, is in [docs/architecture.md](../docs/architecture.md#toolchains).
 
-Until a repository can choose its image, every session uses the one in `ANVIL_AGENT_IMAGE` (`SessionContainers__Image` on the runner), for example `ghcr.io/megjafari/anvil-agent-full:main`.
+Each repository chooses its toolchain, and the runner starts its sessions from the matching image. A session starts with the image its repository has then; one that is already running keeps its image until it is stopped and started again.
 
 ## Managed settings
 

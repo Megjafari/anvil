@@ -21,7 +21,8 @@ cp deploy/compose/.env.example deploy/compose/.env
 | `POSTGRES_PASSWORD` | Database password, for example from `openssl rand -hex 32` |
 | `ANVIL_RUNNER_KEY` | Key between the API and the runner, at least 32 characters |
 | `ANVIL_IMAGE_TAG` | Tag of the published `anvil-api`, `anvil-runner` and `anvil-web` images, `main` by default |
-| `ANVIL_AGENT_IMAGE` | Agent image for sessions |
+| `ANVIL_AGENT_IMAGE` | Agent image for sessions without a toolchain |
+| `ANVIL_AGENT_DOTNET_IMAGE`, `ANVIL_AGENT_NODE_IMAGE`, `ANVIL_AGENT_FULL_IMAGE` | Agent images with a toolchain, `ghcr.io/megjafari/anvil-agent-dotnet:main` and so on by default. The runner pulls one the first time a session needs it |
 | `ANVIL_WEB_PORT` | Port on `127.0.0.1` for the web app |
 | `ANVIL_ALLOWED_USERS` | Comma-separated Tailscale logins allowed to use Anvil, such as `you@example.com`. When set, requests need one of them in `Tailscale-User-Login`, so open Anvil through `tailscale serve` |
 | `CLAUDE_CODE_OAUTH_TOKEN` | Token from `claude setup-token`. Without it Claude Code asks you to log in |
