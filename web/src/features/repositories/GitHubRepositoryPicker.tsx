@@ -5,7 +5,7 @@ import { ErrorMessage } from "../../ui/ErrorMessage";
 import { CheckIcon, PlusIcon, SearchIcon } from "../../ui/icons";
 import { Spinner } from "../../ui/Spinner";
 import { cardClasses, inputClasses, sectionLabelClasses } from "../../ui/styles";
-import { useGitHubRepositories, useRegisterRepository } from "./repositoryQueries";
+import { useGitHubRepositories, useRegisterRepository, useRepositories } from "./repositoryQueries";
 
 export function GitHubRepositoryPicker() {
   const gitHub = useGitHubRepositories();
@@ -80,6 +80,7 @@ export function GitHubRepositoryPicker() {
 function GitHubRepositoryItem({ repository }: { readonly repository: GitHubRepository }) {
   const registration = useRegisterRepository();
   const added = repository.repositoryId !== null;
+  const addedName = useRepositories().data?.find((registered) => registered.id === repository.repositoryId)?.name;
 
   return (
     <li className="flex items-center justify-between gap-3 px-4 py-3">
@@ -99,7 +100,7 @@ function GitHubRepositoryItem({ repository }: { readonly repository: GitHubRepos
           className="inline-flex min-h-10 shrink-0 items-center gap-1.5 px-3 text-sm font-medium text-success"
         >
           <CheckIcon />
-          Added
+          {addedName && addedName !== repository.name ? `Added as ${addedName}` : "Added"}
         </span>
       ) : (
         <Button

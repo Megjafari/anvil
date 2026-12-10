@@ -1,5 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { listGitHubRepositories, listRepositories, registerRepository, removeRepository } from "../../api/repositories";
+import {
+  listGitHubRepositories,
+  listRepositories,
+  registerRepository,
+  removeRepository,
+  updateRepository,
+  type RepositoryChanges,
+} from "../../api/repositories";
 
 export const repositoriesKey = ["repositories"] as const;
 const gitHubRepositoriesKey = ["github-repositories"] as const;
@@ -29,6 +36,14 @@ export function useRegisterRepository() {
         queryClient.invalidateQueries({ queryKey: repositoriesKey }),
         queryClient.invalidateQueries({ queryKey: gitHubRepositoriesKey }),
       ]),
+  });
+}
+
+export function useUpdateRepository(repositoryId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (changes: RepositoryChanges) => updateRepository(repositoryId, changes),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: repositoriesKey }),
   });
 }
 

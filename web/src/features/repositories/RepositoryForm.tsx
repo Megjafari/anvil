@@ -4,11 +4,14 @@ import { Button } from "../../ui/Button";
 import { ErrorMessage } from "../../ui/ErrorMessage";
 import { PlusIcon } from "../../ui/icons";
 import { cardClasses, inputClasses, sectionLabelClasses } from "../../ui/styles";
+import type { Toolchain } from "../../api/repositories";
 import { useRegisterRepository } from "./repositoryQueries";
+import { ToolchainSelect } from "./ToolchainSelect";
 
 export function RepositoryForm() {
   const [name, setName] = useState("");
   const [cloneUrl, setCloneUrl] = useState("");
+  const [toolchain, setToolchain] = useState<Toolchain>("None");
   const registration = useRegisterRepository();
   const fieldErrors = registration.error instanceof ApiError ? registration.error.validationErrors : {};
   const hasFieldErrors = Object.keys(fieldErrors).length > 0;
@@ -16,11 +19,12 @@ export function RepositoryForm() {
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     registration.mutate(
-      { name: name.trim(), cloneUrl: cloneUrl.trim() },
+      { name: name.trim(), cloneUrl: cloneUrl.trim(), toolchain },
       {
         onSuccess: () => {
           setName("");
           setCloneUrl("");
+          setToolchain("None");
         },
       },
     );
@@ -60,6 +64,9 @@ export function RepositoryForm() {
             required
           />
         )}
+      </Field>
+      <Field label="Toolchain" error={undefined}>
+        {(id) => <ToolchainSelect id={id} value={toolchain} onChange={setToolchain} />}
       </Field>
       {!hasFieldErrors && <ErrorMessage error={registration.error} />}
       <Button type="submit" variant="primary" disabled={registration.isPending} className="self-start">
