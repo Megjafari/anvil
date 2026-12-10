@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { NavLink, Outlet, useMatch } from "react-router";
 import { fetchCurrentUser } from "../api/currentUser";
 import { AnvilMark, MenuIcon, RepositoriesIcon, SessionsIcon, SidebarIcon } from "../ui/icons";
@@ -56,19 +56,25 @@ export function AppLayout() {
       <aside
         className={`sticky top-0 hidden h-dvh shrink-0 border-r border-line/70 bg-surface/60 transition-[width] duration-200 ease-out lg:flex ${collapsed ? "w-16" : "w-60"}`}
       >
-        <Sidebar collapsed={collapsed} login={login} footer={<CollapseButton collapsed={collapsed} onToggle={toggleCollapsed} />} />
+        <Sidebar
+          collapsed={collapsed}
+          login={login}
+          toggleLabel={collapsed ? "Expand menu" : "Collapse menu"}
+          onToggle={toggleCollapsed}
+        />
       </aside>
 
       {drawerOpen && (
         <div className="fixed inset-0 z-30 lg:hidden">
-          <button
-            type="button"
-            aria-label="Close menu"
-            className="absolute inset-0 bg-black/60"
-            onClick={() => { setDrawerOpen(false); }}
-          />
+          <div aria-hidden="true" className="absolute inset-0 bg-black/60" onClick={() => { setDrawerOpen(false); }} />
           <div id="main-menu" className="relative flex h-full w-72 max-w-[85%] border-r border-line bg-surface shadow-2xl shadow-black/50">
-            <Sidebar collapsed={false} login={login} onNavigate={() => { setDrawerOpen(false); }} />
+            <Sidebar
+              collapsed={false}
+              login={login}
+              toggleLabel="Close menu"
+              onToggle={() => { setDrawerOpen(false); }}
+              onNavigate={() => { setDrawerOpen(false); }}
+            />
           </div>
         </div>
       )}
@@ -104,17 +110,28 @@ export function AppLayout() {
 interface SidebarProps {
   readonly collapsed: boolean;
   readonly login: string | null;
-  readonly footer?: ReactNode;
+  readonly toggleLabel: string;
+  readonly onToggle: () => void;
   readonly onNavigate?: () => void;
 }
 
-function Sidebar({ collapsed, login, footer, onNavigate }: SidebarProps) {
+function Sidebar({ collapsed, login, toggleLabel, onToggle, onNavigate }: SidebarProps) {
   return (
-    <div className="flex w-full flex-col gap-6 p-3">
-      <div className="flex h-10 items-center px-0.5">
-        <Brand hideName={collapsed} />
+    <div className={`flex w-full flex-col gap-6 py-3 ${collapsed ? "items-center px-2" : "px-3"}`}>
+      {/* Collapsed, the button takes the logo's place; open, it sits to the right of it. */}
+      <div className="flex h-11 w-full items-center justify-between gap-2">
+        {!collapsed && <Brand />}
+        <button
+          type="button"
+          aria-label={toggleLabel}
+          title={toggleLabel}
+          onClick={onToggle}
+          className={`inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-muted transition-colors hover:bg-raised/60 hover:text-ink ${collapsed ? "mx-auto" : ""}`}
+        >
+          <SidebarIcon />
+        </button>
       </div>
-      <nav aria-label="Main" className="flex flex-col gap-1">
+      <nav aria-label="Main" className="flex w-full flex-col gap-1">
         {navigation.map((item) => (
           <NavLink
             key={item.to}
@@ -123,7 +140,7 @@ function Sidebar({ collapsed, login, footer, onNavigate }: SidebarProps) {
             title={collapsed ? item.label : undefined}
             onClick={onNavigate}
             className={({ isActive }) =>
-              `flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors ${isActive ? "bg-raised text-ink shadow-sm shadow-black/30" : "text-muted hover:bg-raised/60 hover:text-ink"}`
+              `flex min-h-11 items-center rounded-xl text-sm font-medium transition-colors ${collapsed ? "justify-center" : "gap-3 px-3"} ${isActive ? "bg-raised text-ink shadow-sm shadow-black/30" : "text-muted hover:bg-raised/60 hover:text-ink"}`
             }
           >
             <span className="shrink-0">{item.icon}</span>
@@ -131,42 +148,22 @@ function Sidebar({ collapsed, login, footer, onNavigate }: SidebarProps) {
           </NavLink>
         ))}
       </nav>
-      <div className="mt-auto flex flex-col gap-2">
-        {login && !collapsed && (
-          <p title={`Signed in as ${login}`} className="truncate px-3 text-xs text-muted">
-            {login}
-          </p>
-        )}
-        {footer}
-      </div>
+      {login && !collapsed && (
+        <p title={`Signed in as ${login}`} className="mt-auto truncate px-3 text-xs text-muted">
+          {login}
+        </p>
+      )}
     </div>
   );
 }
 
-function Brand({ hideName = false }: { readonly hideName?: boolean }) {
+function Brand() {
   return (
-    <span className="flex min-w-0 items-center gap-3">
+    <span className="flex min-w-0 items-center gap-3 pl-0.5">
       <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent ring-1 ring-accent/25">
         <AnvilMark />
       </span>
-      <span className={hideName ? "sr-only" : "text-base font-semibold tracking-tight"}>Anvil</span>
+      <span className="truncate text-base font-semibold tracking-tight">Anvil</span>
     </span>
-  );
-}
-
-function CollapseButton({ collapsed, onToggle }: { readonly collapsed: boolean; readonly onToggle: () => void }) {
-  return (
-    <button
-      type="button"
-      aria-label={collapsed ? "Expand menu" : "Collapse menu"}
-      title={collapsed ? "Expand menu" : "Collapse menu"}
-      onClick={onToggle}
-      className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm text-muted transition-colors hover:bg-raised/60 hover:text-ink"
-    >
-      <span className="shrink-0">
-        <SidebarIcon />
-      </span>
-      {!collapsed && <span>Collapse</span>}
-    </button>
   );
 }

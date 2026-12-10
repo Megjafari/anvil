@@ -34,6 +34,10 @@ describe("AppLayout", () => {
     const menu = document.getElementById("main-menu");
     expect(menu).not.toBeNull();
 
+    await user.click(screen.getByRole("button", { name: "Close menu" }));
+    expect(document.getElementById("main-menu")).toBeNull();
+
+    await user.click(open);
     await user.click(screen.getAllByRole("link", { name: "Repositories" }).at(-1) as HTMLElement);
     expect(await screen.findByRole("heading", { name: "Repositories" })).toBeInTheDocument();
     expect(document.getElementById("main-menu")).toBeNull();
