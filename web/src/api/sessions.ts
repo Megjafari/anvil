@@ -52,6 +52,13 @@ export interface SessionDiff {
   // A path in neither list was committed in the session.
   readonly stagedPaths: readonly string[];
   readonly unstagedPaths: readonly string[];
+  // The session's own commits, newest first.
+  readonly commits: readonly SessionCommit[];
+}
+
+export interface SessionCommit {
+  readonly hash: string;
+  readonly subject: string;
 }
 
 export function fetchSessionDiff(sessionId: string, signal?: AbortSignal): Promise<SessionDiff> {

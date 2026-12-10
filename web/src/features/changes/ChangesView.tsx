@@ -7,7 +7,7 @@ import { EmptyState } from "../../ui/EmptyState";
 import { ErrorMessage } from "../../ui/ErrorMessage";
 import { ChevronRightIcon } from "../../ui/icons";
 import { Spinner } from "../../ui/Spinner";
-import { cardClasses } from "../../ui/styles";
+import { cardClasses, sectionLabelClasses } from "../../ui/styles";
 import { CommitPanel } from "./CommitPanel";
 import { highlightLine, languageOf } from "./highlight";
 import { parseDiff, type FileDiff } from "./parseDiff";
@@ -23,9 +23,10 @@ export function ChangesView({ sessionId, activity }: ChangesViewProps) {
   const diff = useQuery({
     queryKey: ["diff", sessionId],
     queryFn: ({ signal }) => fetchSessionDiff(sessionId, signal),
-    select: ({ patch, isTruncated, stagedPaths, unstagedPaths }) => ({
+    select: ({ patch, isTruncated, stagedPaths, unstagedPaths, commits }) => ({
       files: parseDiff(patch),
       isTruncated,
+      commits,
       staged: new Set(stagedPaths),
       unstaged: new Set(unstagedPaths),
       unstagedPaths,
@@ -80,6 +81,21 @@ export function ChangesView({ sessionId, activity }: ChangesViewProps) {
           unstagedPaths={diff.data.unstagedPaths}
           onChanged={() => { void diff.refetch(); }}
         />
+      )}
+      {diff.data && diff.data.commits.length > 0 && (
+        <section aria-labelledby="session-commits" className={`${cardClasses} shrink-0 p-3`}>
+          <h2 id="session-commits" className={sectionLabelClasses}>
+            Commits on this branch
+          </h2>
+          <ol className="mt-2 flex flex-col gap-1.5">
+            {diff.data.commits.map((commit) => (
+              <li key={commit.hash} className="flex gap-3 text-sm">
+                <span className="shrink-0 font-mono text-xs leading-5 text-muted">{commit.hash}</span>
+                <span className="min-w-0 break-words">{commit.subject}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
       )}
     </main>
   );

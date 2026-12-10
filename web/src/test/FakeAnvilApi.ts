@@ -22,6 +22,7 @@ export class FakeAnvilApi {
   patch = "";
   patchIsTruncated = false;
   stagedPaths: string[] = [];
+  commits: { hash: string; subject: string }[] = [];
   unstagedPaths: string[] = [];
   gitFailure: string | null = null;
   readonly commitMessages: string[] = [];
@@ -40,7 +41,7 @@ export class FakeAnvilApi {
     [
       "GET",
       new RegExp(`^/api/sessions/${guid}/diff$`),
-      () => json({ patch: this.patch, isTruncated: this.patchIsTruncated, stagedPaths: this.stagedPaths, unstagedPaths: this.unstagedPaths }),
+      () => json({ patch: this.patch, isTruncated: this.patchIsTruncated, stagedPaths: this.stagedPaths, unstagedPaths: this.unstagedPaths, commits: this.commits }),
     ],
     ["POST", new RegExp(`^/api/sessions/${guid}/files$`), (request) => this.changeFiles(request)],
     ["POST", new RegExp(`^/api/sessions/${guid}/commit$`), (request) => this.commit(request)],
