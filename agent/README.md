@@ -2,6 +2,21 @@
 
 The container a session runs in: Claude Code, tmux, git and the GitHub CLI, as a non-root user. npm, npx, corepack and yarn from the base image are removed. The entrypoint starts Claude Code inside a tmux session named `anvil` in `/workspace`, and the container lives as long as Claude Code does. If the home volume already holds a conversation for `/workspace`, it resumes it with `claude --continue`.
 
+## Toolchains
+
+The base image has no compilers or package managers, so a session can change code but not build or test it. Three images add toolchains on top of it:
+
+| Image | Adds |
+| --- | --- |
+| `ghcr.io/megjafari/anvil-agent` | Nothing: the base |
+| `ghcr.io/megjafari/anvil-agent-dotnet` | .NET 10 SDK |
+| `ghcr.io/megjafari/anvil-agent-node` | npm and pnpm for the Node.js in the base |
+| `ghcr.io/megjafari/anvil-agent-full` | Both |
+
+The .NET SDK is copied from Microsoft's SDK image, since it has none for Debian 12, without the `dotnet-user-jwts` tool, which carries a vulnerable library. npm comes from the same Node.js image as the base and is updated to a pinned version. Renovate keeps the SDK, npm and pnpm current. CI builds the three after the base, so they always start from the base it just published. What npm brings into a session, and why CI accepts its known findings, is in [docs/architecture.md](../docs/architecture.md#toolchains).
+
+Until a repository can choose its image, every session uses the one in `ANVIL_AGENT_IMAGE` (`SessionContainers__Image` on the runner), for example `ghcr.io/megjafari/anvil-agent-full:main`.
+
 ## Managed settings
 
 `/etc/claude-code/managed-settings.json` turns off Claude Code's attribution, so commits and pull requests from sessions carry no co-author trailer, generated-with line or session link. It turns off Claude Code's mouse-wheel acceleration, so the browser terminal, which sends one wheel event per row, scrolls the conversation evenly with a swipe or the mouse wheel. It also registers Claude Code hooks that call `anvil-activity` with `Idle`, `Working` or `WaitingForInput`. A turn that ends in an error, such as a revoked login, counts as `WaitingForInput`, since it needs you. It writes the activity and the time to `~/.anvil/activity.json`, which the runner reads.
@@ -22,6 +37,12 @@ The runner passes the owner's git name and email as `GIT_AUTHOR_*` and `GIT_COMM
 
 ```bash
 docker build -t anvil-agent:dev agent
+```
+
+The toolchain images build on the base, so build that first and point them at it:
+
+```bash
+docker build --build-arg BASE_IMAGE=anvil-agent:dev -f agent/full.Dockerfile -t anvil-agent-full:dev agent
 ```
 
 ## Run by hand

@@ -1,0 +1,2 @@
+# Trivy reads this from the working directory, so CI's image scans honour the accepted findings.
+ignorefile: .trivyignore.yaml

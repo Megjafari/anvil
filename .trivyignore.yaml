@@ -1,0 +1,94 @@
+# Findings CI's Trivy scan accepts. Each is bound to the one file it is in and has an end date, so the same
+# vulnerability anywhere else still fails the build and every entry is looked at again when it expires.
+# Why these are accepted: docs/architecture.md, section Toolchains.
+vulnerabilities:
+  # npm bundles its own node-tar, and even the newest npm ships 7.5.22. Renovate brings in the npm that fixes it;
+  # remove these entries then.
+  - id: CVE-2026-140118
+    paths: &npm-tar ["usr/local/lib/node_modules/npm/node_modules/tar/package.json"]
+    statement: In the node-tar that npm bundles; no npm release has a fixed one yet.
+    expired_at: 2027-03-10
+  - id: CVE-2026-140119
+    paths: *npm-tar
+    statement: In the node-tar that npm bundles; no npm release has a fixed one yet.
+    expired_at: 2027-03-10
+  - id: CVE-2026-140229
+    paths: *npm-tar
+    statement: In the node-tar that npm bundles; no npm release has a fixed one yet.
+    expired_at: 2027-03-10
+  - id: CVE-2026-140230
+    paths: *npm-tar
+    statement: In the node-tar that npm bundles; no npm release has a fixed one yet.
+    expired_at: 2027-03-10
+  - id: CVE-2026-140231
+    paths: *npm-tar
+    statement: In the node-tar that npm bundles; no npm release has a fixed one yet.
+    expired_at: 2027-03-10
+  - id: CVE-2026-140234
+    paths: *npm-tar
+    statement: In the node-tar that npm bundles; no npm release has a fixed one yet.
+    expired_at: 2027-03-10
+  - id: CVE-2026-140235
+    paths: *npm-tar
+    statement: In the node-tar that npm bundles; no npm release has a fixed one yet.
+    expired_at: 2027-03-10
+  - id: CVE-2026-140236
+    paths: *npm-tar
+    statement: In the node-tar that npm bundles; no npm release has a fixed one yet.
+    expired_at: 2027-03-10
+  - id: CVE-2026-140238
+    paths: *npm-tar
+    statement: In the node-tar that npm bundles; no npm release has a fixed one yet.
+    expired_at: 2027-03-10
+  - id: CVE-2026-140239
+    paths: *npm-tar
+    statement: In the node-tar that npm bundles; no npm release has a fixed one yet.
+    expired_at: 2027-03-10
+  - id: CVE-2026-140240
+    paths: *npm-tar
+    statement: In the node-tar that npm bundles; no npm release has a fixed one yet.
+    expired_at: 2027-03-10
+  - id: CVE-2026-140241
+    paths: *npm-tar
+    statement: In the node-tar that npm bundles; no npm release has a fixed one yet.
+    expired_at: 2027-03-10
+  - id: CVE-2026-140242
+    paths: *npm-tar
+    statement: In the node-tar that npm bundles; no npm release has a fixed one yet.
+    expired_at: 2027-03-10
+  - id: CVE-2026-140244
+    paths: *npm-tar
+    statement: In the node-tar that npm bundles; no npm release has a fixed one yet.
+    expired_at: 2027-03-10
+  - id: CVE-2026-140245
+    paths: *npm-tar
+    statement: In the node-tar that npm bundles; no npm release has a fixed one yet.
+    expired_at: 2027-03-10
+  - id: CVE-2026-140246
+    paths: *npm-tar
+    statement: In the node-tar that npm bundles; no npm release has a fixed one yet.
+    expired_at: 2027-03-10
+  - id: CVE-2026-140247
+    paths: *npm-tar
+    statement: In the node-tar that npm bundles; no npm release has a fixed one yet.
+    expired_at: 2027-03-10
+  - id: CVE-2026-140248
+    paths: *npm-tar
+    statement: In the node-tar that npm bundles; no npm release has a fixed one yet.
+    expired_at: 2027-03-10
+  - id: CVE-2026-140249
+    paths: *npm-tar
+    statement: In the node-tar that npm bundles; no npm release has a fixed one yet.
+    expired_at: 2027-03-10
+  - id: CVE-2026-140250
+    paths: *npm-tar
+    statement: In the node-tar that npm bundles; no npm release has a fixed one yet.
+    expired_at: 2027-03-10
+  - id: CVE-2026-140251
+    paths: *npm-tar
+    statement: In the node-tar that npm bundles; no npm release has a fixed one yet.
+    expired_at: 2027-03-10
+  - id: CVE-2026-140252
+    paths: *npm-tar
+    statement: In the node-tar that npm bundles; no npm release has a fixed one yet.
+    expired_at: 2027-03-10

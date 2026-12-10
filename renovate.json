@@ -1,41 +1,74 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended"],
+  "extends": [
+    "config:recommended"
+  ],
   "timezone": "Europe/Stockholm",
-  "schedule": ["before 7am on monday"],
+  "schedule": [
+    "before 7am on monday"
+  ],
   "kubernetes": {
-    "managerFilePatterns": ["/^deploy/kubernetes/.+\\.yaml$/"]
+    "managerFilePatterns": [
+      "/^deploy/kubernetes/.+\\.yaml$/"
+    ]
   },
   "customManagers": [
     {
       "customType": "regex",
       "description": "The Claude Code version the agent image installs",
-      "managerFilePatterns": ["/^agent/Dockerfile$/"],
-      "matchStrings": ["ARG CLAUDE_CODE_VERSION=(?<currentValue>\\S+)"],
+      "managerFilePatterns": [
+        "/^agent/Dockerfile$/"
+      ],
+      "matchStrings": [
+        "ARG CLAUDE_CODE_VERSION=(?<currentValue>\\S+)"
+      ],
       "depNameTemplate": "@anthropic-ai/claude-code",
+      "datasourceTemplate": "npm"
+    },
+    {
+      "customType": "regex",
+      "description": "npm and pnpm in the agent toolchain images",
+      "managerFilePatterns": [
+        "/^agent/.+\\.Dockerfile$/"
+      ],
+      "matchStrings": [
+        "ARG (?<depName>NPM|PNPM)_VERSION=(?<currentValue>\\S+)"
+      ],
+      "depNameTemplate": "{{#if (equals depName 'NPM')}}npm{{else}}pnpm{{/if}}",
       "datasourceTemplate": "npm"
     }
   ],
   "packageRules": [
     {
       "description": "Anvil's own images follow main",
-      "matchPackageNames": ["ghcr.io/megjafari/**"],
+      "matchPackageNames": [
+        "ghcr.io/megjafari/**"
+      ],
       "enabled": false
     },
     {
       "description": "Patches and new digests in one pull request, merged when CI passes",
-      "matchUpdateTypes": ["patch", "digest", "pin", "pinDigest"],
+      "matchUpdateTypes": [
+        "patch",
+        "digest",
+        "pin",
+        "pinDigest"
+      ],
       "groupName": "patches and digests",
       "automerge": true
     },
     {
       "description": "Minor updates in one pull request, for review",
-      "matchUpdateTypes": ["minor"],
+      "matchUpdateTypes": [
+        "minor"
+      ],
       "groupName": "minor updates"
     },
     {
       "description": "Claude Code changes what sessions run, so every update is reviewed on its own",
-      "matchPackageNames": ["@anthropic-ai/claude-code"],
+      "matchPackageNames": [
+        "@anthropic-ai/claude-code"
+      ],
       "groupName": null,
       "automerge": false
     }

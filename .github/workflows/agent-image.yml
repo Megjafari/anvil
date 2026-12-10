@@ -29,3 +29,24 @@ jobs:
       image: ghcr.io/megjafari/anvil-agent
       platforms: linux/amd64,linux/arm64
       attest: false
+
+  # Built after the base, so they start from the base this run published. On a pull request nothing is pushed and
+  # they start from the published base instead.
+  toolchains:
+    needs: container
+    strategy:
+      fail-fast: false
+      matrix:
+        toolchain: [dotnet, node, full]
+    uses: Megjafari/platform-pipelines/.github/workflows/reusable-container.yml@v1
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    with:
+      context: agent
+      dockerfile: agent/${{ matrix.toolchain }}.Dockerfile
+      image: ghcr.io/megjafari/anvil-agent-${{ matrix.toolchain }}
+      platforms: linux/amd64,linux/arm64
+      attest: false
