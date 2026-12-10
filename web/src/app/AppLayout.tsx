@@ -159,10 +159,8 @@ function Sidebar({ collapsed, login, toggleLabel, onToggle, onNavigate }: Sideba
 
 function Brand() {
   return (
-    <span className="flex min-w-0 items-center gap-3 pl-0.5">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent ring-1 ring-accent/25">
-        <AnvilMark />
-      </span>
+    <span className="flex min-w-0 items-center gap-2.5 pl-2 text-ink">
+      <AnvilMark className="size-7 shrink-0" />
       <span className="truncate text-base font-semibold tracking-tight">Anvil</span>
     </span>
   );
