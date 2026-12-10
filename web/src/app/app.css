@@ -36,3 +36,58 @@
     @apply cursor-pointer select-none;
   }
 }
+
+/* Syntax colours for highlight.js in the changes view, tuned to the dark theme. */
+@layer components {
+  .hljs-keyword,
+  .hljs-selector-tag,
+  .hljs-built_in,
+  .hljs-literal {
+    color: #c79bf2;
+  }
+
+  .hljs-string,
+  .hljs-regexp,
+  .hljs-attr-value {
+    color: #a5d6a7;
+  }
+
+  .hljs-number,
+  .hljs-symbol {
+    color: #f0a066;
+  }
+
+  .hljs-comment,
+  .hljs-quote,
+  .hljs-meta {
+    color: #8b8892;
+    font-style: italic;
+  }
+
+  .hljs-title,
+  .hljs-title.function_,
+  .hljs-section {
+    color: #82b8f0;
+  }
+
+  .hljs-type,
+  .hljs-title.class_,
+  .hljs-attr,
+  .hljs-attribute,
+  .hljs-property {
+    color: #f2c94c;
+  }
+
+  .hljs-variable,
+  .hljs-template-variable,
+  .hljs-params {
+    color: #e4e2e8;
+  }
+
+  .hljs-name,
+  .hljs-tag,
+  .hljs-selector-class,
+  .hljs-selector-id {
+    color: #e5726b;
+  }
+}

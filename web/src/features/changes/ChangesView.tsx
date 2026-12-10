@@ -8,6 +8,7 @@ import { ChevronRightIcon } from "../../ui/icons";
 import { Spinner } from "../../ui/Spinner";
 import { cardClasses } from "../../ui/styles";
 import { PushForm } from "./PushForm";
+import { highlightLine, languageOf } from "./highlight";
 import { parseDiff, type FileDiff } from "./parseDiff";
 
 const workingRefreshIntervalMs = 5_000;
@@ -65,8 +66,15 @@ export function ChangesView({ sessionId, activity }: ChangesViewProps) {
   );
 }
 
+const shownLineLimit = 1_000;
+
 function FileChanges({ file }: { readonly file: FileDiff }) {
   const [open, setOpen] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  const isBinary = file.lines.some((line) => line.startsWith("Binary files "));
+  const shown = showAll ? file.lines : file.lines.slice(0, shownLineLimit);
+  const hidden = file.lines.length - shown.length;
+  const language = languageOf(file.path);
 
   return (
     <details className="group" onToggle={(event) => { setOpen(event.currentTarget.open); }}>
@@ -77,22 +85,56 @@ function FileChanges({ file }: { readonly file: FileDiff }) {
         <span className="min-w-0 flex-1 font-mono text-xs break-all">{file.path}</span>
         <span className="flex shrink-0 gap-2 text-xs">
           {file.status !== "Modified" && <span className="text-muted">{file.status}</span>}
-          <span className="text-success">+{file.added}</span>
-          <span className="text-danger">−{file.removed}</span>
+          {isBinary ? (
+            <span className="text-muted">Binary</span>
+          ) : (
+            <>
+              <span className="text-success">+{file.added}</span>
+              <span className="text-danger">−{file.removed}</span>
+            </>
+          )}
         </span>
       </summary>
-      {open && (
-        <pre className="overflow-x-auto border-t border-line/70 py-2 font-mono text-xs leading-5">
-          <code className="block w-max min-w-full">
-            {file.lines.map((line, index) => (
-              <span key={index} className={`block px-3 ${lineClasses(line)}`}>
-                {line || " "}
-              </span>
-            ))}
-          </code>
-        </pre>
+      {open && isBinary && <p className="border-t border-line/70 px-3 py-2 text-xs text-muted">Binary file, not shown.</p>}
+      {open && !isBinary && (
+        <div className="border-t border-line/70">
+          <pre className="overflow-x-auto py-2 font-mono text-xs leading-5">
+            <code className="block w-max min-w-full">
+              {shown.map((line, index) => (
+                <DiffLine key={index} line={line} language={language} />
+              ))}
+            </code>
+          </pre>
+          {hidden > 0 && (
+            <div className="border-t border-line/70 px-3 py-2">
+              <Button variant="quiet" size="compact" onClick={() => { setShowAll(true); }}>
+                Show {hidden} more {hidden === 1 ? "line" : "lines"}
+              </Button>
+            </div>
+          )}
+        </div>
       )}
     </details>
+  );
+}
+
+interface DiffLineProps {
+  readonly line: string;
+  readonly language: ReturnType<typeof languageOf>;
+}
+
+function DiffLine({ line, language }: DiffLineProps) {
+  const sign = line.charAt(0);
+  if (!language || !["+", "-", " "].includes(sign)) {
+    return <span className={`block px-3 ${lineClasses(line)}`}>{line || " "}</span>;
+  }
+
+  // shortcut: highlights each line on its own, so a comment or string spanning lines loses its colour; highlight whole hunks if that bothers.
+  return (
+    <span className={`block px-3 ${lineBackground(sign)}`}>
+      <span className={signClasses(sign)}>{sign}</span>
+      <span dangerouslySetInnerHTML={{ __html: highlightLine(line.slice(1), language) }} />
+    </span>
   );
 }
 
@@ -107,6 +149,14 @@ function lineClasses(line: string): string {
     default:
       return "text-muted";
   }
+}
+
+function lineBackground(sign: string): string {
+  return sign === "+" ? "bg-success/10" : sign === "-" ? "bg-danger/10" : "";
+}
+
+function signClasses(sign: string): string {
+  return sign === "+" ? "text-success" : sign === "-" ? "text-danger" : "";
 }
 
 function summarize(files: readonly FileDiff[]): string {

@@ -51,6 +51,29 @@ describe("ChangesView", () => {
     expect(await screen.findByText("1 file changed, +0 −0")).toBeInTheDocument();
   });
 
+  it("colours code by language, hides binary files and shortens long diffs", async () => {
+    const api = new FakeAnvilApi().install();
+    const added = Array.from({ length: 1_005 }, (_, index) => `+const line${String(index)} = ${String(index)};`).join("\n");
+    api.patch = [
+      "diff --git a/src/app.ts b/src/app.ts\nnew file mode 100644\n--- /dev/null\n+++ b/src/app.ts\n@@ -0,0 +1,1005 @@",
+      added,
+      "diff --git a/logo.png b/logo.png\nindex 1..2 100644\nBinary files a/logo.png and b/logo.png differ",
+    ].join("\n") + "\n";
+    const session = api.addSession(api.addRepository("anvil"), "Running");
+    renderApp(`/sessions/${session.id}/changes`);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByText("src/app.ts"));
+    const keyword = (await screen.findAllByText("const"))[0];
+    expect(keyword).toHaveClass("hljs-keyword");
+    expect(screen.queryByText(/line1004/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Show 6 more lines" }));
+    expect(screen.getByText(/line1004/)).toBeInTheDocument();
+
+    await user.click(screen.getByText("logo.png"));
+    expect(screen.getByText("Binary file, not shown.")).toBeInTheDocument();
+  });
+
   it("commits, pushes and links to a pull request", async () => {
     const api = new FakeAnvilApi().install();
     api.patch = "diff --git a/a b/a\nnew file mode 100644\n";
