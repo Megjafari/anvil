@@ -26,7 +26,7 @@ internal sealed class InMemorySessionRuntime : ISessionRuntime
         int maximumBytes,
         TimeSpan timeout,
         CancellationToken cancellationToken) =>
-        Task.FromResult(_sessions.ContainsKey(id) ? (command.Count > 3 ? "ok\n" : "complete\ndiff --git a/a b/a\n") : null);
+        Task.FromResult(_sessions.ContainsKey(id) ? (command.Count > 3 ? "ok\n" : "complete\na\0\n\ndiff --git a/a b/a\n") : null);
 
     public Task<bool> StopAsync(SessionId id, CancellationToken cancellationToken) =>
         Task.FromResult(_sessions.TryRemove(id, out _));

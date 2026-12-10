@@ -10,6 +10,8 @@ public static class SessionEndpoints
         sessions.MapGet("/", ListSessionsAsync);
         sessions.MapGet("/{id}", GetSessionAsync);
         sessions.MapGet("/{id}/diff", GetDiffAsync);
+        sessions.MapPost("/{id}/files", ChangeFilesAsync);
+        sessions.MapPost("/{id}/commit", CommitAsync);
         sessions.MapPost("/{id}/push", PushAsync);
         sessions.MapPost("/{id}/input", SendInputAsync);
         sessions.MapPut("/{id}", StartSessionAsync);
@@ -41,24 +43,50 @@ public static class SessionEndpoints
         CancellationToken cancellationToken) =>
         await runtime.DiffAsync(id, cancellationToken) is { } diff ? TypedResults.Ok(diff) : TypedResults.NotFound();
 
-    private static async Task<Results<Ok<PushResult>, NotFound, ValidationProblem>> PushAsync(
+    private static async Task<Results<Ok<GitResult>, NotFound, ValidationProblem>> ChangeFilesAsync(
         SessionId id,
-        PushRequest request,
+        FilesRequest request,
         ISessionRuntime runtime,
         CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(request.Message) || request.Message.Length > WorkspacePush.MessageMaxLength)
+        if (request is not { Action: { } action, Paths: { Count: > 0 and <= WorkspaceGit.MaximumPaths } paths }
+            || !paths.All(WorkspaceGit.IsValidPath))
         {
             return TypedResults.ValidationProblem(new Dictionary<string, string[]>
             {
-                [nameof(PushRequest.Message)] = [$"A commit message is required and at most {WorkspacePush.MessageMaxLength} characters."],
+                [nameof(FilesRequest.Paths)] = [$"An action and 1 to {WorkspaceGit.MaximumPaths} relative paths inside the repository are required."],
             });
         }
 
-        return await runtime.CommitAndPushAsync(id, request.Message.Trim(), cancellationToken) is { } result
+        return await runtime.ChangeFilesAsync(id, action, paths, cancellationToken) is { } result
             ? TypedResults.Ok(result)
             : TypedResults.NotFound();
     }
+
+    private static async Task<Results<Ok<GitResult>, NotFound, ValidationProblem>> CommitAsync(
+        SessionId id,
+        CommitRequest request,
+        ISessionRuntime runtime,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.Message) || request.Message.Length > WorkspaceGit.MessageMaxLength)
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                [nameof(CommitRequest.Message)] = [$"A commit message is required and at most {WorkspaceGit.MessageMaxLength} characters."],
+            });
+        }
+
+        return await runtime.CommitAsync(id, request.Message.Trim(), cancellationToken) is { } result
+            ? TypedResults.Ok(result)
+            : TypedResults.NotFound();
+    }
+
+    private static async Task<Results<Ok<PushResult>, NotFound>> PushAsync(
+        SessionId id,
+        ISessionRuntime runtime,
+        CancellationToken cancellationToken) =>
+        await runtime.PushAsync(id, cancellationToken) is { } result ? TypedResults.Ok(result) : TypedResults.NotFound();
 
     private static async Task<Results<NoContent, NotFound, ValidationProblem, ProblemHttpResult>> SendInputAsync(
         SessionId id,

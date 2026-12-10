@@ -90,22 +90,47 @@ public sealed class SessionEndpointsTests(RunnerApiFactory factory) : IClassFixt
 
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
         Assert.StartsWith("diff --git", diff?.Patch, StringComparison.Ordinal);
+        Assert.Equal(["a"], diff?.StagedPaths);
     }
 
     [Fact]
-    public async Task Push_NeedsAMessageAndARunningSession()
+    public async Task Files_NeedAnActionAndPathsInsideTheRepository()
     {
         var client = AuthorizedClient();
         var id = Guid.NewGuid().ToString("N");
-        var notRunning = await client.PostAsJsonAsync($"/sessions/{id}/push", new PushRequest("Fix it"), Cancellation);
+        var notRunning = await client.PostAsJsonAsync($"/sessions/{id}/files", new { action = "Stage", paths = new[] { "a" } }, Cancellation);
         await client.PutAsJsonAsync($"/sessions/{id}", Repository, Cancellation);
 
-        var withoutMessage = await client.PostAsJsonAsync($"/sessions/{id}/push", new PushRequest(" "), Cancellation);
-        var pushed = await client.PostAsJsonAsync($"/sessions/{id}/push", new PushRequest("Fix it"), Cancellation);
+        var staged = await client.PostAsJsonAsync($"/sessions/{id}/files", new { action = "Stage", paths = new[] { "src/a b.txt" } }, Cancellation);
+        var noAction = await client.PostAsJsonAsync($"/sessions/{id}/files", new { paths = new[] { "a" } }, Cancellation);
+        var noPaths = await client.PostAsJsonAsync($"/sessions/{id}/files", new { action = "Discard", paths = Array.Empty<string>() }, Cancellation);
+        var outside = await client.PostAsJsonAsync($"/sessions/{id}/files", new { action = "Discard", paths = new[] { "src/../../etc" } }, Cancellation);
+        var absolute = await client.PostAsJsonAsync($"/sessions/{id}/files", new { action = "Discard", paths = new[] { "/etc/passwd" } }, Cancellation);
+
+        Assert.Equal(HttpStatusCode.NotFound, notRunning.StatusCode);
+        Assert.True((await staged.Content.ReadFromJsonAsync<GitResult>(Cancellation))?.Succeeded);
+        Assert.Equal(HttpStatusCode.BadRequest, noAction.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, noPaths.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, outside.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, absolute.StatusCode);
+    }
+
+    [Fact]
+    public async Task CommitAndPush_NeedARunningSessionAndCommitNeedsAMessage()
+    {
+        var client = AuthorizedClient();
+        var id = Guid.NewGuid().ToString("N");
+        var notRunning = await client.PostAsync($"/sessions/{id}/push", null, Cancellation);
+        await client.PutAsJsonAsync($"/sessions/{id}", Repository, Cancellation);
+
+        var withoutMessage = await client.PostAsJsonAsync($"/sessions/{id}/commit", new CommitRequest(" "), Cancellation);
+        var committed = await client.PostAsJsonAsync($"/sessions/{id}/commit", new CommitRequest("Fix it"), Cancellation);
+        var pushed = await client.PostAsync($"/sessions/{id}/push", null, Cancellation);
         var result = await pushed.Content.ReadFromJsonAsync<PushResult>(Cancellation);
 
         Assert.Equal(HttpStatusCode.NotFound, notRunning.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, withoutMessage.StatusCode);
+        Assert.True((await committed.Content.ReadFromJsonAsync<GitResult>(Cancellation))?.Succeeded);
         Assert.True(result?.Succeeded);
         Assert.Equal($"anvil/{id}", result?.Branch);
     }
