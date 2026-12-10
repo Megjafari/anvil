@@ -88,7 +88,7 @@ internal sealed class FakeRunnerClient : IRunnerClient
     public Task<RunnerDiff?> FindDiffAsync(Guid sessionId, CancellationToken cancellationToken) =>
         FailDiffs
             ? Task.FromException<RunnerDiff?>(new HttpRequestException("runner unavailable"))
-            : Task.FromResult(Containers.ContainsKey(sessionId) ? new RunnerDiff("diff --git a/a b/a\n", true, ["a"], []) : null);
+            : Task.FromResult(Containers.ContainsKey(sessionId) ? new RunnerDiff("diff --git a/a b/a\n", true, ["a"], [], [new RunnerCommit("abc1234", "Fix it")]) : null);
 
     public Task<RunnerGitResult?> ChangeFilesAsync(
         Guid sessionId,

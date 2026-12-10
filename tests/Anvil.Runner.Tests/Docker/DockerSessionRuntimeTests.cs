@@ -167,6 +167,7 @@ public sealed class DockerSessionRuntimeTests
         Assert.Contains("?? new.txt", await session.ExecuteAsync("git", "-C", "/workspace", "status", "--short"), StringComparison.Ordinal);
         Assert.Empty(diff?.StagedPaths ?? ["missing"]);
         Assert.Equal(["README", "new.txt"], diff?.UnstagedPaths);
+        Assert.Equal(["test"], diff?.Commits.Select(commit => commit.Subject));
     }
 
     [Fact]
