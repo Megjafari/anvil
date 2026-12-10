@@ -11,11 +11,15 @@ export function RepositoriesPage() {
   return (
     <>
       <PageHeading title="Repositories" description="What sessions can check out and work on." />
-      <div className="flex flex-col gap-6">
-        <GitHubRepositoryPicker />
-        <RepositoryForm />
-        <ErrorMessage error={repositories.error} />
-        {repositories.data && <RepositoryList repositories={repositories.data} />}
+      <div className="grid gap-6 xl:grid-cols-2 xl:items-start">
+        <div className="flex min-w-0 flex-col gap-6 xl:order-2">
+          <GitHubRepositoryPicker />
+          <RepositoryForm />
+        </div>
+        <div className="flex min-w-0 flex-col gap-6">
+          <ErrorMessage error={repositories.error} />
+          {repositories.data && <RepositoryList repositories={repositories.data} />}
+        </div>
       </div>
     </>
   );

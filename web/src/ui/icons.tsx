@@ -97,3 +97,37 @@ export function AnvilMark() {
     </svg>
   );
 }
+
+export function SessionsIcon() {
+  return (
+    <Icon className="size-5">
+      <rect x="2.5" y="3.5" width="15" height="13" rx="2.5" />
+      <path d="m6 8 2.5 2L6 12M10.5 12.5H14" />
+    </Icon>
+  );
+}
+
+export function RepositoriesIcon() {
+  return (
+    <Icon className="size-5">
+      <path d="M3.5 5.5A2 2 0 0 1 5.5 3.5h3l2 2h4a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2z" />
+    </Icon>
+  );
+}
+
+export function MenuIcon() {
+  return (
+    <Icon className="size-5">
+      <path d="M3.5 6h13M3.5 10h13M3.5 14h13" />
+    </Icon>
+  );
+}
+
+export function SidebarIcon() {
+  return (
+    <Icon className="size-5">
+      <rect x="2.5" y="3.5" width="15" height="13" rx="2.5" />
+      <path d="M7.5 3.5v13" />
+    </Icon>
+  );
+}

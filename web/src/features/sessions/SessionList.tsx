@@ -20,7 +20,7 @@ export function SessionList({ sessions, repositoryNames, now }: SessionListProps
   }
 
   return (
-    <ul className="flex flex-col gap-3">
+    <ul className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
       {sessions.map((session) => {
         const name = repositoryNames.get(session.repositoryId) ?? "Unknown repository";
         return (
