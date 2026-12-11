@@ -5,9 +5,11 @@ on:
     branches: [main]
     paths:
       - agent/**
+      - .github/workflows/agent-image.yml
   pull_request:
     paths:
       - agent/**
+      - .github/workflows/agent-image.yml
 
 permissions:
   contents: read
@@ -16,6 +18,7 @@ concurrency:
   group: agent-image-${{ github.ref }}
   cancel-in-progress: true
 
+# A pull request builds and scans amd64 only: arm64 runs emulated and slow, and nothing is pushed then anyway.
 jobs:
   container:
     uses: Megjafari/platform-pipelines/.github/workflows/reusable-container.yml@v1
@@ -27,7 +30,7 @@ jobs:
     with:
       context: agent
       image: ghcr.io/megjafari/anvil-agent
-      platforms: linux/amd64,linux/arm64
+      platforms: ${{ github.event_name == 'pull_request' && 'linux/amd64' || 'linux/amd64,linux/arm64' }}
       attest: false
 
   # Built after the base, so they start from the base this run published. On a pull request nothing is pushed and
@@ -48,5 +51,5 @@ jobs:
       context: agent
       dockerfile: agent/${{ matrix.toolchain }}.Dockerfile
       image: ghcr.io/megjafari/anvil-agent-${{ matrix.toolchain }}
-      platforms: linux/amd64,linux/arm64
+      platforms: ${{ github.event_name == 'pull_request' && 'linux/amd64' || 'linux/amd64,linux/arm64' }}
       attest: false
