@@ -24,6 +24,7 @@ concurrency:
   group: images-${{ github.ref }}
   cancel-in-progress: true
 
+# A pull request builds and scans amd64 only: arm64 runs emulated and slow, and nothing is pushed then anyway.
 jobs:
   api:
     uses: Megjafari/platform-pipelines/.github/workflows/reusable-container.yml@v1
@@ -36,6 +37,7 @@ jobs:
       context: .
       dockerfile: src/Anvil.Api/Dockerfile
       image: ghcr.io/megjafari/anvil-api
+      platforms: ${{ github.event_name == 'pull_request' && 'linux/amd64' || 'linux/amd64,linux/arm64' }}
       attest: false
 
   runner:
@@ -49,6 +51,7 @@ jobs:
       context: .
       dockerfile: src/Anvil.Runner/Dockerfile
       image: ghcr.io/megjafari/anvil-runner
+      platforms: ${{ github.event_name == 'pull_request' && 'linux/amd64' || 'linux/amd64,linux/arm64' }}
       attest: false
 
   web:
@@ -62,4 +65,5 @@ jobs:
       context: web
       dockerfile: web/Dockerfile
       image: ghcr.io/megjafari/anvil-web
+      platforms: ${{ github.event_name == 'pull_request' && 'linux/amd64' || 'linux/amd64,linux/arm64' }}
       attest: false
