@@ -104,6 +104,20 @@ A repository can have a build and a test command. The runs view starts them in t
 
 Each run is a directory under `~/.anvil/runs` in the session's home volume with its output, exit code and times, so it goes on when the browser disconnects and is still there afterwards. The last 20 are kept, with at most 5 MiB of output each. One run goes at a time, in a process group of its own, so stopping it stops what it started too. A run that was going when the session stopped shows as stopped. While one is going, the browser asks for its output every 1.5 seconds.
 
+## Preview
+
+A session can run a dev server, such as `npm run dev` on port 5173, and you can open it from a browser. On the session page you choose the port, and the preview address shows it: `https://<server>.<tailnet>.ts.net:8443` with Compose, `https://anvil-preview.<tailnet>.ts.net` on Kubernetes. One port of one session is previewed at a time, chosen in memory, so after the API restarts you choose it again.
+
+The API listens on a second port, 8081, only for previews, and everything that arrives there goes to the app, never to Anvil's own API. For each connection the API opens a WebSocket to the runner, and the runner starts a small Node program in the session with `exec` that connects to the port on `localhost` and passes the bytes both ways. The session's network is not opened, the app does not have to listen on more than `localhost`, and the runner only reaches a running session.
+
+The app runs code from the session, which Claude and the packages it installed can change, so it gets its own origin, another port or name, and no access to Anvil:
+
+- Same login as Anvil: the preview port goes through the same access check, so only allowed Tailscale logins reach it.
+- The browser treats the preview as another site, and the API refuses requests from it as from any other site, so a page there can not call Anvil's API or open a terminal. Anvil has no cookies a preview could read.
+- The link opens the preview with `noopener`, so it can not reach the Anvil tab.
+- The API removes the `Tailscale-User-*` headers before a request reaches the app, so it never sees your login or name.
+- The preview refuses requests from other sites (`Sec-Fetch-Site: cross-site`), but accepts links from Anvil.
+
 ## Live updates
 
 Every change to a session, whether from a user action, a background start or the status check, is published as a session event inside the API. Observers receive the whole session after the change is saved, or its id when it is deleted. One observer is a SignalR hub at `/api/hubs/sessions` that sends `SessionChanged` and `SessionDeleted` to every connected browser. The Telegram bot is another observer of the same events.

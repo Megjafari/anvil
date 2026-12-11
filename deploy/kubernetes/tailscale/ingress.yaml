@@ -12,3 +12,19 @@ spec:
         number: 8080
   tls:
     - hosts: [anvil]
+---
+# Previews on their own name, so a page from a session is never on Anvil's own origin.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: preview
+  namespace: anvil
+spec:
+  ingressClassName: tailscale
+  defaultBackend:
+    service:
+      name: api
+      port:
+        number: 8081
+  tls:
+    - hosts: [anvil-preview]

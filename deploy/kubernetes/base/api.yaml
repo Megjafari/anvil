@@ -7,7 +7,10 @@ spec:
   selector:
     app: api
   ports:
-    - port: 8080
+    - name: http
+      port: 8080
+    - name: preview
+      port: 8081
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -101,8 +104,15 @@ spec:
                   name: anvil
                   key: ANVIL_TELEGRAM_NOTICE_MINUTES
                   optional: true
+            - name: Preview__Url
+              valueFrom:
+                secretKeyRef:
+                  name: anvil
+                  key: ANVIL_PREVIEW_URL
+                  optional: true
           ports:
             - containerPort: 8080
+            - containerPort: 8081
           startupProbe:
             httpGet:
               path: /healthz

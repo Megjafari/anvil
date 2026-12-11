@@ -53,11 +53,15 @@ services:
       Telegram__UserId: ${ANVIL_TELEGRAM_USER_ID:-}
       Telegram__WebUrl: ${ANVIL_WEB_URL:-}
       Telegram__NoticeDelayMinutes: ${ANVIL_TELEGRAM_NOTICE_MINUTES:-5}
+      Preview__Url: ${ANVIL_PREVIEW_URL:-}
     depends_on:
       postgres:
         condition: service_healthy
       runner:
         condition: service_started
+    # Previews only: a separate address, so a page from a session is never on Anvil's own origin.
+    ports:
+      - "127.0.0.1:${ANVIL_PREVIEW_PORT:-8081}:8081"
     networks: [backend, outbound]
     restart: unless-stopped
 
