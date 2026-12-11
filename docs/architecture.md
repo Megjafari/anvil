@@ -124,6 +124,8 @@ It only answers the one Telegram user id it is configured for, in a private chat
 
 Anvil has no login of its own. `tailscale serve` on the host publishes the web app inside the tailnet with HTTPS and adds the caller's Tailscale login to every request in `Tailscale-User-Login`, replacing any value the client sent. The API reads that header and, when `Access:AllowedUsers` lists logins, refuses every request without one of them: `401` without a login, `403` for another login. The fallback covers the HTTP API, the SignalR hub and the terminal WebSocket; only `/healthz` stays open.
 
+Tailscale signs in the device, not the page, so a harmful page open in the same browser could otherwise call the API or open a terminal as you. The API therefore refuses, with `403`, every request a browser sends for another site, including one on another port of the same machine. It goes by `Sec-Fetch-Site`, or by `Origin` compared with the address you opened when a browser does not send that. Requests that do not come from a page, such as from `curl`, carry neither and only need the login.
+
 The web app only listens on loopback, so the header can only be forged by something running on the host itself. With no allowed users set, the API is open to anyone who reaches it and logs a warning at start.
 
 The repositories page lists what the token can reach, so repositories can be added without typing their URL. GitHub's `/user/repos` lists every public repository of the user and the private ones selected in the token, but its permissions describe the user, not the token. The runner therefore asks git's push endpoint, `info/refs?service=git-receive-pack`, for each repository, which answers `200` when the token may push and `403` when it may not, without pushing anything.
