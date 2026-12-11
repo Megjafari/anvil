@@ -25,7 +25,7 @@ internal sealed class KubernetesTestSession : IAsyncDisposable
         Specification = new SessionPodSpecification(
             Microsoft.Extensions.Options.Options.Create(new SessionContainerOptions
             {
-                Image = Environment.GetEnvironmentVariable(ImageVariable) ?? "anvil-agent:dev",
+                Image = Image,
                 Network = "unused",
                 MirrorVolume = "unused",
                 MemoryBytes = 1024L * 1024 * 1024,
@@ -56,6 +56,8 @@ internal sealed class KubernetesTestSession : IAsyncDisposable
     }
 
     public SessionId Id { get; } = SessionId.From(Guid.NewGuid());
+
+    public string Image { get; } = Environment.GetEnvironmentVariable(ImageVariable) ?? "anvil-agent:dev";
 
     public string Namespace { get; }
 
@@ -90,7 +92,7 @@ internal sealed class KubernetesTestSession : IAsyncDisposable
         return session;
     }
 
-    public Task<Session> StartAsync() => Runtime.StartAsync(Id, PublicRepository, TestContext.Current.CancellationToken);
+    public Task<Session> StartAsync() => Runtime.StartAsync(Id, PublicRepository, Image, TestContext.Current.CancellationToken);
 
     public async Task<string> ExecuteAsync(params string[] command) =>
         await _command.ReadOutputAsync(

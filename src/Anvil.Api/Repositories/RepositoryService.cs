@@ -30,6 +30,34 @@ public sealed class RepositoryService(AnvilDbContext db, TimeProvider time)
         return RegistrationResult.Registered(repository);
     }
 
+    public async Task<RegistrationResult?> UpdateAsync(Guid id, RepositoryChanges changes, CancellationToken cancellationToken)
+    {
+        var repository = await db.Repositories.SingleOrDefaultAsync(candidate => candidate.Id == id, cancellationToken);
+        if (repository is null)
+        {
+            return null;
+        }
+
+        var errors = changes.Validate();
+        if (errors.Count > 0)
+        {
+            return RegistrationResult.Invalid(errors);
+        }
+
+        var name = changes.Name?.Trim();
+        if (name is not null && await db.Repositories.AnyAsync(other => other.Id != id && other.Name == name, cancellationToken))
+        {
+            return RegistrationResult.Invalid(new Dictionary<string, string[]>
+            {
+                [nameof(RepositoryChanges.Name)] = ["A repository with this name already exists."],
+            });
+        }
+
+        repository.Apply(changes);
+        await db.SaveChangesAsync(cancellationToken);
+        return RegistrationResult.Registered(repository);
+    }
+
     public async Task<RemovalResult> RemoveAsync(Guid id, CancellationToken cancellationToken)
     {
         var repository = await db.Repositories.SingleOrDefaultAsync(candidate => candidate.Id == id, cancellationToken);

@@ -25,7 +25,7 @@ public sealed class SessionPodSpecification(
 
     public string Namespace => _kubernetes.Namespace;
 
-    public V1Pod DescribeSession(SessionId id) => new()
+    public V1Pod DescribeSession(SessionId id, string? image = null) => new()
     {
         Metadata = new V1ObjectMeta { Name = SessionNaming.SessionName(id), Labels = SessionNaming.Labels(id) },
         Spec = IsolatedPodSpec(
@@ -33,7 +33,7 @@ public sealed class SessionPodSpecification(
             new V1Container
             {
                 Name = ContainerName,
-                Image = _container.Image,
+                Image = image ?? _container.Image,
                 Env = SessionEnvironment(),
                 VolumeMounts =
                 [

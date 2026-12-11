@@ -12,6 +12,7 @@ public static class RepositoryEndpoints
         repositories.MapGet("/", ListAsync);
         repositories.MapGet("/github", ListOnGitHubAsync);
         repositories.MapPost("/", RegisterAsync);
+        repositories.MapPatch("/{id:guid}", UpdateAsync);
         repositories.MapDelete("/{id:guid}", RemoveAsync);
 
         return api;
@@ -53,6 +54,18 @@ public static class RepositoryEndpoints
             ? TypedResults.Created($"/api/repositories/{repository.Id}", RepositoryResponse.From(repository))
             : TypedResults.ValidationProblem(result.Errors);
     }
+
+    private static async Task<Results<Ok<RepositoryResponse>, NotFound, ValidationProblem>> UpdateAsync(
+        Guid id,
+        RepositoryChanges changes,
+        RepositoryService repositories,
+        CancellationToken cancellationToken) =>
+        await repositories.UpdateAsync(id, changes, cancellationToken) switch
+        {
+            null => TypedResults.NotFound(),
+            { Repository: { } repository } => TypedResults.Ok(RepositoryResponse.From(repository)),
+            var invalid => TypedResults.ValidationProblem(invalid.Errors),
+        };
 
     private static async Task<Results<NoContent, NotFound, Conflict<string>>> RemoveAsync(
         Guid id,

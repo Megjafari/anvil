@@ -1,10 +1,14 @@
-import type { Repository } from "../../api/repositories";
+import { useState, type SubmitEvent } from "react";
+import { ApiError } from "../../api/http";
+import type { Repository, Toolchain } from "../../api/repositories";
+import { Button } from "../../ui/Button";
 import { ConfirmButton } from "../../ui/ConfirmButton";
 import { EmptyState } from "../../ui/EmptyState";
 import { ErrorMessage } from "../../ui/ErrorMessage";
 import { TrashIcon } from "../../ui/icons";
-import { cardClasses, sectionLabelClasses } from "../../ui/styles";
-import { useRemoveRepository } from "./repositoryQueries";
+import { cardClasses, inputClasses, sectionLabelClasses } from "../../ui/styles";
+import { useRemoveRepository, useUpdateRepository } from "./repositoryQueries";
+import { ToolchainSelect, toolchainLabel } from "./ToolchainSelect";
 
 interface RepositoryListProps {
   readonly repositories: readonly Repository[];
@@ -29,25 +33,90 @@ export function RepositoryList({ repositories }: RepositoryListProps) {
 
 function RepositoryItem({ repository }: { readonly repository: Repository }) {
   const removal = useRemoveRepository();
+  const [editing, setEditing] = useState(false);
+
+  if (editing) {
+    return <RepositoryEditor repository={repository} onDone={() => { setEditing(false); }} />;
+  }
 
   return (
     <li className="flex flex-col gap-2 py-3 pr-2 pl-4">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-sm font-medium">{repository.name}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="truncate text-sm font-medium">{repository.name}</p>
+            {repository.toolchain !== "None" && (
+              <span className="rounded-md border border-line px-1.5 py-0.5 text-xs text-muted">
+                {toolchainLabel(repository.toolchain)}
+              </span>
+            )}
+          </div>
           <p className="mt-0.5 truncate font-mono text-xs text-muted">{repository.cloneUrl}</p>
         </div>
-        <ConfirmButton
-          quiet
-          confirmLabel="Remove"
-          disabled={removal.isPending}
-          onConfirm={() => { removal.mutate(repository.id); }}
-        >
-          <TrashIcon />
-          Remove
-        </ConfirmButton>
+        <div className="flex shrink-0 items-center">
+          <Button variant="quiet" size="compact" aria-label={`Edit ${repository.name}`} onClick={() => { setEditing(true); }}>
+            Edit
+          </Button>
+          <ConfirmButton
+            quiet
+            confirmLabel="Remove"
+            disabled={removal.isPending}
+            onConfirm={() => { removal.mutate(repository.id); }}
+          >
+            <TrashIcon />
+            Remove
+          </ConfirmButton>
+        </div>
       </div>
       <ErrorMessage error={removal.error} />
+    </li>
+  );
+}
+
+function RepositoryEditor({ repository, onDone }: { readonly repository: Repository; readonly onDone: () => void }) {
+  const [name, setName] = useState(repository.name);
+  const [toolchain, setToolchain] = useState<Toolchain>(repository.toolchain);
+  const update = useUpdateRepository(repository.id);
+  const nameError = update.error instanceof ApiError ? update.error.validationErrors.name?.[0] : undefined;
+
+  const submit = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    update.mutate({ name: name.trim(), toolchain }, { onSuccess: onDone });
+  };
+
+  return (
+    <li className="px-4 py-3">
+      <form onSubmit={submit} className="flex flex-col gap-3" noValidate>
+        <p className="truncate font-mono text-xs text-muted">{repository.cloneUrl}</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="flex flex-col gap-1.5 text-sm">
+            <span className="text-muted">Name</span>
+            <input
+              className={inputClasses}
+              value={name}
+              onChange={(event) => { setName(event.target.value); }}
+              aria-invalid={nameError !== undefined}
+              autoComplete="off"
+            />
+          </label>
+          <div className="flex flex-col gap-1.5 text-sm">
+            <label htmlFor={`toolchain-${repository.id}`} className="text-muted">
+              Toolchain
+            </label>
+            <ToolchainSelect id={`toolchain-${repository.id}`} value={toolchain} onChange={setToolchain} />
+          </div>
+        </div>
+        {nameError ? <p className="text-sm text-danger">{nameError}</p> : <ErrorMessage error={update.error} />}
+        <p className="text-xs text-muted">A new toolchain applies to sessions started from now on, and to stopped sessions when they start again.</p>
+        <div className="flex gap-2">
+          <Button type="submit" variant="primary" size="compact" disabled={update.isPending || !name.trim()}>
+            {update.isPending ? "Saving…" : "Save"}
+          </Button>
+          <Button variant="quiet" size="compact" onClick={onDone}>
+            Cancel
+          </Button>
+        </div>
+      </form>
     </li>
   );
 }

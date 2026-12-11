@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Net.WebSockets;
+using Anvil.Api.Repositories;
 using Anvil.Api.Runner;
 using Anvil.Api.Sessions;
 
@@ -37,10 +38,13 @@ internal sealed class FakeRunnerClient : IRunnerClient
 
     public string? GitHubFailure { get; set; }
 
-    public async Task StartSessionAsync(Guid sessionId, string cloneUrl, CancellationToken cancellationToken)
+    public ConcurrentDictionary<Guid, Toolchain> Toolchains { get; } = new();
+
+    public async Task StartSessionAsync(Guid sessionId, string cloneUrl, Toolchain toolchain, CancellationToken cancellationToken)
     {
         Calls.Enqueue(("start", sessionId));
         CloneUrls[sessionId] = cloneUrl;
+        Toolchains[sessionId] = toolchain;
 
         if (StartGate is { } gate)
         {

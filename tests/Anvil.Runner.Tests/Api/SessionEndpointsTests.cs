@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using System.Net.Http.Json;
 using Anvil.Runner.Api;
@@ -150,6 +151,24 @@ public sealed class SessionEndpointsTests(RunnerApiFactory factory) : IClassFixt
         Assert.Equal(HttpStatusCode.NotFound, notRunning.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, withoutText.StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, sent.StatusCode);
+    }
+
+    [Fact]
+    public async Task StartSession_UsesTheToolchainsImageAndRefusesOneThatIsNotConfigured()
+    {
+        var client = AuthorizedClient();
+        var plain = Guid.NewGuid();
+        var dotNet = Guid.NewGuid();
+        var node = Guid.NewGuid();
+
+        await client.PutAsJsonAsync($"/sessions/{plain:N}", Repository, Cancellation);
+        await client.PutAsJsonAsync($"/sessions/{dotNet:N}", Repository with { Toolchain = Toolchain.DotNet }, Cancellation);
+        var refused = await client.PutAsJsonAsync($"/sessions/{node:N}", new { cloneUrl = Repository.CloneUrl, toolchain = "Node" }, Cancellation);
+
+        Assert.Equal("anvil-agent:test", ((InMemorySessionRuntime)factory.Services.GetRequiredService<ISessionRuntime>()).Images[SessionId.From(plain)]);
+        Assert.Equal("anvil-agent-dotnet:test", ((InMemorySessionRuntime)factory.Services.GetRequiredService<ISessionRuntime>()).Images[SessionId.From(dotNet)]);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, refused.StatusCode);
+        Assert.Contains("no image for the Node toolchain", await refused.Content.ReadAsStringAsync(Cancellation), StringComparison.Ordinal);
     }
 
     [Theory]

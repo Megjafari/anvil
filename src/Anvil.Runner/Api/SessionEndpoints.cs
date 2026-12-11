@@ -1,4 +1,6 @@
+using Anvil.Runner.Docker;
 using Anvil.Runner.Sessions;
+using Microsoft.Extensions.Options;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Anvil.Runner.Api;
@@ -114,6 +116,7 @@ public static class SessionEndpoints
         SessionId id,
         StartSessionRequest request,
         ISessionRuntime runtime,
+        IOptions<SessionContainerOptions> options,
         CancellationToken cancellationToken)
     {
         if (!RepositoryUrl.TryParse(request.CloneUrl, out var repository))
@@ -124,9 +127,24 @@ public static class SessionEndpoints
             });
         }
 
+        if (options.Value.ImageFor(request.Toolchain) is not { } image)
+        {
+            return TypedResults.Problem(
+                $"This runner has no image for the {request.Toolchain} toolchain.",
+                statusCode: StatusCodes.Status422UnprocessableEntity,
+                title: "The toolchain is not available.");
+        }
+
         try
         {
-            return TypedResults.Ok(SessionResponse.From(await runtime.StartAsync(id, repository, cancellationToken)));
+            return TypedResults.Ok(SessionResponse.From(await runtime.StartAsync(id, repository, image, cancellationToken)));
+        }
+        catch (ImageUnavailableException exception)
+        {
+            return TypedResults.Problem(
+                exception.Message,
+                statusCode: StatusCodes.Status422UnprocessableEntity,
+                title: "The session image is not available.");
         }
         catch (CheckoutFailedException exception)
         {

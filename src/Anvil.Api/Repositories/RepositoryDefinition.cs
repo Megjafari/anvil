@@ -1,14 +1,14 @@
 namespace Anvil.Api.Repositories;
 
-public sealed record RepositoryDefinition(string Name, string CloneUrl)
+public sealed record RepositoryDefinition(string Name, string CloneUrl, Toolchain Toolchain = Toolchain.None)
 {
     public Dictionary<string, string[]> Validate()
     {
         var errors = new Dictionary<string, string[]>();
 
-        if (string.IsNullOrWhiteSpace(Name) || Name.Trim().Length > Repository.NameMaxLength)
+        if (!IsValidName(Name))
         {
-            errors[nameof(Name)] = [$"Name is required and at most {Repository.NameMaxLength} characters."];
+            errors[nameof(Name)] = [NameError];
         }
 
         if (!IsHttpsUrlWithoutCredentials(CloneUrl))
@@ -18,6 +18,11 @@ public sealed record RepositoryDefinition(string Name, string CloneUrl)
 
         return errors;
     }
+
+    internal static string NameError => $"Name is required and at most {Repository.NameMaxLength} characters.";
+
+    internal static bool IsValidName(string? name) =>
+        !string.IsNullOrWhiteSpace(name) && name.Trim().Length <= Repository.NameMaxLength;
 
     private static bool IsHttpsUrlWithoutCredentials(string? cloneUrl) =>
         cloneUrl is { Length: <= Repository.CloneUrlMaxLength }

@@ -1,15 +1,31 @@
 import { postJson, requestJson, requestWithoutContent } from "./http";
 
+export type Toolchain = "None" | "DotNet" | "Node" | "Full";
+
+export const toolchains: readonly { readonly value: Toolchain; readonly label: string }[] = [
+  { value: "None", label: "None" },
+  { value: "DotNet", label: ".NET" },
+  { value: "Node", label: "Node.js" },
+  { value: "Full", label: ".NET and Node.js" },
+];
+
 export interface Repository {
   readonly id: string;
   readonly name: string;
   readonly cloneUrl: string;
+  readonly toolchain: Toolchain;
   readonly createdAt: string;
 }
 
 export interface RepositoryDefinition {
   readonly name: string;
   readonly cloneUrl: string;
+  readonly toolchain?: Toolchain;
+}
+
+export interface RepositoryChanges {
+  readonly name?: string;
+  readonly toolchain?: Toolchain;
 }
 
 export interface GitHubRepository {
@@ -40,6 +56,14 @@ export function listGitHubRepositories(signal?: AbortSignal): Promise<GitHubRepo
 
 export function registerRepository(definition: RepositoryDefinition): Promise<Repository> {
   return requestJson<Repository>(repositoriesPath, postJson(definition));
+}
+
+export function updateRepository(repositoryId: string, changes: RepositoryChanges): Promise<Repository> {
+  return requestJson<Repository>(`${repositoriesPath}/${encodeURIComponent(repositoryId)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(changes),
+  });
 }
 
 export function removeRepository(repositoryId: string): Promise<void> {

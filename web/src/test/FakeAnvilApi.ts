@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import type { GitHubRepository, Repository } from "../api/repositories";
+import type { GitHubRepository, Repository, Toolchain } from "../api/repositories";
 import type { Session, SessionActivity, SessionState } from "../api/sessions";
 
 interface SessionDetails {
@@ -34,6 +34,7 @@ export class FakeAnvilApi {
     ["GET", /^\/api\/repositories$/, () => json(this.repositories)],
     ["GET", /^\/api\/repositories\/github$/, () => this.listGitHub()],
     ["POST", /^\/api\/repositories$/, (request) => this.registerRepository(request)],
+    ["PATCH", new RegExp(`^/api/repositories/${guid}$`), (request, match) => this.updateRepository(request, match[1] ?? "")],
     ["DELETE", new RegExp(`^/api/repositories/${guid}$`), (_, match) => this.removeRepository(match[1] ?? "")],
     ["GET", /^\/api\/sessions$/, () => json(this.sessions)],
     ["POST", /^\/api\/sessions$/, (request) => this.startSession(request)],
@@ -59,7 +60,13 @@ export class FakeAnvilApi {
   }
 
   addRepository(name: string): Repository {
-    const repository = { id: this.newId(), name, cloneUrl: `https://github.com/example/${name}.git`, createdAt: "2026-12-04T10:00:00Z" };
+    const repository: Repository = {
+      id: this.newId(),
+      name,
+      cloneUrl: `https://github.com/example/${name}.git`,
+      toolchain: "None",
+      createdAt: "2026-12-04T10:00:00Z",
+    };
     this.repositories.push(repository);
     return repository;
   }
@@ -133,14 +140,31 @@ export class FakeAnvilApi {
   }
 
   private async registerRepository(request: Request): Promise<Response> {
-    const definition = (await request.json()) as { name: string; cloneUrl: string };
+    const definition = (await request.json()) as { name: string; cloneUrl: string; toolchain?: Toolchain };
     if (!definition.cloneUrl.startsWith("https://")) {
       return json({ title: "One or more validation errors occurred.", errors: { CloneUrl: ["Clone URL must be an https URL without credentials."] } }, 400);
     }
 
-    const repository = { id: this.newId(), ...definition, createdAt: "2026-12-04T12:00:00Z" };
+    const repository: Repository = { id: this.newId(), ...definition, toolchain: definition.toolchain ?? "None", createdAt: "2026-12-04T12:00:00Z" };
     this.repositories.push(repository);
     return json(repository, 201);
+  }
+
+  private async updateRepository(request: Request, repositoryId: string): Promise<Response> {
+    const changes = (await request.json()) as { name?: string; toolchain?: Toolchain };
+    const index = this.repositories.findIndex((repository) => repository.id === repositoryId);
+    const current = this.repositories[index];
+    if (!current) {
+      return new Response(null, { status: 404 });
+    }
+
+    if (this.repositories.some((other) => other.id !== repositoryId && other.name === changes.name)) {
+      return json({ title: "One or more validation errors occurred.", errors: { Name: ["A repository with this name already exists."] } }, 400);
+    }
+
+    const updated = { ...current, ...changes };
+    this.repositories.splice(index, 1, updated);
+    return json(updated);
   }
 
   private removeRepository(repositoryId: string): Response {

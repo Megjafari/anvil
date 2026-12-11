@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Net.WebSockets;
+using Anvil.Api.Repositories;
 using Anvil.Api.Sessions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -15,9 +16,12 @@ public sealed class RunnerClient(HttpClient http, IOptions<RunnerOptions> option
 
     private readonly RunnerOptions _options = options.Value;
 
-    public async Task StartSessionAsync(Guid sessionId, string cloneUrl, CancellationToken cancellationToken)
+    public async Task StartSessionAsync(Guid sessionId, string cloneUrl, Toolchain toolchain, CancellationToken cancellationToken)
     {
-        using var response = await http.PutAsJsonAsync(SessionPath(sessionId), new { cloneUrl }, cancellationToken);
+        using var response = await http.PutAsJsonAsync(
+            SessionPath(sessionId),
+            new { cloneUrl, toolchain = toolchain.ToString() },
+            cancellationToken);
         if (response.StatusCode == HttpStatusCode.UnprocessableEntity)
         {
             var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(cancellationToken);

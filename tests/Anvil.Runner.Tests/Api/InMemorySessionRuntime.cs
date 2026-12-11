@@ -9,10 +9,15 @@ internal sealed class InMemorySessionRuntime : ISessionRuntime
 
     private readonly ConcurrentDictionary<SessionId, Session> _sessions = new();
 
-    public Task<Session> StartAsync(SessionId id, RepositoryUrl repository, CancellationToken cancellationToken) =>
-        repository.ToString() == UnreachableRepository
+    public ConcurrentDictionary<SessionId, string> Images { get; } = new();
+
+    public Task<Session> StartAsync(SessionId id, RepositoryUrl repository, string image, CancellationToken cancellationToken)
+    {
+        Images[id] = image;
+        return repository.ToString() == UnreachableRepository
             ? Task.FromException<Session>(new CheckoutFailedException($"Could not fetch {repository}."))
             : Task.FromResult(_sessions.GetOrAdd(id, key => new Session(key, SessionState.Running, DateTimeOffset.UtcNow)));
+    }
 
     public Task<IReadOnlyList<Session>> ListAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<Session>>([.. _sessions.Values]);
