@@ -2,6 +2,7 @@ using Anvil.Runner.Api;
 using Anvil.Runner.Docker;
 using Anvil.Runner.GitHub;
 using Anvil.Runner.Kubernetes;
+using Anvil.Runner.Ports;
 using Anvil.Runner.Sessions;
 using Anvil.Runner.Terminal;
 
@@ -44,7 +45,8 @@ app.MapGroup("/sessions")
     .AddEndpointFilter<ApiKeyEndpointFilter>()
     .MapSessionEndpoints()
     .MapRunEndpoints()
-    .MapTerminalEndpoints();
+    .MapTerminalEndpoints()
+    .MapPortEndpoints();
 app.MapGroup("/github")
     .AddEndpointFilter<ApiKeyEndpointFilter>()
     .MapGitHubEndpoints();

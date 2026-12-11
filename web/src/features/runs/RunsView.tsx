@@ -9,6 +9,7 @@ import { ErrorMessage } from "../../ui/ErrorMessage";
 import { formatAge } from "../../ui/formatAge";
 import { PlayIcon, StopIcon } from "../../ui/icons";
 import { Spinner } from "../../ui/Spinner";
+import { PreviewPanel } from "../preview/PreviewPanel";
 import { cardClasses, sectionLabelClasses } from "../../ui/styles";
 import { describeRun, formatDuration, plainOutput } from "./formatRun";
 
@@ -47,6 +48,7 @@ export function RunsView({ sessionId, repository }: RunsViewProps) {
 
   return (
     <main className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-3">
+      <PreviewPanel sessionId={sessionId} />
       <div className="flex flex-wrap gap-2">
         {commands.map(({ kind, command }) => (
           <Button key={kind} title={command ?? undefined} disabled={busy || !command} onClick={() => { start.mutate(kind); }}>

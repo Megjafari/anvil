@@ -39,4 +39,7 @@ public interface IRunnerClient
     Task<RunnerGitHubRepositoryList> ListGitHubRepositoriesAsync(CancellationToken cancellationToken);
 
     Task<WebSocket> ConnectTerminalAsync(Guid sessionId, int columns, int rows, CancellationToken cancellationToken);
+
+    // One TCP connection to the port inside the session, as raw bytes over a WebSocket.
+    Task<WebSocket> ConnectPortAsync(Guid sessionId, int port, CancellationToken cancellationToken);
 }

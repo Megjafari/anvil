@@ -38,6 +38,7 @@ internal sealed class DockerTestSession : IAsyncDisposable
             Checkout,
             new SessionActivityReader(Docker));
         Terminals = new DockerTerminalAttacher(Docker, NullLogger<DockerTerminalAttacher>.Instance);
+        Ports = new DockerSessionPorts(Docker);
     }
 
     public SessionId Id { get; } = SessionId.From(Guid.NewGuid());
@@ -55,6 +56,8 @@ internal sealed class DockerTestSession : IAsyncDisposable
     public DockerSessionRuntime Runtime { get; }
 
     public DockerTerminalAttacher Terminals { get; }
+
+    public DockerSessionPorts Ports { get; }
 
     private AgentNetwork AgentNetwork { get; }
 

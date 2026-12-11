@@ -1,5 +1,6 @@
 import { vi } from "vitest";
 import type { GitHubRepository, Repository, RepositoryChanges, RepositoryDefinition } from "../api/repositories";
+import type { Preview } from "../api/preview";
 import type { Run, RunKind } from "../api/runs";
 import type { Session, SessionActivity, SessionState } from "../api/sessions";
 
@@ -24,6 +25,7 @@ export class FakeAnvilApi {
   patchIsTruncated = false;
   runs: Run[] = [];
   runOutput = "";
+  preview: Preview = { url: "https://anvil.test:8443", sessionId: null, port: null };
   stagedPaths: string[] = [];
   commits: { hash: string; subject: string }[] = [];
   unstagedPaths: string[] = [];
@@ -57,6 +59,9 @@ export class FakeAnvilApi {
     ["POST", new RegExp(`^/api/sessions/${guid}/start$`), (_, match) => this.changeState(match[1], "Starting")],
     ["POST", new RegExp(`^/api/sessions/${guid}/stop$`), (_, match) => this.changeState(match[1], "Stopped")],
     ["DELETE", new RegExp(`^/api/sessions/${guid}$`), (_, match) => this.deleteSession(match[1] ?? "")],
+    ["GET", /^\/api\/preview$/, () => json(this.preview)],
+    ["PUT", new RegExp(`^/api/sessions/${guid}/preview$`), (request, match) => this.showPreview(request, match[1] ?? "")],
+    ["DELETE", /^\/api\/preview$/, () => this.closePreview()],
   ];
 
   install(): this {
@@ -214,6 +219,17 @@ export class FakeAnvilApi {
       ...this.runs,
     ];
     return json({ id });
+  }
+
+  private async showPreview(request: Request, sessionId: string): Promise<Response> {
+    const { port } = (await request.json()) as { port: number };
+    this.preview = { ...this.preview, sessionId, port };
+    return json(this.preview);
+  }
+
+  private closePreview(): Response {
+    this.preview = { ...this.preview, sessionId: null, port: null };
+    return new Response(null, { status: 204 });
   }
 
   private readRun(runId: string): Response {

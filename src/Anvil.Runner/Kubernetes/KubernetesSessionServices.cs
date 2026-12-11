@@ -1,3 +1,4 @@
+using Anvil.Runner.Ports;
 using Anvil.Runner.Sessions;
 using Anvil.Runner.Terminal;
 using k8s;
@@ -21,6 +22,7 @@ public static class KubernetesSessionServices
         services.AddSingleton<PodActivityReader>();
         services.AddSingleton<ISessionRuntime, KubernetesSessionRuntime>();
         services.AddSingleton<ITerminalAttacher, KubernetesTerminalAttacher>();
+        services.AddSingleton<ISessionPorts, KubernetesSessionPorts>();
         return services;
     }
 }

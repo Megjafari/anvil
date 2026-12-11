@@ -53,6 +53,7 @@ internal sealed class KubernetesTestSession : IAsyncDisposable
             new PodActivityReader(_command, NullLogger<PodActivityReader>.Instance),
             _command);
         Terminals = new KubernetesTerminalAttacher(Client, Specification, Pods, _command, NullLogger<KubernetesTerminalAttacher>.Instance);
+        Ports = new KubernetesSessionPorts(Client, Specification, Pods);
     }
 
     public SessionId Id { get; } = SessionId.From(Guid.NewGuid());
@@ -70,6 +71,8 @@ internal sealed class KubernetesTestSession : IAsyncDisposable
     public KubernetesSessionRuntime Runtime { get; }
 
     public KubernetesTerminalAttacher Terminals { get; }
+
+    public KubernetesSessionPorts Ports { get; }
 
     public static RepositoryUrl PublicRepository { get; } = Repository("https://github.com/octocat/Hello-World.git");
 

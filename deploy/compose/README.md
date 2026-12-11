@@ -24,6 +24,7 @@ cp deploy/compose/.env.example deploy/compose/.env
 | `ANVIL_AGENT_IMAGE` | Agent image for sessions without a toolchain |
 | `ANVIL_AGENT_DOTNET_IMAGE`, `ANVIL_AGENT_NODE_IMAGE`, `ANVIL_AGENT_FULL_IMAGE` | Agent images with a toolchain, `ghcr.io/megjafari/anvil-agent-dotnet:main` and so on by default. The runner pulls one the first time a session needs it |
 | `ANVIL_WEB_PORT` | Port on `127.0.0.1` for the web app |
+| `ANVIL_PREVIEW_PORT` | Port on `127.0.0.1` for previews of an app running in a session, `8081` by default |
 | `ANVIL_ALLOWED_USERS` | Comma-separated Tailscale logins allowed to use Anvil, such as `you@example.com`. When set, requests need one of them in `Tailscale-User-Login`, so open Anvil through `tailscale serve` |
 | `CLAUDE_CODE_OAUTH_TOKEN` | Token from `claude setup-token`. Without it Claude Code asks you to log in |
 | `ANVIL_GITHUB_TOKEN` | Fine-grained GitHub token with read and write access to Contents on the repositories you use, and to Pull requests for `gh` in sessions. Needed for private repositories and for pushing |
@@ -33,6 +34,7 @@ cp deploy/compose/.env.example deploy/compose/.env
 | `ANVIL_TELEGRAM_USER_ID` | Your Telegram user id. Send your bot a message, then find `"from":{"id":…}` at `https://api.telegram.org/bot<token>/getUpdates` |
 | `ANVIL_TELEGRAM_NOTICE_MINUTES` | Minutes a session waits for your answer before the bot tells you |
 | `ANVIL_WEB_URL` | Address you open the web app at, for links in Telegram messages |
+| `ANVIL_PREVIEW_URL` | Address previews open at, such as `https://<server>.<tailnet>.ts.net:8443`. Without it Anvil does not know where to send you |
 
 ```bash
 docker compose -f deploy/compose/docker-compose.yml up -d --build
@@ -44,7 +46,11 @@ Open http://127.0.0.1:8080, or with `ANVIL_ALLOWED_USERS` set, publish it in you
 tailscale serve --bg http://127.0.0.1:8080
 ```
 
-Enable MagicDNS and HTTPS certificates for the tailnet first. Stop publishing with `tailscale serve --https=443 off`.
+```bash
+tailscale serve --bg --https=8443 http://127.0.0.1:8081
+```
+
+The second command publishes previews. Enable MagicDNS and HTTPS certificates for the tailnet first. Stop publishing with `tailscale serve --https=443 off` and `tailscale serve --https=8443 off`.
 
 ## Run on a server
 
@@ -83,6 +89,7 @@ Fill it in as in the table above, with these values for a server:
 - `ANVIL_AGENT_IMAGE=ghcr.io/megjafari/anvil-agent:main`
 - `ANVIL_ALLOWED_USERS` set to your Tailscale login
 - `ANVIL_WEB_URL` set to `https://<server>.<tailnet>.ts.net`, the address `tailscale serve` prints
+- `ANVIL_PREVIEW_URL` set to the same address with `:8443`
 
 Pull the images and start the stack. The runner does not pull the agent image itself, so pull it first:
 
@@ -100,6 +107,10 @@ docker compose -f deploy/compose/docker-compose.yml up -d --no-build
 
 ```bash
 sudo tailscale serve --bg http://127.0.0.1:8080
+```
+
+```bash
+sudo tailscale serve --bg --https=8443 http://127.0.0.1:8081
 ```
 
 The stack and running sessions come back by themselves after a reboot.

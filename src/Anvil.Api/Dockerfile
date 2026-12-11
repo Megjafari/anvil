@@ -14,4 +14,6 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /app .
+# 8080 serves Anvil, 8081 the app a session previews.
+ENV ASPNETCORE_HTTP_PORTS=8080;8081
 ENTRYPOINT ["dotnet", "Anvil.Api.dll"]
