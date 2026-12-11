@@ -4,6 +4,7 @@ public sealed class Repository
 {
     public const int NameMaxLength = 100;
     public const int CloneUrlMaxLength = 500;
+    public const int CommandMaxLength = 1000;
 
     private Repository(Guid id, string name, string cloneUrl, Toolchain toolchain, DateTimeOffset createdAt)
     {
@@ -22,6 +23,10 @@ public sealed class Repository
 
     public Toolchain Toolchain { get; private set; }
 
+    public string? BuildCommand { get; private set; }
+
+    public string? TestCommand { get; private set; }
+
     public DateTimeOffset CreatedAt { get; private set; }
 
     public static Repository Register(RepositoryDefinition definition, TimeProvider time) =>
@@ -32,7 +37,11 @@ public sealed class Repository
                 definition.Name.Trim(),
                 definition.CloneUrl.Trim(),
                 definition.Toolchain,
-                time.GetUtcNow());
+                time.GetUtcNow())
+            {
+                BuildCommand = CommandOrNull(definition.BuildCommand),
+                TestCommand = CommandOrNull(definition.TestCommand),
+            };
 
     public void Apply(RepositoryChanges changes)
     {
@@ -43,5 +52,9 @@ public sealed class Repository
 
         Name = changes.Name?.Trim() ?? Name;
         Toolchain = changes.Toolchain ?? Toolchain;
+        BuildCommand = changes.BuildCommand is null ? BuildCommand : CommandOrNull(changes.BuildCommand);
+        TestCommand = changes.TestCommand is null ? TestCommand : CommandOrNull(changes.TestCommand);
     }
+
+    private static string? CommandOrNull(string? command) => string.IsNullOrWhiteSpace(command) ? null : command.Trim();
 }

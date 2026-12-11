@@ -18,6 +18,17 @@ public interface IRunnerClient
 
     Task<RunnerPushResult?> PushAsync(Guid sessionId, CancellationToken cancellationToken);
 
+    // Null when the session is not running.
+    Task<RunnerStartedRun?> StartRunAsync(Guid sessionId, string name, string command, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<RunnerRun>?> ListRunsAsync(Guid sessionId, CancellationToken cancellationToken);
+
+    // Null when the session is not running or has no such run.
+    Task<RunnerRunOutput?> FindRunAsync(Guid sessionId, Guid runId, CancellationToken cancellationToken);
+
+    // False when the session is not running or has no such run.
+    Task<bool> StopRunAsync(Guid sessionId, Guid runId, CancellationToken cancellationToken);
+
     // False when the session is not running.
     Task<bool> SendInputAsync(Guid sessionId, string text, CancellationToken cancellationToken);
 

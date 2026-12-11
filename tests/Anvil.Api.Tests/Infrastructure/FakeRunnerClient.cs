@@ -115,6 +115,44 @@ internal sealed class FakeRunnerClient : IRunnerClient
             ? new RunnerPushResult(GitFailure is null, $"anvil/{sessionId:N}", GitFailure ?? "")
             : null);
 
+    public ConcurrentQueue<(Guid SessionId, Guid RunId, RunnerRun Run)> Runs { get; } = new();
+
+    public bool RunIsGoing { get; set; }
+
+    public ConcurrentQueue<Guid> StoppedRuns { get; } = new();
+
+    public Task<RunnerStartedRun?> StartRunAsync(Guid sessionId, string name, string command, CancellationToken cancellationToken)
+    {
+        if (!Containers.ContainsKey(sessionId))
+        {
+            return Task.FromResult<RunnerStartedRun?>(null);
+        }
+
+        if (RunIsGoing)
+        {
+            return Task.FromResult<RunnerStartedRun?>(new RunnerStartedRun(null));
+        }
+
+        var id = Guid.CreateVersion7();
+        Runs.Enqueue((sessionId, id, new RunnerRun(id.ToString("N"), name, command, "Running", null, DateTimeOffset.UtcNow, null)));
+        return Task.FromResult<RunnerStartedRun?>(new RunnerStartedRun(id.ToString("N")));
+    }
+
+    public Task<IReadOnlyList<RunnerRun>?> ListRunsAsync(Guid sessionId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<RunnerRun>?>(
+            Containers.ContainsKey(sessionId) ? [.. Runs.Where(run => run.SessionId == sessionId).Select(run => run.Run)] : null);
+
+    public Task<RunnerRunOutput?> FindRunAsync(Guid sessionId, Guid runId, CancellationToken cancellationToken) =>
+        Task.FromResult(Runs.Where(run => run.SessionId == sessionId && run.RunId == runId)
+            .Select(run => new RunnerRunOutput(run.Run, "output", false))
+            .SingleOrDefault());
+
+    public Task<bool> StopRunAsync(Guid sessionId, Guid runId, CancellationToken cancellationToken)
+    {
+        StoppedRuns.Enqueue(runId);
+        return Task.FromResult(Runs.Any(run => run.SessionId == sessionId && run.RunId == runId));
+    }
+
     public ConcurrentQueue<(Guid SessionId, string Text)> Inputs { get; } = new();
 
     public Task<bool> SendInputAsync(Guid sessionId, string text, CancellationToken cancellationToken)

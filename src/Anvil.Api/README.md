@@ -24,8 +24,8 @@ The API refuses to start when a required setting is missing, and applies pending
 | `GET` | `/healthz` | `200`, without sign-in |
 | `GET` | `/api/me` | `{ "login" }` from `Tailscale-User-Login`, or `null` without it |
 | `GET` | `/api/repositories` | All repositories |
-| `POST` | `/api/repositories` | Registers `{ "name", "cloneUrl", "toolchain" }`. The URL must be https without credentials, names are unique. `toolchain` is `None`, `DotNet`, `Node` or `Full`, `None` when left out |
-| `PATCH` | `/api/repositories/{id}` | Changes `{ "name", "toolchain" }`; a field left out keeps its value. A new toolchain applies to sessions started afterwards. `400` for an empty or taken name |
+| `POST` | `/api/repositories` | Registers `{ "name", "cloneUrl", "toolchain" }`. The URL must be https without credentials, names are unique. `toolchain` is `None`, `DotNet`, `Node` or `Full`, `None` when left out. Optional `buildCommand` and `testCommand`, one line each |
+| `PATCH` | `/api/repositories/{id}` | Changes `{ "name", "toolchain", "buildCommand", "testCommand" }`; a field left out keeps its value, an empty command removes it. A new toolchain applies to sessions started afterwards. `400` for an empty or taken name |
 | `GET` | `/api/repositories/github` | The runner's list of GitHub repositories, each with `repositoryId` when it is already registered. `502` with the reason when GitHub cannot be listed |
 | `DELETE` | `/api/repositories/{id}` | Removes a repository, or `409` while it has sessions |
 | `GET` | `/api/sessions` | All sessions |
@@ -34,6 +34,10 @@ The API refuses to start when a required setting is missing, and applies pending
 | `POST` | `/api/sessions/{id}/files` | Takes `{ "action": "Stage" \| "Unstage" \| "Discard", "paths": [...] }` with relative paths inside the repository. `422` with git's output when it fails, `409` when the session is not running |
 | `POST` | `/api/sessions/{id}/commit` | Takes `{ "message" }` and commits what is staged. `422` with git's output when it fails, `409` when the session is not running |
 | `POST` | `/api/sessions/{id}/push` | Pushes the session's branch. Answers `{ branch, pullRequestUrl }`, with a link that opens a pull request for GitHub repositories. `422` with git's output when it fails, `409` when the session is not running |
+| `POST` | `/api/sessions/{id}/runs` | Takes `{ "kind": "Build" \| "Test" }` and runs the repository's command for it in the session. `400` when the repository has none, `409` while another run is going or when the session is not running |
+| `GET` | `/api/sessions/{id}/runs` | The session's last 20 runs, newest first, or `409` when it is not running |
+| `GET` | `/api/sessions/{id}/runs/{runId}` | One run with the end of its output, or `404` |
+| `POST` | `/api/sessions/{id}/runs/{runId}/stop` | Stops a run, or `404` |
 | `POST` | `/api/sessions` | Creates a session for `{ "repositoryId" }` and starts it in the background |
 | `POST` | `/api/sessions/{id}/start` | Starts a stopped or failed session again in the background and resumes its conversation |
 | `POST` | `/api/sessions/{id}/stop` | Stops the container and keeps its volumes |

@@ -17,6 +17,8 @@ internal sealed class RepositoryConfiguration : IEntityTypeConfiguration<Reposit
             .HasMaxLength(20)
             .HasDefaultValue(Toolchain.None)
             .HasSentinel(Toolchain.None);
+        builder.Property(repository => repository.BuildCommand).HasMaxLength(Repository.CommandMaxLength);
+        builder.Property(repository => repository.TestCommand).HasMaxLength(Repository.CommandMaxLength);
         builder.HasIndex(repository => repository.Name).IsUnique();
     }
 }
