@@ -49,7 +49,8 @@ create() {
   checkpoint=$(git commit-tree "$files" -p "$head" -p "$staged_commit" -m "$1")
   name=$(date +%s%3N)
   case $name in *N) name=$(date +%s)000 ;; esac # without GNU date
-  while git show-ref -q --verify "$prefix/$name"; do name=$((name + 1)); done
+  # Always after the last one, so the list keeps its order even if the clock steps back.
+  if [ -n "$latest" ] && [ "$name" -le "$latest" ]; then name=$((latest + 1)); fi
   git update-ref "$prefix/$name" "$checkpoint"
   git for-each-ref --sort=-refname --format='%(refname)' "$prefix" | tail -n +$((keep + 1)) \
     | while read -r old; do git update-ref -d "$old"; done
