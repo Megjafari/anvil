@@ -13,6 +13,7 @@ export const routes: RouteObject[] = [
       { path: "repositories", element: <RepositoriesPage /> },
       { path: "sessions/:sessionId", element: <SessionPage view="terminal" /> },
       { path: "sessions/:sessionId/changes", element: <SessionPage view="changes" /> },
+      { path: "sessions/:sessionId/runs", element: <SessionPage view="runs" /> },
       { path: "*", element: <NotFoundPage /> },
     ],
   },

@@ -14,6 +14,8 @@ export interface Repository {
   readonly name: string;
   readonly cloneUrl: string;
   readonly toolchain: Toolchain;
+  readonly buildCommand: string | null;
+  readonly testCommand: string | null;
   readonly createdAt: string;
 }
 
@@ -21,12 +23,25 @@ export interface RepositoryDefinition {
   readonly name: string;
   readonly cloneUrl: string;
   readonly toolchain?: Toolchain;
+  readonly buildCommand?: string;
+  readonly testCommand?: string;
 }
 
+// A field left out keeps its value; an empty command removes it.
 export interface RepositoryChanges {
   readonly name?: string;
   readonly toolchain?: Toolchain;
+  readonly buildCommand?: string;
+  readonly testCommand?: string;
 }
+
+// What a repository with the toolchain most likely builds and tests with.
+export const suggestedCommands: Readonly<Record<Toolchain, { readonly buildCommand: string; readonly testCommand: string }>> = {
+  None: { buildCommand: "", testCommand: "" },
+  DotNet: { buildCommand: "dotnet build", testCommand: "dotnet test" },
+  Node: { buildCommand: "npm run build", testCommand: "npm test" },
+  Full: { buildCommand: "", testCommand: "" },
+};
 
 export interface GitHubRepository {
   readonly fullName: string;

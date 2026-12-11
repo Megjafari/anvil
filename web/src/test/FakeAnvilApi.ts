@@ -1,5 +1,6 @@
 import { vi } from "vitest";
-import type { GitHubRepository, Repository, Toolchain } from "../api/repositories";
+import type { GitHubRepository, Repository, RepositoryChanges, RepositoryDefinition } from "../api/repositories";
+import type { Run, RunKind } from "../api/runs";
 import type { Session, SessionActivity, SessionState } from "../api/sessions";
 
 interface SessionDetails {
@@ -21,6 +22,8 @@ export class FakeAnvilApi {
   gitHubFailure: string | null = null;
   patch = "";
   patchIsTruncated = false;
+  runs: Run[] = [];
+  runOutput = "";
   stagedPaths: string[] = [];
   commits: { hash: string; subject: string }[] = [];
   unstagedPaths: string[] = [];
@@ -44,6 +47,10 @@ export class FakeAnvilApi {
       new RegExp(`^/api/sessions/${guid}/diff$`),
       () => json({ patch: this.patch, isTruncated: this.patchIsTruncated, stagedPaths: this.stagedPaths, unstagedPaths: this.unstagedPaths, commits: this.commits }),
     ],
+    ["GET", new RegExp(`^/api/sessions/${guid}/runs$`), () => json(this.runs)],
+    ["POST", new RegExp(`^/api/sessions/${guid}/runs$`), (request, match) => this.startRun(request, match[1] ?? "")],
+    ["GET", new RegExp(`^/api/sessions/${guid}/runs/(\\w+)$`), (_, match) => this.readRun(match[2] ?? "")],
+    ["POST", new RegExp(`^/api/sessions/${guid}/runs/(\\w+)/stop$`), (_, match) => this.stopRun(match[2] ?? "")],
     ["POST", new RegExp(`^/api/sessions/${guid}/files$`), (request) => this.changeFiles(request)],
     ["POST", new RegExp(`^/api/sessions/${guid}/commit$`), (request) => this.commit(request)],
     ["POST", new RegExp(`^/api/sessions/${guid}/push$`), (_, match) => this.push(match[1] ?? "")],
@@ -65,6 +72,8 @@ export class FakeAnvilApi {
       name,
       cloneUrl: `https://github.com/example/${name}.git`,
       toolchain: "None",
+      buildCommand: null,
+      testCommand: null,
       createdAt: "2026-12-04T10:00:00Z",
     };
     this.repositories.push(repository);
@@ -140,18 +149,26 @@ export class FakeAnvilApi {
   }
 
   private async registerRepository(request: Request): Promise<Response> {
-    const definition = (await request.json()) as { name: string; cloneUrl: string; toolchain?: Toolchain };
+    const definition = (await request.json()) as RepositoryDefinition;
     if (!definition.cloneUrl.startsWith("https://")) {
       return json({ title: "One or more validation errors occurred.", errors: { CloneUrl: ["Clone URL must be an https URL without credentials."] } }, 400);
     }
 
-    const repository: Repository = { id: this.newId(), ...definition, toolchain: definition.toolchain ?? "None", createdAt: "2026-12-04T12:00:00Z" };
+    const repository: Repository = {
+      id: this.newId(),
+      name: definition.name,
+      cloneUrl: definition.cloneUrl,
+      toolchain: definition.toolchain ?? "None",
+      buildCommand: definition.buildCommand ?? null,
+      testCommand: definition.testCommand ?? null,
+      createdAt: "2026-12-04T12:00:00Z",
+    };
     this.repositories.push(repository);
     return json(repository, 201);
   }
 
   private async updateRepository(request: Request, repositoryId: string): Promise<Response> {
-    const changes = (await request.json()) as { name?: string; toolchain?: Toolchain };
+    const changes = (await request.json()) as RepositoryChanges;
     const index = this.repositories.findIndex((repository) => repository.id === repositoryId);
     const current = this.repositories[index];
     if (!current) {
@@ -184,6 +201,29 @@ export class FakeAnvilApi {
     }
 
     return json(this.addSession(repository, "Starting"), 201);
+  }
+
+  private async startRun(request: Request, sessionId: string): Promise<Response> {
+    const { kind } = (await request.json()) as { kind: RunKind };
+    const repositoryId = this.sessions.find((session) => session.id === sessionId)?.repositoryId;
+    const repository = this.repositories.find((candidate) => candidate.id === repositoryId);
+    const command = kind === "Build" ? repository?.buildCommand : repository?.testCommand;
+    const id = `run${String(this.runs.length + 1)}`;
+    this.runs = [
+      { id, name: kind, command: command ?? "", state: "Running", exitCode: null, startedAt: "2026-12-11T10:00:00Z", finishedAt: null },
+      ...this.runs,
+    ];
+    return json({ id });
+  }
+
+  private readRun(runId: string): Response {
+    const run = this.runs.find((candidate) => candidate.id === runId);
+    return run ? json({ run, output: this.runOutput, isTruncated: false }) : new Response(null, { status: 404 });
+  }
+
+  private stopRun(runId: string): Response {
+    this.runs = this.runs.map((run) => (run.id === runId ? { ...run, state: "Interrupted" } : run));
+    return new Response(null, { status: 204 });
   }
 
   private async changeFiles(request: Request): Promise<Response> {
