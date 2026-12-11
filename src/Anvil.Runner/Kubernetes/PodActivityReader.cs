@@ -9,7 +9,7 @@ public sealed class PodActivityReader(PodCommand command, ILogger<PodActivityRea
 {
     private static readonly string ReadLimit = (ActivityReport.MaximumBytes + 1).ToString(CultureInfo.InvariantCulture);
 
-    public async Task<SessionActivity?> ReadAsync(string podName, CancellationToken cancellationToken)
+    public async Task<(SessionActivity? Activity, string? Title)> ReadAsync(string podName, CancellationToken cancellationToken)
     {
         try
         {
@@ -18,12 +18,12 @@ public sealed class PodActivityReader(PodCommand command, ILogger<PodActivityRea
                 ["head", "-c", ReadLimit, ActivityReport.Path],
                 ActivityReport.MaximumBytes,
                 cancellationToken);
-            return report is null ? null : ActivityReport.Parse(report);
+            return report is null ? (null, null) : ActivityReport.Parse(report);
         }
         catch (Exception exception) when (exception is HttpOperationException or WebSocketException or TimeoutException)
         {
             logger.LogWarning(exception, "Could not read the activity of {Pod}", podName);
-            return null;
+            return (null, null);
         }
     }
 }

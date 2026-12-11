@@ -10,6 +10,7 @@ interface SessionDetails {
   readonly failureReason?: string;
   readonly activity?: SessionActivity;
   readonly createdAt?: string;
+  readonly name?: string;
 }
 
 type Handler = (request: Request, match: RegExpMatchArray) => Response | Promise<Response>;
@@ -65,6 +66,7 @@ export class FakeAnvilApi {
     ["POST", new RegExp(`^/api/sessions/${guid}/start$`), (_, match) => this.changeState(match[1], "Starting")],
     ["POST", new RegExp(`^/api/sessions/${guid}/stop$`), (_, match) => this.changeState(match[1], "Stopped")],
     ["DELETE", new RegExp(`^/api/sessions/${guid}$`), (_, match) => this.deleteSession(match[1] ?? "")],
+    ["PATCH", new RegExp(`^/api/sessions/${guid}$`), (request, match) => this.renameSession(request, match[1] ?? "")],
     ["GET", new RegExp(`^/api/sessions/${guid}/checkpoints$`), () => json(this.checkpoints)],
     ["POST", new RegExp(`^/api/sessions/${guid}/checkpoints$`), () => this.saveCheckpoint("Saved by you")],
     ["GET", new RegExp(`^/api/sessions/${guid}/checkpoints/(\\d+)/changes$`), () => json(this.checkpointChanges)],
@@ -103,6 +105,7 @@ export class FakeAnvilApi {
     const session = {
       id: this.newId(),
       repositoryId: repository.id,
+      name: details.name ?? null,
       state,
       createdAt: details.createdAt ?? "2026-12-04T11:00:00Z",
       endedAt: null,
@@ -233,6 +236,11 @@ export class FakeAnvilApi {
       ...this.runs,
     ];
     return json({ id });
+  }
+
+  private async renameSession(request: Request, sessionId: string): Promise<Response> {
+    const { name } = (await request.json()) as { name: string };
+    return json(this.updateSession(sessionId, { name: name.trim() || null }));
   }
 
   private async addReviewComment(request: Request): Promise<Response> {

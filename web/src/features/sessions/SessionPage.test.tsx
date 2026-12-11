@@ -42,7 +42,7 @@ describe("SessionPage", () => {
     expect(await screen.findByText(`Terminal for ${session.id}`)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to sessions" })).toHaveAttribute("href", "/");
     expect(screen.getByText("Running")).toBeInTheDocument();
-    expect(within(screen.getByRole("banner")).queryByRole("button")).not.toBeInTheDocument();
+    expect(within(screen.getByRole("banner")).getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual(["Rename session"]);
   });
 
   it("starts a stopped session again", async () => {

@@ -90,6 +90,14 @@ export function SearchIcon() {
   );
 }
 
+export function PencilIcon() {
+  return (
+    <Icon>
+      <path d="M12.5 4.5l3 3M4 16l1-4 8.5-8.5 3 3L8 15z" />
+    </Icon>
+  );
+}
+
 export function AnvilMark({ className = "size-6" }: { readonly className?: string }) {
   return (
     <svg aria-hidden="true" viewBox="0.5 1.25 22 22" className={className} fill="currentColor">

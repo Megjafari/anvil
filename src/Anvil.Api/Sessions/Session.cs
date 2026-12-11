@@ -3,6 +3,7 @@ namespace Anvil.Api.Sessions;
 public sealed class Session
 {
     public const int FailureReasonMaxLength = 500;
+    public const int NameMaxLength = 100;
 
     private Session(Guid id, Guid repositoryId, DateTimeOffset createdAt)
     {
@@ -23,6 +24,9 @@ public sealed class Session
     public DateTimeOffset? EndedAt { get; private set; }
 
     public string? FailureReason { get; private set; }
+
+    // Chosen by you, or else taken from the first message to Claude. Null until either.
+    public string? Name { get; private set; }
 
     public SessionActivity? Activity { get; private set; }
 
@@ -50,6 +54,20 @@ public sealed class Session
         ActivityChangedAt = time.GetUtcNow();
         return true;
     }
+
+    // A name you chose stays; clearing it lets the first message name the session again.
+    public bool ObserveTitle(string? title)
+    {
+        if (Name is not null || string.IsNullOrWhiteSpace(title))
+        {
+            return false;
+        }
+
+        Name = title.Length <= NameMaxLength ? title : title[..NameMaxLength];
+        return true;
+    }
+
+    public void Rename(string? name) => Name = string.IsNullOrWhiteSpace(name) ? null : name.Trim();
 
     public bool ResumeAfterRecovery()
     {

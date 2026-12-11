@@ -29,10 +29,11 @@ public sealed class TelegramMessages(IOptions<TelegramOptions> options, TimeProv
 
     public string Notice(SessionNotice notice, string repositoryName)
     {
+        var name = Titled(repositoryName, notice.Session);
         var headline = notice.Kind switch
         {
-            SessionNoticeKind.NeedsYou => $"{repositoryName} needs you.",
-            _ => $"{repositoryName} failed: {notice.Session.FailureReason ?? "no reason given"}",
+            SessionNoticeKind.NeedsYou => $"{name} needs you.",
+            _ => $"{name} failed: {notice.Session.FailureReason ?? "no reason given"}",
         };
         return WithLink(new StringBuilder(headline), notice.Session.Id).ToString();
     }
@@ -57,7 +58,7 @@ public sealed class TelegramMessages(IOptions<TelegramOptions> options, TimeProv
     public string SessionDetails(SessionResponse session, string repositoryName)
     {
         var text = new StringBuilder()
-            .Append($"{repositoryName} – {DescribeStatus(session)}\n")
+            .Append($"{Titled(repositoryName, session)} – {DescribeStatus(session)}\n")
             .Append($"Session {ShortId(session.Id)}, started {Ago(session.CreatedAt)}");
         if (session.ActivityChangedAt is { } changedAt)
         {
@@ -73,7 +74,10 @@ public sealed class TelegramMessages(IOptions<TelegramOptions> options, TimeProv
     }
 
     private static string Name(IReadOnlyDictionary<Guid, string> repositoryNames, SessionResponse session) =>
-        repositoryNames.GetValueOrDefault(session.RepositoryId, "Unknown repository");
+        Titled(repositoryNames.GetValueOrDefault(session.RepositoryId, "Unknown repository"), session);
+
+    private static string Titled(string repositoryName, SessionResponse session) =>
+        session.Name is { } name ? $"{repositoryName}: {name}" : repositoryName;
 
     private StringBuilder WithLink(StringBuilder text, Guid sessionId) =>
         options.Value.WebUrl is { Length: > 0 } webUrl

@@ -6,7 +6,7 @@
     "UserPromptSubmit": [
       {
         "hooks": [
-          { "type": "command", "command": "anvil-activity Working" },
+          { "type": "command", "command": "anvil-activity Working prompt" },
           { "type": "command", "command": "anvil-checkpoint prompt > /dev/null 2>&1 || true", "timeout": 30 }
         ]
       }

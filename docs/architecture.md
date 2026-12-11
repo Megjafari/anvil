@@ -90,6 +90,8 @@ Claude Code hooks in the agent image's managed settings write what Claude is doi
 
 The runner reads the file through the Docker API without running anything in the container, and reports it with each running session. It treats the file as untrusted: anything larger than a few kilobytes or not one of the three names is ignored.
 
+The first message you send Claude, unless it is a slash command, also becomes the session's title: the hook keeps it, cut to 80 characters, in `~/.anvil/title.json` and adds it to the activity file. The runner passes it on without line breaks and cut to 100 characters, and the API names the session after it unless you have chosen a name. Clearing the name you chose goes back to that title. Sessions are listed by name, with their repository and branch.
+
 Every few seconds the API compares its running sessions with the runner's. It stores the activity and when it last changed, and marks a session `Stopped` when its container has exited or is gone, for example after `/exit` in Claude Code. The browser shows the activity and lists sessions that need you first.
 
 ## Changes
