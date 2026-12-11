@@ -1,6 +1,8 @@
 using Anvil.Runner.GitHub;
+using Anvil.Runner.Ports;
 using Anvil.Runner.Sessions;
 using Anvil.Runner.Terminal;
+using Anvil.Runner.Tests.Ports;
 using Anvil.Runner.Tests.Terminal;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -17,6 +19,8 @@ public sealed class RunnerApiFactory : WebApplicationFactory<Program>
 
     internal FakeGitHubRepositorySource GitHub { get; } = new();
 
+    internal EchoPorts Ports { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("Runner:ApiKey", ApiKey);
@@ -27,6 +31,7 @@ public sealed class RunnerApiFactory : WebApplicationFactory<Program>
             services.Replace(ServiceDescriptor.Singleton<ISessionRuntime, InMemorySessionRuntime>());
             services.Replace(ServiceDescriptor.Singleton<ITerminalAttacher>(Terminals));
             services.Replace(ServiceDescriptor.Singleton<IGitHubRepositorySource>(GitHub));
+            services.Replace(ServiceDescriptor.Singleton<ISessionPorts>(Ports));
         });
     }
 }

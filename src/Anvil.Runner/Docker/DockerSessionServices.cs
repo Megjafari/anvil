@@ -1,3 +1,4 @@
+using Anvil.Runner.Ports;
 using Anvil.Runner.Sessions;
 using Anvil.Runner.Terminal;
 using Docker.DotNet;
@@ -16,6 +17,7 @@ public static class DockerSessionServices
         services.AddSingleton<SessionActivityReader>();
         services.AddSingleton<ISessionRuntime, DockerSessionRuntime>();
         services.AddSingleton<ITerminalAttacher, DockerTerminalAttacher>();
+        services.AddSingleton<ISessionPorts, DockerSessionPorts>();
         return services;
     }
 }

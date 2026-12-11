@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using Anvil.Api.Access;
 using Anvil.Api.Live;
 using Anvil.Api.Persistence;
+using Anvil.Api.Preview;
 using Anvil.Api.Repositories;
 using Anvil.Api.Runner;
 using Anvil.Api.Sessions;
@@ -70,6 +71,13 @@ builder.Services.AddTailscaleAccess(access);
 builder.Services.AddSignalR()
     .AddJsonProtocol(options => options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddSingleton<WebSocketRelay>();
+builder.Services.AddOptions<PreviewOptions>()
+    .BindConfiguration(PreviewOptions.SectionName)
+    .Validate(options => options.HasValidUrl, "The preview URL must be an http or https URL.")
+    .ValidateOnStart();
+builder.Services.AddSingleton<SessionPreview>();
+builder.Services.AddHttpForwarder();
+var preview = builder.Configuration.GetSection(PreviewOptions.SectionName).Get<PreviewOptions>() ?? new PreviewOptions();
 builder.Services.AddProblemDetails();
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
@@ -82,8 +90,10 @@ await using (var scope = app.Services.CreateAsyncScope())
 }
 
 app.UseExceptionHandler();
+app.UseSessionPreview(preview.Port);
 app.RefuseOtherSites();
 app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(30) });
+app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -98,7 +108,8 @@ app.MapGroup("/api")
     .MapRepositoryEndpoints()
     .MapSessionEndpoints()
     .MapRunEndpoints()
-    .MapTerminalEndpoints();
+    .MapTerminalEndpoints()
+    .MapPreviewEndpoints();
 app.MapHub<SessionHub>(SessionHub.Path);
 
 await app.RunAsync();

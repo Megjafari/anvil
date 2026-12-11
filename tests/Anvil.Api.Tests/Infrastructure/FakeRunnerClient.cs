@@ -184,4 +184,11 @@ internal sealed class FakeRunnerClient : IRunnerClient
         TerminalFactory is { } factory
             ? factory(sessionId, columns, rows, cancellationToken)
             : Task.FromException<WebSocket>(new WebSocketException("No terminal configured."));
+
+    public Func<Guid, int, CancellationToken, Task<WebSocket>>? PortFactory { get; set; }
+
+    public Task<WebSocket> ConnectPortAsync(Guid sessionId, int port, CancellationToken cancellationToken) =>
+        PortFactory is { } factory
+            ? factory(sessionId, port, cancellationToken)
+            : Task.FromException<WebSocket>(new WebSocketException("Nothing listens on the port."));
 }

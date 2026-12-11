@@ -144,17 +144,23 @@ public sealed class RunnerClient(HttpClient http, IOptions<RunnerOptions> option
     public Task DeleteSessionAsync(Guid sessionId, CancellationToken cancellationToken) =>
         SendIgnoringNotFoundAsync(HttpMethod.Delete, SessionPath(sessionId), cancellationToken);
 
-    public async Task<WebSocket> ConnectTerminalAsync(
+    public Task<WebSocket> ConnectTerminalAsync(
         Guid sessionId,
         int columns,
         int rows,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken) =>
+        ConnectAsync(WebSocketUri($"{SessionPath(sessionId)}/terminal", $"columns={columns}&rows={rows}"), cancellationToken);
+
+    public Task<WebSocket> ConnectPortAsync(Guid sessionId, int port, CancellationToken cancellationToken) =>
+        ConnectAsync(WebSocketUri($"{SessionPath(sessionId)}/ports/{port}", string.Empty), cancellationToken);
+
+    private async Task<WebSocket> ConnectAsync(Uri uri, CancellationToken cancellationToken)
     {
         var socket = new ClientWebSocket();
         socket.Options.SetRequestHeader(ApiKeyHeader, _options.ApiKey);
         try
         {
-            await socket.ConnectAsync(TerminalUri(sessionId, columns, rows), cancellationToken);
+            await socket.ConnectAsync(uri, cancellationToken);
             return socket;
         }
         catch
@@ -174,11 +180,11 @@ public sealed class RunnerClient(HttpClient http, IOptions<RunnerOptions> option
         }
     }
 
-    private Uri TerminalUri(Guid sessionId, int columns, int rows)
+    private Uri WebSocketUri(string path, string query)
     {
-        var builder = new UriBuilder(new Uri(new Uri(_options.BaseUrl), $"{SessionPath(sessionId)}/terminal"))
+        var builder = new UriBuilder(new Uri(new Uri(_options.BaseUrl), path))
         {
-            Query = $"columns={columns}&rows={rows}",
+            Query = query,
         };
         builder.Scheme = builder.Scheme == Uri.UriSchemeHttps ? "wss" : "ws";
         return builder.Uri;
