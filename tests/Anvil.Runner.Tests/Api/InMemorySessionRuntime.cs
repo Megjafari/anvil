@@ -11,6 +11,8 @@ internal sealed class InMemorySessionRuntime : ISessionRuntime
 
     public ConcurrentDictionary<SessionId, string> Images { get; } = new();
 
+    public Func<IList<string>, string>? CommandOutput { get; set; }
+
     public Task<Session> StartAsync(SessionId id, RepositoryUrl repository, string image, CancellationToken cancellationToken)
     {
         Images[id] = image;
@@ -31,7 +33,7 @@ internal sealed class InMemorySessionRuntime : ISessionRuntime
         int maximumBytes,
         TimeSpan timeout,
         CancellationToken cancellationToken) =>
-        Task.FromResult(_sessions.ContainsKey(id) ? (command.Count > 3 ? "ok\n" : "complete\na\0\n\nabc1234\tFix it\0\ndiff --git a/a b/a\n") : null);
+        Task.FromResult(_sessions.ContainsKey(id) ? CommandOutput?.Invoke(command) ?? (command.Count > 3 ? "ok\n" : "complete\na\0\n\nabc1234\tFix it\0\ndiff --git a/a b/a\n") : null);
 
     public Task<bool> StopAsync(SessionId id, CancellationToken cancellationToken) =>
         Task.FromResult(_sessions.TryRemove(id, out _));
