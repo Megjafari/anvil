@@ -104,6 +104,20 @@ A repository can have a build and a test command. The runs view starts them in t
 
 Each run is a directory under `~/.anvil/runs` in the session's home volume with its output, exit code and times, so it goes on when the browser disconnects and is still there afterwards. The last 20 are kept, with at most 5 MiB of output each. One run goes at a time, in a process group of its own, so stopping it stops what it started too. A run that was going when the session stopped shows as stopped. While one is going, the browser asks for its output every 1.5 seconds.
 
+## Checkpoints
+
+A checkpoint is the session's files as they were at one moment: changed, new and staged files, but not files git ignores, such as `node_modules`. `anvil-checkpoint` in the agent image saves one each time you send Claude a message, before Claude acts on it and named after the message, and the checkpoints view saves one when you ask. A checkpoint that would equal the last one is not saved again.
+
+Each is a commit object under `refs/anvil/checkpoints/<milliseconds>`, made with a separate copy of the index, so saving one never touches the files, the staging area, HEAD or the stash, and never waits for a lock Claude holds. Its first parent is HEAD at that moment and its second records what was staged. Nothing pushes these refs, and the last 50 are kept.
+
+Before restoring, the view lists every file a restore would bring back, remove or change back, and how many commits were made since. Restoring then:
+
+- saves the current state as a checkpoint first, so a restore can be undone
+- puts back the files and what was staged, and removes files that came after the checkpoint, except ignored ones
+- leaves HEAD and the commits alone, so nothing is rewritten and a pushed branch never needs a forced push; undoing commits shows up as changes you can commit
+
+The API refuses to restore while Claude is working, since Claude would go on editing files that are being replaced. A session from an image without `anvil-checkpoint` gets checkpoints once it is stopped and started again.
+
 ## Preview
 
 A session can run a dev server, such as `npm run dev` on port 5173, and you can open it from a browser. On the session page you choose the port, and the preview address shows it: `https://<server>.<tailnet>.ts.net:8443` with Compose, `https://anvil-preview.<tailnet>.ts.net` on Kubernetes. One port of one session is previewed at a time, chosen in memory, so after the API restarts you choose it again.

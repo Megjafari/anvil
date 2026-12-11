@@ -14,6 +14,7 @@ export const routes: RouteObject[] = [
       { path: "sessions/:sessionId", element: <SessionPage view="terminal" /> },
       { path: "sessions/:sessionId/changes", element: <SessionPage view="changes" /> },
       { path: "sessions/:sessionId/runs", element: <SessionPage view="runs" /> },
+      { path: "sessions/:sessionId/checkpoints", element: <SessionPage view="checkpoints" /> },
       { path: "*", element: <NotFoundPage /> },
     ],
   },

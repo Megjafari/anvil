@@ -45,6 +45,7 @@ app.MapGroup("/sessions")
     .AddEndpointFilter<ApiKeyEndpointFilter>()
     .MapSessionEndpoints()
     .MapRunEndpoints()
+    .MapCheckpointEndpoints()
     .MapTerminalEndpoints()
     .MapPortEndpoints();
 app.MapGroup("/github")

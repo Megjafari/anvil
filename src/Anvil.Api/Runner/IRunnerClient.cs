@@ -29,6 +29,18 @@ public interface IRunnerClient
     // False when the session is not running or has no such run.
     Task<bool> StopRunAsync(Guid sessionId, Guid runId, CancellationToken cancellationToken);
 
+    // Null when the session is not running. The checkpoint methods throw CheckpointsUnavailableException for a session
+    // whose image has none.
+    Task<IReadOnlyList<RunnerCheckpoint>?> ListCheckpointsAsync(Guid sessionId, CancellationToken cancellationToken);
+
+    Task<RunnerCreatedCheckpoint?> CreateCheckpointAsync(Guid sessionId, CancellationToken cancellationToken);
+
+    // Null when the session is not running or has no such checkpoint.
+    Task<RunnerCheckpointChanges?> FindCheckpointChangesAsync(Guid sessionId, string checkpointId, CancellationToken cancellationToken);
+
+    // False when the session is not running or has no such checkpoint.
+    Task<bool> RestoreCheckpointAsync(Guid sessionId, string checkpointId, CancellationToken cancellationToken);
+
     // False when the session is not running.
     Task<bool> SendInputAsync(Guid sessionId, string text, CancellationToken cancellationToken);
 

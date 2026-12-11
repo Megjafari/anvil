@@ -153,6 +153,38 @@ internal sealed class FakeRunnerClient : IRunnerClient
         return Task.FromResult(Runs.Any(run => run.SessionId == sessionId && run.RunId == runId));
     }
 
+    public ConcurrentQueue<(Guid SessionId, string CheckpointId)> Restores { get; } = new();
+
+    public bool CheckpointsOutdated { get; set; }
+
+    public Task<IReadOnlyList<RunnerCheckpoint>?> ListCheckpointsAsync(Guid sessionId, CancellationToken cancellationToken) =>
+        Checkpoint<IReadOnlyList<RunnerCheckpoint>>(
+            sessionId,
+            [new RunnerCheckpoint("1765400000000", "Before: add dark mode", DateTimeOffset.FromUnixTimeMilliseconds(1765400000000))]);
+
+    public Task<RunnerCreatedCheckpoint?> CreateCheckpointAsync(Guid sessionId, CancellationToken cancellationToken) =>
+        Checkpoint(sessionId, new RunnerCreatedCheckpoint("1765400001000"));
+
+    public Task<RunnerCheckpointChanges?> FindCheckpointChangesAsync(Guid sessionId, string checkpointId, CancellationToken cancellationToken) =>
+        Checkpoint(sessionId, checkpointId == "1765400000000" ? new RunnerCheckpointChanges(1, [new RunnerCheckpointFile("M", "a.txt")]) : null);
+
+    public async Task<bool> RestoreCheckpointAsync(Guid sessionId, string checkpointId, CancellationToken cancellationToken)
+    {
+        var found = await FindCheckpointChangesAsync(sessionId, checkpointId, cancellationToken) is not null;
+        if (found)
+        {
+            Restores.Enqueue((sessionId, checkpointId));
+        }
+
+        return found;
+    }
+
+    private Task<T?> Checkpoint<T>(Guid sessionId, T? value)
+        where T : class =>
+        CheckpointsOutdated
+            ? Task.FromException<T?>(new CheckpointsUnavailableException("Stop and start the session to use checkpoints."))
+            : Task.FromResult(Containers.TryGetValue(sessionId, out var container) && container.State == "Running" ? value : null);
+
     public ConcurrentQueue<(Guid SessionId, string Text)> Inputs { get; } = new();
 
     public Task<bool> SendInputAsync(Guid sessionId, string text, CancellationToken cancellationToken)

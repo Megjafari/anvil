@@ -1,5 +1,6 @@
 import { vi } from "vitest";
 import type { GitHubRepository, Repository, RepositoryChanges, RepositoryDefinition } from "../api/repositories";
+import type { Checkpoint, CheckpointChanges } from "../api/checkpoints";
 import type { Preview } from "../api/preview";
 import type { Run, RunKind } from "../api/runs";
 import type { Session, SessionActivity, SessionState } from "../api/sessions";
@@ -25,6 +26,9 @@ export class FakeAnvilApi {
   patchIsTruncated = false;
   runs: Run[] = [];
   runOutput = "";
+  checkpoints: Checkpoint[] = [];
+  checkpointChanges: CheckpointChanges = { commitsSince: 0, files: [] };
+  readonly restoredCheckpoints: string[] = [];
   preview: Preview = { url: "https://anvil.test:8443", sessionId: null, port: null };
   stagedPaths: string[] = [];
   commits: { hash: string; subject: string }[] = [];
@@ -59,6 +63,10 @@ export class FakeAnvilApi {
     ["POST", new RegExp(`^/api/sessions/${guid}/start$`), (_, match) => this.changeState(match[1], "Starting")],
     ["POST", new RegExp(`^/api/sessions/${guid}/stop$`), (_, match) => this.changeState(match[1], "Stopped")],
     ["DELETE", new RegExp(`^/api/sessions/${guid}$`), (_, match) => this.deleteSession(match[1] ?? "")],
+    ["GET", new RegExp(`^/api/sessions/${guid}/checkpoints$`), () => json(this.checkpoints)],
+    ["POST", new RegExp(`^/api/sessions/${guid}/checkpoints$`), () => this.saveCheckpoint("Saved by you")],
+    ["GET", new RegExp(`^/api/sessions/${guid}/checkpoints/(\\d+)/changes$`), () => json(this.checkpointChanges)],
+    ["POST", new RegExp(`^/api/sessions/${guid}/checkpoints/(\\d+)/restore$`), (_, match) => this.restoreCheckpoint(match[2] ?? "")],
     ["GET", /^\/api\/preview$/, () => json(this.preview)],
     ["PUT", new RegExp(`^/api/sessions/${guid}/preview$`), (request, match) => this.showPreview(request, match[1] ?? "")],
     ["DELETE", /^\/api\/preview$/, () => this.closePreview()],
@@ -219,6 +227,18 @@ export class FakeAnvilApi {
       ...this.runs,
     ];
     return json({ id });
+  }
+
+  private saveCheckpoint(label: string): Response {
+    const id = String(1765400000000 + this.checkpoints.length * 1000);
+    this.checkpoints = [{ id, label, createdAt: new Date(Number(id)).toISOString() }, ...this.checkpoints];
+    return json({ id });
+  }
+
+  private restoreCheckpoint(checkpointId: string): Response {
+    this.restoredCheckpoints.push(checkpointId);
+    this.saveCheckpoint("Before restoring");
+    return new Response(null, { status: 204 });
   }
 
   private async showPreview(request: Request, sessionId: string): Promise<Response> {

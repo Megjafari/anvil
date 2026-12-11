@@ -99,6 +99,63 @@ public sealed class RunnerClient(HttpClient http, IOptions<RunnerOptions> option
         return true;
     }
 
+    public Task<IReadOnlyList<RunnerCheckpoint>?> ListCheckpointsAsync(Guid sessionId, CancellationToken cancellationToken) =>
+        CheckpointAsync<IReadOnlyList<RunnerCheckpoint>>(HttpMethod.Get, $"{SessionPath(sessionId)}/checkpoints", cancellationToken);
+
+    public Task<RunnerCreatedCheckpoint?> CreateCheckpointAsync(Guid sessionId, CancellationToken cancellationToken) =>
+        CheckpointAsync<RunnerCreatedCheckpoint>(HttpMethod.Post, $"{SessionPath(sessionId)}/checkpoints", cancellationToken);
+
+    public Task<RunnerCheckpointChanges?> FindCheckpointChangesAsync(Guid sessionId, string checkpointId, CancellationToken cancellationToken) =>
+        CheckpointAsync<RunnerCheckpointChanges>(
+            HttpMethod.Get,
+            $"{SessionPath(sessionId)}/checkpoints/{Uri.EscapeDataString(checkpointId)}/changes",
+            cancellationToken);
+
+    public async Task<bool> RestoreCheckpointAsync(Guid sessionId, string checkpointId, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(
+            HttpMethod.Post,
+            $"{SessionPath(sessionId)}/checkpoints/{Uri.EscapeDataString(checkpointId)}/restore");
+        using var response = await SendCheckpointRequestAsync(request, cancellationToken);
+        return response is not null;
+    }
+
+    private async Task<T?> CheckpointAsync<T>(HttpMethod method, string path, CancellationToken cancellationToken)
+        where T : class
+    {
+        using var request = new HttpRequestMessage(method, path);
+        using var response = await SendCheckpointRequestAsync(request, cancellationToken);
+        return response is null ? null : await response.Content.ReadFromJsonAsync<T>(cancellationToken);
+    }
+
+    // Null when the runner answers not found.
+    private async Task<HttpResponseMessage?> SendCheckpointRequestAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        var response = await http.SendAsync(request, cancellationToken);
+        try
+        {
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                response.Dispose();
+                return null;
+            }
+
+            if (response.StatusCode == HttpStatusCode.Conflict)
+            {
+                var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(cancellationToken);
+                throw new CheckpointsUnavailableException(problem?.Detail ?? "The session has no checkpoints.");
+            }
+
+            response.EnsureSuccessStatusCode();
+            return response;
+        }
+        catch
+        {
+            response.Dispose();
+            throw;
+        }
+    }
+
     private async Task<T?> GetOrNullAsync<T>(string path, CancellationToken cancellationToken)
         where T : class
     {

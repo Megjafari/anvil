@@ -21,6 +21,10 @@ Each repository chooses its toolchain, and the runner starts its sessions from t
 
 `/etc/claude-code/managed-settings.json` turns off Claude Code's attribution, so commits and pull requests from sessions carry no co-author trailer, generated-with line or session link. It turns off Claude Code's mouse-wheel acceleration, so the browser terminal, which sends one wheel event per row, scrolls the conversation evenly with a swipe or the mouse wheel. It also registers Claude Code hooks that call `anvil-activity` with `Idle`, `Working` or `WaitingForInput`. A turn that ends in an error, such as a revoked login, counts as `WaitingForInput`, since it needs you. It writes the activity and the time to `~/.anvil/activity.json`, which the runner reads.
 
+## Checkpoints
+
+`anvil-checkpoint` saves and restores the workspace, as described in [docs/architecture.md](../docs/architecture.md#checkpoints). A `UserPromptSubmit` hook calls it before Claude Code acts on each message, and never holds Claude Code up when it fails.
+
 ## Git
 
 The runner passes the owner's git name and email as `GIT_AUTHOR_*` and `GIT_COMMITTER_*` when they are configured, so commits in a session carry them.
