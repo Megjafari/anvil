@@ -54,7 +54,7 @@ public static class PreviewProxy
         return context.Response.WriteAsync(message);
     }
 
-    // The app in the session has no need for the user's login, name or picture.
+    // The app in the session has no need for the user's login, name or picture, nor for Anvil's address.
     private sealed class WithoutTailscaleHeaders : HttpTransformer
     {
         public override async ValueTask TransformRequestAsync(
@@ -64,6 +64,9 @@ public static class PreviewProxy
             CancellationToken cancellationToken)
         {
             await base.TransformRequestAsync(httpContext, proxyRequest, destinationPrefix, cancellationToken);
+
+            // localhost:<port>, as dev servers such as Vite only answer their own host names.
+            proxyRequest.Headers.Host = null;
             var tailscale = proxyRequest.Headers
                 .Select(header => header.Key)
                 .Where(name => name.StartsWith("Tailscale-", StringComparison.OrdinalIgnoreCase))
