@@ -10,6 +10,7 @@ import { useMediaQuery } from "../../ui/useMediaQuery";
 import { useVisibleViewport } from "../../ui/useVisibleViewport";
 import { useRepositories } from "../repositories/repositoryQueries";
 import { ChangesView } from "../changes/ChangesView";
+import { CheckpointsView } from "../checkpoints/CheckpointsView";
 import { RunsView } from "../runs/RunsView";
 import { TerminalView } from "../terminal/TerminalView";
 import { describeSessionState } from "./sessionLifecycle";
@@ -17,7 +18,8 @@ import { useRestartSession, useSession } from "./sessionQueries";
 import { SessionStateBadge } from "./SessionStateBadge";
 import { useRepositoryNames } from "./useRepositoryNames";
 
-type SessionView = "terminal" | "changes" | "runs";
+type SessionView = "terminal" | "changes" | "runs" | "checkpoints";
+type PanelView = Exclude<SessionView, "terminal">;
 
 export function SessionPage({ view }: { readonly view: SessionView }) {
   const { sessionId = "" } = useParams();
@@ -59,18 +61,19 @@ function SessionScreen({ sessionId, view }: { readonly sessionId: string; readon
     return <MissingSession />;
   }
 
-  // Beside the terminal there is always a panel, the changes unless you chose the runs.
-  const panel = view === "runs" ? "runs" : "changes";
-  const panelView =
-    panel === "runs" ? (
+  // Beside the terminal there is always a panel, the changes unless you chose another.
+  const panel: PanelView = view === "terminal" ? "changes" : view;
+  const panelView = {
+    changes: <ChangesView key={session.data.id} sessionId={session.data.id} activity={session.data.activity} />,
+    runs: (
       <RunsView
         key={session.data.id}
         sessionId={session.data.id}
         repository={repositories?.find((repository) => repository.id === session.data?.repositoryId)}
       />
-    ) : (
-      <ChangesView key={session.data.id} sessionId={session.data.id} activity={session.data.activity} />
-    );
+    ),
+    checkpoints: <CheckpointsView key={session.data.id} sessionId={session.data.id} activity={session.data.activity} />,
+  }[panel];
 
   return (
     <>
@@ -81,13 +84,13 @@ function SessionScreen({ sessionId, view }: { readonly sessionId: string; readon
         <div className="flex min-h-0 flex-1">
           <TerminalView key={session.data.id} sessionId={session.data.id} />
           <aside aria-label="Review" className="flex min-h-0 w-[28rem] shrink-0 flex-col border-l border-line/70 xl:w-[36rem]">
-            <SessionTabs sessionId={session.data.id} view={panel} views={["changes", "runs"]} />
+            <SessionTabs sessionId={session.data.id} view={panel} views={["changes", "runs", "checkpoints"]} />
             {panelView}
           </aside>
         </div>
       ) : (
         <>
-          <SessionTabs sessionId={session.data.id} view={view} views={["terminal", "changes", "runs"]} />
+          <SessionTabs sessionId={session.data.id} view={view} views={["terminal", "changes", "runs", "checkpoints"]} />
           {view === "terminal" ? <TerminalView key={session.data.id} sessionId={session.data.id} /> : panelView}
         </>
       )}
@@ -95,7 +98,12 @@ function SessionScreen({ sessionId, view }: { readonly sessionId: string; readon
   );
 }
 
-const viewLabels: Readonly<Record<SessionView, string>> = { terminal: "Terminal", changes: "Changes", runs: "Runs" };
+const viewLabels: Readonly<Record<SessionView, string>> = {
+  terminal: "Terminal",
+  changes: "Changes",
+  runs: "Runs",
+  checkpoints: "Checkpoints",
+};
 
 interface SessionTabsProps {
   readonly sessionId: string;

@@ -108,6 +108,7 @@ app.MapGroup("/api")
     .MapRepositoryEndpoints()
     .MapSessionEndpoints()
     .MapRunEndpoints()
+    .MapCheckpointEndpoints()
     .MapTerminalEndpoints()
     .MapPreviewEndpoints();
 app.MapHub<SessionHub>(SessionHub.Path);

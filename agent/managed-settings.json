@@ -3,7 +3,14 @@
   "wheelScrollAccelerationEnabled": false,
   "hooks": {
     "SessionStart": [{ "hooks": [{ "type": "command", "command": "anvil-activity Idle" }] }],
-    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "anvil-activity Working" }] }],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          { "type": "command", "command": "anvil-activity Working" },
+          { "type": "command", "command": "anvil-checkpoint prompt > /dev/null 2>&1 || true", "timeout": 30 }
+        ]
+      }
+    ],
     "PreToolUse": [{ "matcher": "*", "hooks": [{ "type": "command", "command": "anvil-activity Working" }] }],
     "PostToolUse": [{ "matcher": "*", "hooks": [{ "type": "command", "command": "anvil-activity Working" }] }],
     "Notification": [
