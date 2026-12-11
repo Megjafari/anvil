@@ -8,6 +8,9 @@ public sealed class RepositoryService(AnvilDbContext db, TimeProvider time)
     public async Task<IReadOnlyList<Repository>> ListAsync(CancellationToken cancellationToken) =>
         await db.Repositories.AsNoTracking().OrderBy(repository => repository.Name).ToListAsync(cancellationToken);
 
+    public Task<Repository?> FindAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Repositories.AsNoTracking().SingleOrDefaultAsync(repository => repository.Id == id, cancellationToken);
+
     public async Task<RegistrationResult> RegisterAsync(RepositoryDefinition definition, CancellationToken cancellationToken)
     {
         var errors = definition.Validate();

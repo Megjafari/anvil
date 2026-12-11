@@ -10,13 +10,14 @@ import { useMediaQuery } from "../../ui/useMediaQuery";
 import { useVisibleViewport } from "../../ui/useVisibleViewport";
 import { useRepositories } from "../repositories/repositoryQueries";
 import { ChangesView } from "../changes/ChangesView";
+import { RunsView } from "../runs/RunsView";
 import { TerminalView } from "../terminal/TerminalView";
 import { describeSessionState } from "./sessionLifecycle";
 import { useRestartSession, useSession } from "./sessionQueries";
 import { SessionStateBadge } from "./SessionStateBadge";
 import { useRepositoryNames } from "./useRepositoryNames";
 
-type SessionView = "terminal" | "changes";
+type SessionView = "terminal" | "changes" | "runs";
 
 export function SessionPage({ view }: { readonly view: SessionView }) {
   const { sessionId = "" } = useParams();
@@ -34,7 +35,8 @@ export function SessionPage({ view }: { readonly view: SessionView }) {
 
 function SessionScreen({ sessionId, view }: { readonly sessionId: string; readonly view: SessionView }) {
   const session = useSession(sessionId);
-  const repositoryNames = useRepositoryNames(useRepositories().data);
+  const repositories = useRepositories().data;
+  const repositoryNames = useRepositoryNames(repositories);
   // Wide enough for the terminal and the changes side by side.
   const wide = useMediaQuery("(min-width: 1024px)");
 
@@ -57,41 +59,74 @@ function SessionScreen({ sessionId, view }: { readonly sessionId: string; readon
     return <MissingSession />;
   }
 
+  // Beside the terminal there is always a panel, the changes unless you chose the runs.
+  const panel = view === "runs" ? "runs" : "changes";
+  const panelView =
+    panel === "runs" ? (
+      <RunsView
+        key={session.data.id}
+        sessionId={session.data.id}
+        repository={repositories?.find((repository) => repository.id === session.data?.repositoryId)}
+      />
+    ) : (
+      <ChangesView key={session.data.id} sessionId={session.data.id} activity={session.data.activity} />
+    );
+
   return (
     <>
-      <SessionHeader
-        title={repositoryNames.get(session.data.repositoryId) ?? "Session"}
-        session={session.data}
-        view={wide ? undefined : view}
-      />
-      {session.data.state === "Running" ? (
-        wide ? (
-          <div className="flex min-h-0 flex-1">
-            <TerminalView key={session.data.id} sessionId={session.data.id} />
-            <aside aria-label="Changes" className="flex min-h-0 w-[28rem] shrink-0 flex-col border-l border-line/70 xl:w-[36rem]">
-              <ChangesView key={session.data.id} sessionId={session.data.id} activity={session.data.activity} />
-            </aside>
-          </div>
-        ) : view === "changes" ? (
-          <ChangesView key={session.data.id} sessionId={session.data.id} activity={session.data.activity} />
-        ) : (
-          <TerminalView key={session.data.id} sessionId={session.data.id} />
-        )
-      ) : (
+      <SessionHeader title={repositoryNames.get(session.data.repositoryId) ?? "Session"} session={session.data} />
+      {session.data.state !== "Running" ? (
         <SessionPlaceholder session={session.data} />
+      ) : wide ? (
+        <div className="flex min-h-0 flex-1">
+          <TerminalView key={session.data.id} sessionId={session.data.id} />
+          <aside aria-label="Review" className="flex min-h-0 w-[28rem] shrink-0 flex-col border-l border-line/70 xl:w-[36rem]">
+            <SessionTabs sessionId={session.data.id} view={panel} views={["changes", "runs"]} />
+            {panelView}
+          </aside>
+        </div>
+      ) : (
+        <>
+          <SessionTabs sessionId={session.data.id} view={view} views={["terminal", "changes", "runs"]} />
+          {view === "terminal" ? <TerminalView key={session.data.id} sessionId={session.data.id} /> : panelView}
+        </>
       )}
     </>
+  );
+}
+
+const viewLabels: Readonly<Record<SessionView, string>> = { terminal: "Terminal", changes: "Changes", runs: "Runs" };
+
+interface SessionTabsProps {
+  readonly sessionId: string;
+  readonly view: SessionView;
+  readonly views: readonly SessionView[];
+}
+
+function SessionTabs({ sessionId, view, views }: SessionTabsProps) {
+  return (
+    <nav aria-label="Session" className="flex shrink-0 gap-1 border-b border-line/70 bg-surface/60 p-1">
+      {views.map((candidate) => (
+        <Link
+          key={candidate}
+          to={candidate === "terminal" ? `/sessions/${sessionId}` : `/sessions/${sessionId}/${candidate}`}
+          replace
+          aria-current={candidate === view ? "page" : undefined}
+          className="flex min-h-10 flex-1 items-center justify-center rounded-lg text-sm font-medium text-muted transition-colors hover:text-ink aria-[current=page]:bg-raised aria-[current=page]:text-ink"
+        >
+          {viewLabels[candidate]}
+        </Link>
+      ))}
+    </nav>
   );
 }
 
 interface SessionHeaderProps {
   readonly title: string;
   readonly session?: Session;
-  // Without a view both are on screen, so there is nothing to switch to.
-  readonly view?: SessionView;
 }
 
-function SessionHeader({ title, session, view }: SessionHeaderProps) {
+function SessionHeader({ title, session }: SessionHeaderProps) {
   return (
     <header className="flex items-center gap-2 border-b border-line/70 bg-surface/90 px-2 py-1.5 backdrop-blur-md">
       <Link
@@ -108,15 +143,6 @@ function SessionHeader({ title, session, view }: SessionHeaderProps) {
           <span className="hidden truncate font-mono text-xs text-muted sm:inline">anvil/{session.id.replaceAll("-", "")}</span>
         )}
       </div>
-      {session?.state === "Running" && view && (
-        <Link
-          to={view === "changes" ? `/sessions/${session.id}` : `/sessions/${session.id}/changes`}
-          replace
-          className="inline-flex min-h-11 shrink-0 items-center rounded-xl px-3 text-sm font-medium text-accent transition-colors hover:bg-raised active:bg-raised"
-        >
-          {view === "changes" ? "Terminal" : "Changes"}
-        </Link>
-      )}
     </header>
   );
 }

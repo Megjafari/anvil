@@ -72,6 +72,74 @@ public sealed class DockerSessionRuntimeTests
     }
 
     [Fact]
+    public async Task Runs_KeepBothStreamsAndTheExitCode()
+    {
+        await using var session = DockerTestSession.CreateOrSkip();
+        await session.StartAsync();
+
+        var started = await session.Runtime.StartRunAsync(session.Id, "Test", "pwd; echo \"it's $((1+1))\"; echo oops >&2; exit 3", Cancellation);
+        var result = await FinishedAsync(session, started!.Value.Id);
+        var listed = await session.Runtime.ListRunsAsync(session.Id, Cancellation);
+
+        Assert.True(started.Value.Started);
+        Assert.Equal((RunState.Finished, 3), (result.Run.State, result.Run.ExitCode));
+        Assert.Equal("/workspace\nit's 2\noops\n", result.Output);
+        Assert.False(result.IsTruncated);
+        Assert.NotNull(result.Run.FinishedAt);
+        Assert.Equal(result.Run, Assert.Single(listed ?? []));
+        Assert.Null(await session.Runtime.ReadRunAsync(session.Id, Guid.NewGuid().ToString("N"), Cancellation));
+    }
+
+    [Fact]
+    public async Task Runs_GoOneAtATimeAndStopWithWhatTheyStarted()
+    {
+        await using var session = DockerTestSession.CreateOrSkip();
+        await session.StartAsync();
+
+        var first = await session.Runtime.StartRunAsync(session.Id, "Build", "echo going; sleep 300 & wait", Cancellation);
+        var second = await session.Runtime.StartRunAsync(session.Id, "Test", "echo never", Cancellation);
+        var running = await session.Runtime.ReadRunAsync(session.Id, first!.Value.Id, Cancellation);
+        var stopped = await session.Runtime.StopRunAsync(session.Id, first.Value.Id, Cancellation);
+        var after = await session.Runtime.ReadRunAsync(session.Id, first.Value.Id, Cancellation);
+        var third = await session.Runtime.StartRunAsync(session.Id, "Test", "true", Cancellation);
+
+        Assert.False(second?.Started);
+        Assert.Equal(RunState.Running, running?.Run.State);
+        Assert.True(stopped);
+        Assert.Equal((RunState.Interrupted, null), (after!.Run.State, after.Run.ExitCode));
+        Assert.Equal("", await session.ExecuteAsync("sh", "-c", "pgrep -x sleep || true"));
+        Assert.True(third?.Started);
+    }
+
+    [Fact]
+    public async Task Runs_CutOffLongOutputAndKeepTheLatest()
+    {
+        await using var session = DockerTestSession.CreateOrSkip();
+        await session.StartAsync();
+
+        var started = await session.Runtime.StartRunAsync(session.Id, "Test", "seq 1 1000000; echo the end; exit 4", Cancellation);
+        var result = await FinishedAsync(session, started!.Value.Id);
+
+        Assert.True(result.IsTruncated);
+        Assert.Equal(4, result.Run.ExitCode);
+        Assert.InRange(result.Output.Length, 1, 256 * 1024);
+    }
+
+    private static async Task<RunOutput> FinishedAsync(DockerTestSession session, string runId)
+    {
+        while (true)
+        {
+            var run = await session.Runtime.ReadRunAsync(session.Id, runId, Cancellation);
+            if (run is null or { Run.State: not RunState.Running })
+            {
+                return run ?? throw new InvalidOperationException("The run is gone.");
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(100), Cancellation);
+        }
+    }
+
+    [Fact]
     public async Task StartAsync_ReportsAnImageItCannotPull()
     {
         await using var session = DockerTestSession.CreateOrSkip();

@@ -48,17 +48,8 @@ public sealed class RunnerClient(HttpClient http, IOptions<RunnerOptions> option
             ?? throw new GitHubUnavailableException("The runner sent no repositories.");
     }
 
-    public async Task<RunnerDiff?> FindDiffAsync(Guid sessionId, CancellationToken cancellationToken)
-    {
-        using var response = await http.GetAsync($"{SessionPath(sessionId)}/diff", cancellationToken);
-        if (response.StatusCode == HttpStatusCode.NotFound)
-        {
-            return null;
-        }
-
-        response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<RunnerDiff>(cancellationToken);
-    }
+    public Task<RunnerDiff?> FindDiffAsync(Guid sessionId, CancellationToken cancellationToken) =>
+        GetOrNullAsync<RunnerDiff>($"{SessionPath(sessionId)}/diff", cancellationToken);
 
     public Task<RunnerGitResult?> ChangeFilesAsync(
         Guid sessionId,
@@ -72,6 +63,54 @@ public sealed class RunnerClient(HttpClient http, IOptions<RunnerOptions> option
 
     public Task<RunnerPushResult?> PushAsync(Guid sessionId, CancellationToken cancellationToken) =>
         PostAsync<RunnerPushResult>($"{SessionPath(sessionId)}/push", new { }, cancellationToken);
+
+    public async Task<RunnerStartedRun?> StartRunAsync(Guid sessionId, string name, string command, CancellationToken cancellationToken)
+    {
+        using var response = await http.PostAsJsonAsync($"{SessionPath(sessionId)}/runs", new { name, command }, cancellationToken);
+        if (response.StatusCode == HttpStatusCode.Conflict)
+        {
+            return new RunnerStartedRun(null);
+        }
+
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<RunnerStartedRun>(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<RunnerRun>?> ListRunsAsync(Guid sessionId, CancellationToken cancellationToken) =>
+        await GetOrNullAsync<List<RunnerRun>>($"{SessionPath(sessionId)}/runs", cancellationToken);
+
+    public Task<RunnerRunOutput?> FindRunAsync(Guid sessionId, Guid runId, CancellationToken cancellationToken) =>
+        GetOrNullAsync<RunnerRunOutput>($"{SessionPath(sessionId)}/runs/{runId:N}", cancellationToken);
+
+    public async Task<bool> StopRunAsync(Guid sessionId, Guid runId, CancellationToken cancellationToken)
+    {
+        using var response = await http.PostAsync($"{SessionPath(sessionId)}/runs/{runId:N}/stop", null, cancellationToken);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return false;
+        }
+
+        response.EnsureSuccessStatusCode();
+        return true;
+    }
+
+    private async Task<T?> GetOrNullAsync<T>(string path, CancellationToken cancellationToken)
+        where T : class
+    {
+        using var response = await http.GetAsync(path, cancellationToken);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<T>(cancellationToken);
+    }
 
     // Null when the session is not running.
     private async Task<T?> PostAsync<T>(string path, object body, CancellationToken cancellationToken)

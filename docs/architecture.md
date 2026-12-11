@@ -98,6 +98,12 @@ The changes page shows what a running session did since it branched off from the
 
 On a screen at least 1024 pixels wide the session page shows the terminal and the changes side by side; on a narrower one they are two views of the same page. The header names the session's branch, and the changes list the session's own commits, at most 50, newest first. Each file shows whether it is staged, partly staged, not staged or already committed in the session, and can be staged, unstaged or discarded after a confirmation. Discarding puts the file back as the last commit has it, or removes a new file; commits the session made stay. Commit takes only what is staged, and push is a separate step. Staging, commit and push run inside the session, with its own git identity and GitHub token. Push sends `HEAD` to the session's branch `anvil/<session-id>`, whatever branch is checked out, so Anvil never pushes to the default branch. Messages and paths are passed as arguments, never as part of the command, and paths must be relative and stay inside the repository. For GitHub repositories the page then links to a new pull request.
 
+## Runs
+
+A repository can have a build and a test command. The runs view starts them in the session's container, next to Claude and not in its terminal, so you can check Claude's work without interrupting it. The browser only says which of the two to run; the API looks the command up, so no endpoint takes a command to run from the browser. Setting one is a change to the repository.
+
+Each run is a directory under `~/.anvil/runs` in the session's home volume with its output, exit code and times, so it goes on when the browser disconnects and is still there afterwards. The last 20 are kept, with at most 5 MiB of output each. One run goes at a time, in a process group of its own, so stopping it stops what it started too. A run that was going when the session stopped shows as stopped. While one is going, the browser asks for its output every 1.5 seconds.
+
 ## Live updates
 
 Every change to a session, whether from a user action, a background start or the status check, is published as a session event inside the API. Observers receive the whole session after the change is saved, or its id when it is deleted. One observer is a SignalR hub at `/api/hubs/sessions` that sends `SessionChanged` and `SessionDeleted` to every connected browser. The Telegram bot is another observer of the same events.

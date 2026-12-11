@@ -43,6 +43,7 @@ app.MapGet("/healthz", () => TypedResults.Ok());
 app.MapGroup("/sessions")
     .AddEndpointFilter<ApiKeyEndpointFilter>()
     .MapSessionEndpoints()
+    .MapRunEndpoints()
     .MapTerminalEndpoints();
 app.MapGroup("/github")
     .AddEndpointFilter<ApiKeyEndpointFilter>()

@@ -30,7 +30,7 @@ describe("RepositoriesPage", () => {
     await user.click(screen.getByRole("button", { name: "Add repository" }));
 
     expect(await screen.findByText(".NET", { selector: "span" })).toBeInTheDocument();
-    expect(api.repositories[0]?.toolchain).toBe("DotNet");
+    expect(api.repositories[0]).toMatchObject({ toolchain: "DotNet", buildCommand: "dotnet build", testCommand: "dotnet test" });
   });
 
   it("renames a repository and changes its toolchain", async () => {
@@ -49,6 +49,22 @@ describe("RepositoriesPage", () => {
     expect(await screen.findByRole("button", { name: "Edit anvil" })).toBeInTheDocument();
     expect(screen.getByText(".NET and Node.js", { selector: "span" })).toBeInTheDocument();
     expect(api.repositories[0]).toMatchObject({ name: "anvil", toolchain: "Full" });
+  });
+
+  it("suggests a toolchain's commands but keeps your own", async () => {
+    const api = new FakeAnvilApi().install();
+    api.addRepository("shop");
+    renderApp("/repositories");
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: "Edit shop" }));
+    await user.type(screen.getByLabelText("Test command"), "make check");
+    await user.selectOptions(screen.getAllByLabelText("Toolchain").at(-1) as HTMLElement, "Node.js");
+    expect(screen.getByLabelText("Build command")).toHaveValue("npm run build");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByRole("button", { name: "Edit shop" })).toBeInTheDocument();
+    expect(api.repositories[0]).toMatchObject({ buildCommand: "npm run build", testCommand: "make check" });
   });
 
   it("refuses a name another repository has", async () => {
@@ -75,6 +91,8 @@ describe("RepositoriesPage", () => {
       name: "Test2",
       cloneUrl: "https://github.com/Megjafari/anvil.git",
       toolchain: "None",
+      buildCommand: null,
+      testCommand: null,
       createdAt: "2026-12-05T06:37:00Z",
     });
     api.addGitHubRepository("Megjafari/anvil");

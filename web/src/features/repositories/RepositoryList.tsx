@@ -1,6 +1,6 @@
 import { useState, type SubmitEvent } from "react";
 import { ApiError } from "../../api/http";
-import type { Repository, Toolchain } from "../../api/repositories";
+import { suggestedCommands, type Repository, type Toolchain } from "../../api/repositories";
 import { Button } from "../../ui/Button";
 import { ConfirmButton } from "../../ui/ConfirmButton";
 import { EmptyState } from "../../ui/EmptyState";
@@ -76,12 +76,22 @@ function RepositoryItem({ repository }: { readonly repository: Repository }) {
 function RepositoryEditor({ repository, onDone }: { readonly repository: Repository; readonly onDone: () => void }) {
   const [name, setName] = useState(repository.name);
   const [toolchain, setToolchain] = useState<Toolchain>(repository.toolchain);
+  const [buildCommand, setBuildCommand] = useState(repository.buildCommand ?? "");
+  const [testCommand, setTestCommand] = useState(repository.testCommand ?? "");
   const update = useUpdateRepository(repository.id);
   const nameError = update.error instanceof ApiError ? update.error.validationErrors.name?.[0] : undefined;
 
+  // Follows the toolchain until you write a command of your own.
+  const chooseToolchain = (next: Toolchain) => {
+    const [before, after] = [suggestedCommands[toolchain], suggestedCommands[next]];
+    setBuildCommand((current) => (current === "" || current === before.buildCommand ? after.buildCommand : current));
+    setTestCommand((current) => (current === "" || current === before.testCommand ? after.testCommand : current));
+    setToolchain(next);
+  };
+
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    update.mutate({ name: name.trim(), toolchain }, { onSuccess: onDone });
+    update.mutate({ name: name.trim(), toolchain, buildCommand, testCommand }, { onSuccess: onDone });
   };
 
   return (
@@ -103,11 +113,15 @@ function RepositoryEditor({ repository, onDone }: { readonly repository: Reposit
             <label htmlFor={`toolchain-${repository.id}`} className="text-muted">
               Toolchain
             </label>
-            <ToolchainSelect id={`toolchain-${repository.id}`} value={toolchain} onChange={setToolchain} />
+            <ToolchainSelect id={`toolchain-${repository.id}`} value={toolchain} onChange={chooseToolchain} />
           </div>
+          <CommandField label="Build command" value={buildCommand} onChange={setBuildCommand} />
+          <CommandField label="Test command" value={testCommand} onChange={setTestCommand} />
         </div>
         {nameError ? <p className="text-sm text-danger">{nameError}</p> : <ErrorMessage error={update.error} />}
-        <p className="text-xs text-muted">A new toolchain applies to sessions started from now on, and to stopped sessions when they start again.</p>
+        <p className="text-xs text-muted">
+          Commands run in the root of the repository, such as <code className="font-mono">cd web && npm test</code>. A new toolchain applies to sessions started from now on, and to stopped sessions when they start again.
+        </p>
         <div className="flex gap-2">
           <Button type="submit" variant="primary" size="compact" disabled={update.isPending || !name.trim()}>
             {update.isPending ? "Saving…" : "Save"}
@@ -118,5 +132,29 @@ function RepositoryEditor({ repository, onDone }: { readonly repository: Reposit
         </div>
       </form>
     </li>
+  );
+}
+
+interface CommandFieldProps {
+  readonly label: string;
+  readonly value: string;
+  readonly onChange: (command: string) => void;
+}
+
+function CommandField({ label, value, onChange }: CommandFieldProps) {
+  return (
+    <label className="flex flex-col gap-1.5 text-sm">
+      <span className="text-muted">{label}</span>
+      <input
+        className={`${inputClasses} font-mono`}
+        value={value}
+        onChange={(event) => { onChange(event.target.value); }}
+        placeholder="None"
+        maxLength={1000}
+        autoCapitalize="none"
+        autoComplete="off"
+        spellCheck={false}
+      />
+    </label>
   );
 }

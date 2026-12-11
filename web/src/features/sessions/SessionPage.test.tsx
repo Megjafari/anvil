@@ -27,10 +27,11 @@ describe("SessionPage", () => {
     renderApp(`/sessions/${session.id}`);
 
     expect(await screen.findByText(`Terminal for ${session.id}`)).toBeInTheDocument();
-    expect(screen.getByRole("complementary", { name: "Changes" })).toBeInTheDocument();
+    expect(screen.getByRole("complementary", { name: "Review" })).toBeInTheDocument();
     expect(await screen.findByText("Fix the login")).toBeInTheDocument();
     expect(screen.getByText(`anvil/${session.id.replaceAll("-", "")}`)).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Changes" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Changes" })).toHaveAttribute("aria-current", "page");
+    expect(screen.queryByRole("link", { name: "Terminal" })).not.toBeInTheDocument();
   });
 
   it("shows only the session, its state and the way back", async () => {
