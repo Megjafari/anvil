@@ -2,7 +2,7 @@ namespace Anvil.Runner.Sessions;
 
 internal static class WorkspaceInput
 {
-    public const int TextMaxLength = 4096;
+    public const int TextMaxLength = 16 * 1024;
 
     private const int MaximumOutputBytes = 1024;
     private const string Sent = "ok";

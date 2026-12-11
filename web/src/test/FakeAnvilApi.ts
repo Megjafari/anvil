@@ -2,6 +2,7 @@ import { vi } from "vitest";
 import type { GitHubRepository, Repository, RepositoryChanges, RepositoryDefinition } from "../api/repositories";
 import type { Checkpoint, CheckpointChanges } from "../api/checkpoints";
 import type { Preview } from "../api/preview";
+import type { ReviewComment } from "../api/review";
 import type { Run, RunKind } from "../api/runs";
 import type { Session, SessionActivity, SessionState } from "../api/sessions";
 
@@ -27,6 +28,7 @@ export class FakeAnvilApi {
   runs: Run[] = [];
   runOutput = "";
   checkpoints: Checkpoint[] = [];
+  reviewComments: ReviewComment[] = [];
   checkpointChanges: CheckpointChanges = { commitsSince: 0, files: [] };
   readonly restoredCheckpoints: string[] = [];
   preview: Preview = { url: "https://anvil.test:8443", sessionId: null, port: null };
@@ -67,6 +69,10 @@ export class FakeAnvilApi {
     ["POST", new RegExp(`^/api/sessions/${guid}/checkpoints$`), () => this.saveCheckpoint("Saved by you")],
     ["GET", new RegExp(`^/api/sessions/${guid}/checkpoints/(\\d+)/changes$`), () => json(this.checkpointChanges)],
     ["POST", new RegExp(`^/api/sessions/${guid}/checkpoints/(\\d+)/restore$`), (_, match) => this.restoreCheckpoint(match[2] ?? "")],
+    ["GET", new RegExp(`^/api/sessions/${guid}/review$`), () => json(this.reviewComments)],
+    ["POST", new RegExp(`^/api/sessions/${guid}/review/comments$`), (request) => this.addReviewComment(request)],
+    ["DELETE", new RegExp(`^/api/sessions/${guid}/review/comments/${guid}$`), (_, match) => this.removeReviewComment(match[2] ?? "")],
+    ["POST", new RegExp(`^/api/sessions/${guid}/review/send$`), (request) => this.sendReview(request)],
     ["GET", /^\/api\/preview$/, () => json(this.preview)],
     ["PUT", new RegExp(`^/api/sessions/${guid}/preview$`), (request, match) => this.showPreview(request, match[1] ?? "")],
     ["DELETE", /^\/api\/preview$/, () => this.closePreview()],
@@ -227,6 +233,37 @@ export class FakeAnvilApi {
       ...this.runs,
     ];
     return json({ id });
+  }
+
+  private async addReviewComment(request: Request): Promise<Response> {
+    const body = (await request.json()) as Partial<ReviewComment> & { text: string };
+    const comment: ReviewComment = {
+      id: `00000000-0000-0000-0000-${String(this.reviewComments.length + 1).padStart(12, "0")}`,
+      path: body.path ?? null,
+      line: body.line ?? null,
+      isRemovedLine: body.isRemovedLine ?? false,
+      code: body.code ?? null,
+      text: body.text,
+      createdAt: "2026-12-11T10:00:00Z",
+      sentAt: null,
+    };
+    this.reviewComments = [...this.reviewComments, comment];
+    return json(comment);
+  }
+
+  private removeReviewComment(commentId: string): Response {
+    this.reviewComments = this.reviewComments.filter((comment) => comment.id !== commentId);
+    return new Response(null, { status: 204 });
+  }
+
+  private async sendReview(request: Request): Promise<Response> {
+    const { text } = (await request.json()) as { text: string };
+    if (text.trim()) {
+      await this.addReviewComment(new Request("http://test", { method: "POST", body: JSON.stringify({ text }) }));
+    }
+
+    this.reviewComments = this.reviewComments.map((comment) => ({ ...comment, sentAt: comment.sentAt ?? "2026-12-11T10:05:00Z" }));
+    return json(this.reviewComments);
   }
 
   private saveCheckpoint(label: string): Response {

@@ -104,6 +104,10 @@ A repository can have a build and a test command. The runs view starts them in t
 
 Each run is a directory under `~/.anvil/runs` in the session's home volume with its output, exit code and times, so it goes on when the browser disconnects and is still there afterwards. The last 20 are kept, with at most 5 MiB of output each. One run goes at a time, in a process group of its own, so stopping it stops what it started too. A run that was going when the session stopped shows as stopped. While one is going, the browser asks for its output every 1.5 seconds.
 
+## Review comments
+
+On the changes page you tap a line of a diff, or choose a file, and write a comment; overall feedback goes in its own box. Comments are drafts, kept in the database, until you send them: then Claude gets them all as one message, each with the file, the line number, in the old file for a removed line, and the line itself, so it knows which line is meant even after the file changes. The message is pasted into Claude Code's terminal like the Telegram bot's `/send`, so it waits there if Claude is busy. Sent comments stay listed with when they were sent, and are deleted with the session. What Claude answers is in its terminal; Anvil does not copy it.
+
 ## Checkpoints
 
 A checkpoint is the session's files as they were at one moment: changed, new and staged files, but not files git ignores, such as `node_modules`. `anvil-checkpoint` in the agent image saves one each time you send Claude a message, before Claude acts on it and named after the message, and the checkpoints view saves one when you ask. A checkpoint that would equal the last one is not saved again.

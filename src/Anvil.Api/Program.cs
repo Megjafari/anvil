@@ -4,6 +4,7 @@ using Anvil.Api.Live;
 using Anvil.Api.Persistence;
 using Anvil.Api.Preview;
 using Anvil.Api.Repositories;
+using Anvil.Api.Reviews;
 using Anvil.Api.Runner;
 using Anvil.Api.Sessions;
 using Anvil.Api.Telegram;
@@ -109,6 +110,7 @@ app.MapGroup("/api")
     .MapSessionEndpoints()
     .MapRunEndpoints()
     .MapCheckpointEndpoints()
+    .MapReviewEndpoints()
     .MapTerminalEndpoints()
     .MapPreviewEndpoints();
 app.MapHub<SessionHub>(SessionHub.Path);

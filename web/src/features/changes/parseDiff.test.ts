@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseDiff } from "./parseDiff";
+import { numberLines, parseDiff } from "./parseDiff";
 
 describe("parseDiff", () => {
   it("finds nothing in an empty patch", () => {
@@ -33,5 +33,15 @@ describe("parseDiff", () => {
       ["img/logo.png", "Modified"],
     ]);
     expect(files[3]?.lines).toEqual(["Binary files a/img/logo.png and b/img/logo.png differ"]);
+  });
+
+  it("numbers lines in the new file, and removed ones in the old file", () => {
+    expect(numberLines(["@@ -10,3 +20,3 @@ fn", " same", "-gone", "+came", "\\ No newline at end of file"])).toEqual([
+      null,
+      { line: 20, isRemoved: false },
+      { line: 11, isRemoved: true },
+      { line: 21, isRemoved: false },
+      null,
+    ]);
   });
 });

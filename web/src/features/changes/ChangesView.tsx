@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { changeFiles, fetchSessionDiff, type FileAction, type SessionActivity } from "../../api/sessions";
 import { Button } from "../../ui/Button";
 import { ConfirmButton } from "../../ui/ConfirmButton";
@@ -10,7 +10,9 @@ import { Spinner } from "../../ui/Spinner";
 import { cardClasses, sectionLabelClasses } from "../../ui/styles";
 import { CommitPanel } from "./CommitPanel";
 import { highlightLine, languageOf } from "./highlight";
-import { parseDiff, type FileDiff } from "./parseDiff";
+import { CommentForm } from "../review/CommentForm";
+import { ReviewPanel } from "../review/ReviewPanel";
+import { numberLines, parseDiff, type FileDiff, type LineNumber } from "./parseDiff";
 
 const workingRefreshIntervalMs = 5_000;
 
@@ -74,6 +76,7 @@ export function ChangesView({ sessionId, activity }: ChangesViewProps) {
           </li>
         ))}
       </ul>
+      <ReviewPanel sessionId={sessionId} />
       {diff.data && diff.data.files.length > 0 && (
         <CommitPanel
           sessionId={sessionId}
@@ -126,6 +129,10 @@ function FileChanges({ file, stage, sessionId, onChanged }: FileChangesProps) {
   const shown = showAll ? file.lines : file.lines.slice(0, shownLineLimit);
   const hidden = file.lines.length - shown.length;
   const language = languageOf(file.path);
+  const numbers = useMemo(() => numberLines(file.lines), [file.lines]);
+  // The line being commented on, by its index in the diff, or the whole file.
+  const [commentAt, setCommentAt] = useState<number | "file" | null>(null);
+  const closeComment = () => { setCommentAt(null); };
 
   return (
     <details className="group" onToggle={(event) => { setOpen(event.currentTarget.open); }}>
@@ -168,23 +175,50 @@ function FileChanges({ file, stage, sessionId, onChanged }: FileChangesProps) {
           <ErrorMessage error={change.error} />
         </div>
       )}
-      {open && stage !== "Committed" && (
-        <div className="flex justify-end border-t border-line/70 px-3 py-2">
-          <ConfirmButton quiet confirmLabel={`Discard ${file.path}`} disabled={change.isPending} onConfirm={() => { change.mutate("Discard"); }}>
-            Discard changes
-          </ConfirmButton>
+      {open && (
+        <div className="flex items-center justify-between gap-2 border-t border-line/70 px-3 py-2">
+          <Button variant="quiet" size="compact" onClick={() => { setCommentAt(commentAt === "file" ? null : "file"); }}>
+            Comment on file
+          </Button>
+          {stage !== "Committed" && (
+            <ConfirmButton quiet confirmLabel={`Discard ${file.path}`} disabled={change.isPending} onConfirm={() => { change.mutate("Discard"); }}>
+              Discard changes
+            </ConfirmButton>
+          )}
         </div>
+      )}
+      {open && commentAt === "file" && (
+        <CommentForm sessionId={sessionId} target={{ path: file.path }} label={`Comment on ${file.path}`} onDone={closeComment} />
       )}
       {open && isBinary && <p className="border-t border-line/70 px-3 py-2 text-xs text-muted">Binary file, not shown.</p>}
       {open && !isBinary && (
         <div className="border-t border-line/70">
-          <pre className="overflow-x-auto py-2 font-mono text-xs leading-5">
-            <code className="block w-max min-w-full">
-              {shown.map((line, index) => (
-                <DiffLine key={index} line={line} language={language} />
-              ))}
-            </code>
-          </pre>
+          {/* The comment form goes between two parts of the diff, since a form can not sit inside code. */}
+          {splitAt(shown, typeof commentAt === "number" ? commentAt : null).map(({ start, lines }) => (
+            <div key={start}>
+              <pre className="overflow-x-auto py-2 font-mono text-xs leading-5">
+                <code className="block w-max min-w-full">
+                  {lines.map((line, offset) => (
+                    <DiffLine
+                      key={start + offset}
+                      line={line}
+                      language={language}
+                      number={numbers[start + offset] ?? null}
+                      onComment={() => { setCommentAt(start + offset); }}
+                    />
+                  ))}
+                </code>
+              </pre>
+              {commentAt === start + lines.length - 1 && numbers[commentAt] && (
+                <CommentForm
+                  sessionId={sessionId}
+                  target={{ path: file.path, line: numbers[commentAt].line, isRemovedLine: numbers[commentAt].isRemoved, code: line(shown, commentAt) }}
+                  label={`Comment on ${numbers[commentAt].isRemoved ? "removed line" : "line"} ${String(numbers[commentAt].line)}`}
+                  onDone={closeComment}
+                />
+              )}
+            </div>
+          ))}
           {hidden > 0 && (
             <div className="border-t border-line/70 px-3 py-2">
               <Button variant="quiet" size="compact" onClick={() => { setShowAll(true); }}>
@@ -198,23 +232,51 @@ function FileChanges({ file, stage, sessionId, onChanged }: FileChangesProps) {
   );
 }
 
+// Splits the lines after the one at the index, or not at all.
+function splitAt(lines: readonly string[], index: number | null): { start: number; lines: readonly string[] }[] {
+  return index === null || index >= lines.length - 1
+    ? [{ start: 0, lines }]
+    : [
+        { start: 0, lines: lines.slice(0, index + 1) },
+        { start: index + 1, lines: lines.slice(index + 1) },
+      ];
+}
+
+function line(lines: readonly string[], index: number): string {
+  return (lines[index] ?? "").slice(1);
+}
+
 interface DiffLineProps {
   readonly line: string;
   readonly language: ReturnType<typeof languageOf>;
+  readonly number: LineNumber | null;
+  readonly onComment: () => void;
 }
 
-function DiffLine({ line, language }: DiffLineProps) {
+function DiffLine({ line, language, number, onComment }: DiffLineProps) {
   const sign = line.charAt(0);
-  if (!language || !["+", "-", " "].includes(sign)) {
-    return <span className={`block px-3 ${lineClasses(line)}`}>{line || " "}</span>;
-  }
+  const content =
+    !language || !["+", "-", " "].includes(sign) ? (
+      <span className={`block px-3 ${lineClasses(line)}`}>{line || " "}</span>
+    ) : (
+      // shortcut: highlights each line on its own, so a comment or string spanning lines loses its colour; highlight whole hunks if that bothers.
+      <span className={`block px-3 ${lineBackground(sign)}`}>
+        <span className={signClasses(sign)}>{sign}</span>
+        <span dangerouslySetInnerHTML={{ __html: highlightLine(line.slice(1), language) }} />
+      </span>
+    );
 
-  // shortcut: highlights each line on its own, so a comment or string spanning lines loses its colour; highlight whole hunks if that bothers.
-  return (
-    <span className={`block px-3 ${lineBackground(sign)}`}>
-      <span className={signClasses(sign)}>{sign}</span>
-      <span dangerouslySetInnerHTML={{ __html: highlightLine(line.slice(1), language) }} />
-    </span>
+  return number ? (
+    <button
+      type="button"
+      title={`Comment on ${number.isRemoved ? "removed line" : "line"} ${String(number.line)}`}
+      onClick={onComment}
+      className="block w-full cursor-pointer text-left hover:brightness-125 focus-visible:outline focus-visible:outline-accent"
+    >
+      {content}
+    </button>
+  ) : (
+    content
   );
 }
 

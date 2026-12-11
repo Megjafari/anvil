@@ -30,3 +30,35 @@ function parseFile(section: string): FileDiff {
     lines: hunks.length > 0 ? hunks : header.filter((line) => /^(Binary|old mode|new mode)/.test(line)),
   };
 }
+
+// Where each line of a file's diff is: in the new file, or in the old one for a removed line. Hunk headers and notes
+// such as "\ No newline at end of file" have none.
+export interface LineNumber {
+  readonly line: number;
+  readonly isRemoved: boolean;
+}
+
+export function numberLines(lines: readonly string[]): (LineNumber | null)[] {
+  let oldLine = 0;
+  let newLine = 0;
+  return lines.map((text) => {
+    const hunk = /^@@ -(\d+)(?:,\d+)? \+(\d+)/.exec(text);
+    if (hunk) {
+      oldLine = Number(hunk[1]);
+      newLine = Number(hunk[2]);
+      return null;
+    }
+
+    switch (text.charAt(0)) {
+      case "+":
+        return { line: newLine++, isRemoved: false };
+      case "-":
+        return { line: oldLine++, isRemoved: true };
+      case " ":
+        oldLine++;
+        return { line: newLine++, isRemoved: false };
+      default:
+        return null;
+    }
+  });
+}
