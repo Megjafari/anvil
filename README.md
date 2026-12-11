@@ -21,6 +21,7 @@ Anvil runs Claude Code sessions on a homelab server and lets you drive them from
 - Register Git repositories and start Claude Code sessions against them
 - Build and test in sessions with images that add .NET, npm and pnpm, and see [what that risks](docs/architecture.md#toolchains) compared with your own computer
 - Run a repository's build and tests in a session from the browser, with live output and the result
+- Comment on lines and files of what a session changed and send Claude the review as one message
 - Go back to how the files were before any message to Claude, after seeing what that changes, without losing commits or the current state
 - Preview the app a session runs, such as `npm run dev`, in your browser or on your phone, on an address of its own
 - Run each session in its own isolated container, on its own clone of the repository and its own branch `anvil/<session-id>`

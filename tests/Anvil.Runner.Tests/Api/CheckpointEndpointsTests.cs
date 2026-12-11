@@ -47,7 +47,9 @@ public sealed class CheckpointEndpointsTests : IDisposable
         Assert.Equal("kept\n", _workspace.Read("node_modules/package.js"));
         Assert.Equal("Claude's commit", _workspace.Git("log", "-1", "--format=%s").Trim());
         Assert.Equal(" M a.txt\nD  later.txt\nA  staged.txt\n", _workspace.Git("status", "--short"));
-        Assert.Equal(["Before restoring", WorkspaceCheckpoints.SavedByYou], checkpoints?.Select(saved => saved.Label));
+        Assert.Equal(
+            $"Before restoring, {WorkspaceCheckpoints.SavedByYou} ({checkpoint})",
+            $"{string.Join(", ", checkpoints!.Select(saved => saved.Label))} ({checkpoints![^1].Id})");
         Assert.Equal("rewritten\n", _workspace.Git("show", $"refs/anvil/checkpoints/{checkpoints![0].Id}:a.txt"));
     }
 
