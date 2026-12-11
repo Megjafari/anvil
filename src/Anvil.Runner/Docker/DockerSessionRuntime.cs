@@ -155,15 +155,16 @@ public sealed class DockerSessionRuntime(
     private async Task<Session> ToSessionAsync(ContainerListResponse container, CancellationToken cancellationToken)
     {
         var state = SessionStates.FromContainerState(container.State);
-        var activity = state == SessionState.Running
+        var (activity, title) = state == SessionState.Running
             ? await activities.ReadAsync(container.ID, cancellationToken)
-            : null;
+            : (null, null);
 
         return new Session(
             SessionIdOf(container),
             state,
             new DateTimeOffset(container.Created.ToUniversalTime()),
-            activity);
+            activity,
+            title);
     }
 
     private static SessionId SessionIdOf(ContainerListResponse container) =>

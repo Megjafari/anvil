@@ -47,7 +47,8 @@ public sealed class SessionStatusSync(
         {
             var resumed = session.ResumeAfterRecovery();
             var observed = session.ObserveActivity(container.ParsedActivity, time);
-            return resumed || observed;
+            var named = session.ObserveTitle(container.Title);
+            return resumed || observed || named;
         }
 
         session.Stop(time);

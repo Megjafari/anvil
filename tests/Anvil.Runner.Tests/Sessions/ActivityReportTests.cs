@@ -10,7 +10,7 @@ public sealed class ActivityReportTests
     [InlineData("""{"activity":"WaitingForInput"}""", SessionActivity.WaitingForInput)]
     public void Parse_ReadsKnownActivities(string json, SessionActivity expected)
     {
-        Assert.Equal(expected, ActivityReport.Parse(json));
+        Assert.Equal(expected, ActivityReport.Parse(json).Activity);
     }
 
     [Theory]
@@ -24,6 +24,18 @@ public sealed class ActivityReportTests
     [InlineData("""{"activity":"Sleeping"}""")]
     public void Parse_IgnoresAnythingElse(string json)
     {
-        Assert.Null(ActivityReport.Parse(json));
+        Assert.Equal((null, null), ActivityReport.Parse(json));
+    }
+
+    [Fact]
+    public void Parse_ReadsTheTitleWithoutLineBreaksAndCutsItShort()
+    {
+        var longTitle = new string('x', 150);
+
+        Assert.Equal(
+            (SessionActivity.Idle, "Add dark mode"),
+            ActivityReport.Parse("""{"activity":"Idle","title":" Add dark\u0007 mode "}"""));
+        Assert.Equal(ActivityReport.TitleMaxLength, ActivityReport.Parse($"{{\"title\":\"{longTitle}\"}}").Title?.Length);
+        Assert.Equal((SessionActivity.Working, null), ActivityReport.Parse("""{"activity":"Working","title":null}"""));
     }
 }

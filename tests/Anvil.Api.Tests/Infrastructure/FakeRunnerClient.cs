@@ -83,6 +83,9 @@ internal sealed class FakeRunnerClient : IRunnerClient
     public void ReportActivity(Guid sessionId, string activity) =>
         Containers[sessionId] = Containers[sessionId] with { Activity = activity };
 
+    public void ReportTitle(Guid sessionId, string title) =>
+        Containers[sessionId] = Containers[sessionId] with { Title = title };
+
     public void RunContainer(Guid sessionId, string? activity = null) =>
         Containers[sessionId] = new RunnerSession(sessionId.ToString("N"), "Running", activity);
 

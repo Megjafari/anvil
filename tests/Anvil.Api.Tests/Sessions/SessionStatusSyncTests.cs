@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Http.Json;
 using Anvil.Api.Sessions;
 using Anvil.Api.Tests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
@@ -149,5 +151,25 @@ public sealed class SessionStatusSyncTests(ApiFactory factory) : IClassFixture<A
         await SyncAsync();
 
         Assert.Equal([session.Id], factory.Services.GetRequiredService<OrphanedContainerReport>().Report([session.Id]));
+    }
+
+    [Fact]
+    public async Task Sync_NamesTheSessionAfterTheFirstMessageUnlessYouChoseAName()
+    {
+        var named = await _api.StartSessionAsync((await _api.RegisterRepositoryAsync()).Id);
+        var chosen = await _api.StartSessionAsync((await _api.RegisterRepositoryAsync()).Id);
+        await _api.Http.PatchAsJsonAsync($"/api/sessions/{chosen.Id}", new { name = "  My name  " }, Cancellation);
+        factory.Runner.ReportTitle(named.Id, "Add dark mode");
+        factory.Runner.ReportTitle(chosen.Id, "Add dark mode");
+
+        await SyncAsync();
+        var cleared = await _api.Http.PatchAsJsonAsync($"/api/sessions/{named.Id}", new { name = "" }, Cancellation);
+        var tooLong = await _api.Http.PatchAsJsonAsync($"/api/sessions/{named.Id}", new { name = new string('x', 101) }, Cancellation);
+        await SyncAsync();
+
+        Assert.Equal("Add dark mode", (await GetSessionAsync(named.Id)).Name);
+        Assert.Equal("My name", (await GetSessionAsync(chosen.Id)).Name);
+        Assert.Null((await ApiClient.ReadAsync<SessionResponse>(cleared)).Name);
+        Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
     }
 }

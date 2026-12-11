@@ -18,6 +18,7 @@ public static class SessionEndpoints
         sessions.MapPost("/", StartNewAsync);
         sessions.MapPost("/{id:guid}/start", RestartAsync);
         sessions.MapPost("/{id:guid}/stop", StopAsync);
+        sessions.MapPatch("/{id:guid}", RenameAsync);
         sessions.MapDelete("/{id:guid}", DeleteAsync);
 
         return api;
@@ -29,6 +30,25 @@ public static class SessionEndpoints
     {
         var all = await sessions.ListAsync(cancellationToken);
         return TypedResults.Ok(all.Select(SessionResponse.From).ToList());
+    }
+
+    private static async Task<Results<Ok<SessionResponse>, NotFound, ValidationProblem>> RenameAsync(
+        Guid id,
+        RenameSessionRequest request,
+        SessionService sessions,
+        CancellationToken cancellationToken)
+    {
+        if (request.Name is { } name && (name.Trim().Length > Session.NameMaxLength || name.Any(char.IsControl)))
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                [nameof(RenameSessionRequest.Name)] = [$"A name on one line, at most {Session.NameMaxLength} characters."],
+            });
+        }
+
+        return await sessions.RenameAsync(id, request.Name, cancellationToken) is { } session
+            ? TypedResults.Ok(SessionResponse.From(session))
+            : TypedResults.NotFound();
     }
 
     private static async Task<Results<Ok<SessionResponse>, NotFound>> GetAsync(

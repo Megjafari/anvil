@@ -108,15 +108,16 @@ public sealed class KubernetesSessionRuntime(
     private async Task<Session> ToSessionAsync(V1Pod pod, CancellationToken cancellationToken)
     {
         var state = PodStates.FromPod(pod);
-        var activity = state == SessionState.Running
+        var (activity, title) = state == SessionState.Running
             ? await activities.ReadAsync(pod.Metadata.Name, cancellationToken)
-            : null;
+            : (null, null);
 
         return new Session(
             SessionPods.SessionIdOf(pod),
             state,
             new DateTimeOffset(pod.Metadata.CreationTimestamp?.ToUniversalTime()
                 ?? throw new InvalidOperationException($"Pod {pod.Metadata.Name} has no creation time.")),
-            activity);
+            activity,
+            title);
     }
 }

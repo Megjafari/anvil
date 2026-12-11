@@ -71,6 +71,19 @@ public sealed class SessionService(
         return session;
     }
 
+    public async Task<Session?> RenameAsync(Guid id, string? name, CancellationToken cancellationToken)
+    {
+        var session = await TrackedAsync(id, cancellationToken);
+        if (session is null)
+        {
+            return null;
+        }
+
+        session.Rename(name);
+        await SaveAndPublishAsync(session, cancellationToken);
+        return session;
+    }
+
     public async Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken)
     {
         var session = await TrackedAsync(id, cancellationToken);

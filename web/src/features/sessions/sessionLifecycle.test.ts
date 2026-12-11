@@ -3,7 +3,7 @@ import type { Session, SessionActivity, SessionState } from "../../api/sessions"
 import { byAttentionThenNewest, describeSessionState, describeSessionStatus } from "./sessionLifecycle";
 
 function session(state: SessionState, activity: SessionActivity | null, createdAt = "2026-12-04T10:00:00Z"): Session {
-  return { id: createdAt, repositoryId: "r", state, createdAt, endedAt: null, failureReason: null, activity, activityChangedAt: null };
+  return { id: createdAt, repositoryId: "r", name: null, state, createdAt, endedAt: null, failureReason: null, activity, activityChangedAt: null };
 }
 
 describe("describeSessionState", () => {

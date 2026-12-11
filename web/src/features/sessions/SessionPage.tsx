@@ -1,9 +1,10 @@
+import { useState } from "react";
 import { Link, useParams } from "react-router";
-import { isSessionId, type Session } from "../../api/sessions";
+import { isSessionId, sessionBranch, type Session } from "../../api/sessions";
 import { Button } from "../../ui/Button";
 import { EmptyState } from "../../ui/EmptyState";
-import { ChevronLeftIcon, PlayIcon } from "../../ui/icons";
-import { cardClasses } from "../../ui/styles";
+import { ChevronLeftIcon, PencilIcon, PlayIcon } from "../../ui/icons";
+import { cardClasses, inputClasses } from "../../ui/styles";
 import { ErrorMessage } from "../../ui/ErrorMessage";
 import { Spinner } from "../../ui/Spinner";
 import { useMediaQuery } from "../../ui/useMediaQuery";
@@ -14,7 +15,7 @@ import { CheckpointsView } from "../checkpoints/CheckpointsView";
 import { RunsView } from "../runs/RunsView";
 import { TerminalView } from "../terminal/TerminalView";
 import { describeSessionState } from "./sessionLifecycle";
-import { useRestartSession, useSession } from "./sessionQueries";
+import { useRenameSession, useRestartSession, useSession } from "./sessionQueries";
 import { SessionStateBadge } from "./SessionStateBadge";
 import { useRepositoryNames } from "./useRepositoryNames";
 
@@ -77,7 +78,11 @@ function SessionScreen({ sessionId, view }: { readonly sessionId: string; readon
 
   return (
     <>
-      <SessionHeader title={repositoryNames.get(session.data.repositoryId) ?? "Session"} session={session.data} />
+      <SessionHeader
+        title={session.data.name ?? repositoryNames.get(session.data.repositoryId) ?? "Session"}
+        repositoryName={session.data.name ? repositoryNames.get(session.data.repositoryId) : undefined}
+        session={session.data}
+      />
       {session.data.state !== "Running" ? (
         <SessionPlaceholder session={session.data} />
       ) : wide ? (
@@ -131,10 +136,13 @@ function SessionTabs({ sessionId, view, views }: SessionTabsProps) {
 
 interface SessionHeaderProps {
   readonly title: string;
+  readonly repositoryName?: string;
   readonly session?: Session;
 }
 
-function SessionHeader({ title, session }: SessionHeaderProps) {
+function SessionHeader({ title, repositoryName, session }: SessionHeaderProps) {
+  const [renaming, setRenaming] = useState(false);
+
   return (
     <header className="flex items-center gap-2 border-b border-line/70 bg-surface/90 px-2 py-1.5 backdrop-blur-md">
       <Link
@@ -144,14 +152,67 @@ function SessionHeader({ title, session }: SessionHeaderProps) {
       >
         <ChevronLeftIcon />
       </Link>
-      <div className="flex min-w-0 flex-1 items-center gap-2">
-        <h1 className="truncate text-base font-semibold tracking-tight">{title}</h1>
-        {session && <SessionStateBadge session={session} />}
-        {session && (
-          <span className="hidden truncate font-mono text-xs text-muted sm:inline">anvil/{session.id.replaceAll("-", "")}</span>
-        )}
-      </div>
+      {session && renaming ? (
+        <RenameForm session={session} onDone={() => { setRenaming(false); }} />
+      ) : (
+        <>
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <div className="min-w-0">
+              <h1 className="truncate text-base font-semibold tracking-tight">{title}</h1>
+              {session && (
+                <p className="hidden truncate text-xs text-muted sm:block">
+                  {repositoryName && `${repositoryName} · `}
+                  <span className="font-mono">{sessionBranch(session.id)}</span>
+                </p>
+              )}
+            </div>
+            {session && <SessionStateBadge session={session} />}
+          </div>
+          {session && (
+            <Button variant="quiet" size="compact" aria-label="Rename session" onClick={() => { setRenaming(true); }}>
+              <PencilIcon />
+            </Button>
+          )}
+        </>
+      )}
     </header>
+  );
+}
+
+function RenameForm({ session, onDone }: { readonly session: Session; readonly onDone: () => void }) {
+  const [name, setName] = useState(session.name ?? "");
+  const rename = useRenameSession(session.id);
+
+  return (
+    <form
+      className="flex min-w-0 flex-1 items-center gap-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        rename.mutate(name, { onSuccess: onDone });
+      }}
+    >
+      <input
+        aria-label="Session name"
+        autoFocus
+        maxLength={100}
+        value={name}
+        placeholder="Named after your first message"
+        onChange={(event) => { setName(event.target.value); }}
+        onKeyDown={(event) => { if (event.key === "Escape") onDone(); }}
+        className={`${inputClasses} min-w-0 flex-1`}
+      />
+      <Button type="submit" variant="primary" size="compact" disabled={rename.isPending}>
+        Save
+      </Button>
+      <Button variant="quiet" size="compact" onClick={onDone}>
+        Cancel
+      </Button>
+      {rename.error && (
+        <span role="alert" title={rename.error.message} className="shrink-0 text-xs text-danger">
+          Not saved
+        </span>
+      )}
+    </form>
   );
 }
 

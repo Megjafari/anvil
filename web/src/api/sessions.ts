@@ -7,6 +7,8 @@ export type SessionActivity = "Idle" | "Working" | "WaitingForInput";
 export interface Session {
   readonly id: string;
   readonly repositoryId: string;
+  // From the first message to Claude, or chosen by you; null until either.
+  readonly name: string | null;
   readonly state: SessionState;
   readonly createdAt: string;
   readonly endedAt: string | null;
@@ -94,6 +96,20 @@ export function restartSession(sessionId: string): Promise<Session> {
 
 export function stopSession(sessionId: string): Promise<Session> {
   return requestJson<Session>(`${sessionPath(sessionId)}/stop`, postJson());
+}
+
+// An empty name goes back to the one from the first message to Claude.
+export function renameSession(sessionId: string, name: string): Promise<Session> {
+  return requestJson<Session>(sessionPath(sessionId), {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name }),
+  });
+}
+
+/** Where a session's work goes: `anvil/<id without dashes>`. */
+export function sessionBranch(sessionId: string): string {
+  return `anvil/${sessionId.replaceAll("-", "")}`;
 }
 
 export function deleteSession(sessionId: string): Promise<void> {

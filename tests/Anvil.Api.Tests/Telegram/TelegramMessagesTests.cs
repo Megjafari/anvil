@@ -14,8 +14,8 @@ public sealed class TelegramMessagesTests
     private static TelegramMessages Messages(string? webUrl = "https://anvil.example/") =>
         new(Options.Create(new TelegramOptions { WebUrl = webUrl }), new FakeTimeProvider(Now));
 
-    private static SessionResponse Session(SessionState state, SessionActivity? activity = null, string? failureReason = null) =>
-        new(SessionId, RepositoryId, state, Now.AddMinutes(-12), null, failureReason, activity, activity is null ? null : Now.AddMinutes(-3));
+    private static SessionResponse Session(SessionState state, SessionActivity? activity = null, string? failureReason = null, string? name = null) =>
+        new(SessionId, RepositoryId, name, state, Now.AddMinutes(-12), null, failureReason, activity, activity is null ? null : Now.AddMinutes(-3));
 
     [Fact]
     public void Notice_NamesTheRepositoryAndLinksToTheSession()
@@ -23,6 +23,16 @@ public sealed class TelegramMessagesTests
         var text = Messages().Notice(new SessionNotice(SessionNoticeKind.NeedsYou, Session(SessionState.Running, SessionActivity.WaitingForInput)), "anvil");
 
         Assert.Equal($"anvil needs you.\nhttps://anvil.example/sessions/{SessionId}", text);
+    }
+
+    [Fact]
+    public void Notice_AddsTheSessionsName()
+    {
+        var text = Messages(webUrl: null).Notice(
+            new SessionNotice(SessionNoticeKind.NeedsYou, Session(SessionState.Running, SessionActivity.WaitingForInput, name: "Add dark mode")),
+            "anvil");
+
+        Assert.Equal("anvil: Add dark mode needs you.", text);
     }
 
     [Fact]

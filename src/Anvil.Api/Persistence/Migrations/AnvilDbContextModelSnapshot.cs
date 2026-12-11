@@ -128,6 +128,10 @@ namespace Anvil.Api.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<string>("Name")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<Guid>("RepositoryId")
                         .HasColumnType("uuid");
 

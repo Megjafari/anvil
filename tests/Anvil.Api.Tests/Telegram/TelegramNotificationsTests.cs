@@ -18,7 +18,7 @@ public sealed class TelegramNotificationsTests
 
     private Task ChangeAsync(SessionState state, SessionActivity? activity = null, string? failureReason = null) =>
         _notifications.SessionChangedAsync(
-            new SessionResponse(_sessionId, Guid.Empty, state, _time.GetUtcNow(), null, failureReason, activity, null),
+            new SessionResponse(_sessionId, Guid.Empty, null, state, _time.GetUtcNow(), null, failureReason, activity, null),
             Cancellation);
 
     [Fact]

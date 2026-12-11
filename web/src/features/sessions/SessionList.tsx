@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { shortSessionId, type Session } from "../../api/sessions";
+import { sessionBranch, shortSessionId, type Session } from "../../api/sessions";
 import { EmptyState } from "../../ui/EmptyState";
 import { formatAge } from "../../ui/formatAge";
 import { ChevronRightIcon } from "../../ui/icons";
@@ -22,7 +22,8 @@ export function SessionList({ sessions, repositoryNames, now }: SessionListProps
   return (
     <ul className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
       {sessions.map((session) => {
-        const name = repositoryNames.get(session.repositoryId) ?? "Unknown repository";
+        const repositoryName = repositoryNames.get(session.repositoryId) ?? "Unknown repository";
+        const name = session.name ?? repositoryName;
         return (
           <li
             key={session.id}
@@ -38,10 +39,15 @@ export function SessionList({ sessions, repositoryNames, now }: SessionListProps
                   <SessionStateBadge session={session} />
                 </div>
                 <p className="truncate text-xs text-muted">
-                  <span className="font-mono">{shortSessionId(session.id)}</span>
-                  <span aria-hidden="true"> · </span>
+                  {session.name && (
+                    <>
+                      {repositoryName}
+                      <span aria-hidden="true"> · </span>
+                    </>
+                  )}
                   started {formatAge(session.createdAt, now)}
                 </p>
+                <p className="truncate font-mono text-xs text-muted">{sessionBranch(session.id)}</p>
               </div>
               <span className="text-muted transition-transform group-hover:translate-x-0.5">
                 <ChevronRightIcon />

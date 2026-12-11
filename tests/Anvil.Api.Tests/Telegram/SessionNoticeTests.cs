@@ -6,7 +6,7 @@ namespace Anvil.Api.Tests.Telegram;
 public sealed class SessionNoticeTests
 {
     private static SessionResponse Session(SessionState state, SessionActivity? activity = null, string? failureReason = null) =>
-        new(Guid.Empty, Guid.Empty, state, DateTimeOffset.UnixEpoch, null, failureReason, activity, null);
+        new(Guid.Empty, Guid.Empty, null, state, DateTimeOffset.UnixEpoch, null, failureReason, activity, null);
 
     [Fact]
     public void Between_NoticesWhenASessionStartsWaiting()

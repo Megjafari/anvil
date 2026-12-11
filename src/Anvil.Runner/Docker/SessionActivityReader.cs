@@ -9,7 +9,7 @@ namespace Anvil.Runner.Docker;
 
 public sealed class SessionActivityReader(IDockerClient docker)
 {
-    public async Task<SessionActivity?> ReadAsync(string containerId, CancellationToken cancellationToken)
+    public async Task<(SessionActivity? Activity, string? Title)> ReadAsync(string containerId, CancellationToken cancellationToken)
     {
         try
         {
@@ -20,7 +20,7 @@ public sealed class SessionActivityReader(IDockerClient docker)
                 cancellationToken);
             if (archive.Stream is not { } stream)
             {
-                return null;
+                return (null, null);
             }
 
             await using (stream)
@@ -30,23 +30,23 @@ public sealed class SessionActivityReader(IDockerClient docker)
         }
         catch (DockerApiException exception) when (exception.StatusCode == HttpStatusCode.NotFound)
         {
-            return null;
+            return (null, null);
         }
     }
 
-    private static async Task<SessionActivity?> ReadReportAsync(Stream archive, CancellationToken cancellationToken)
+    private static async Task<(SessionActivity? Activity, string? Title)> ReadReportAsync(Stream archive, CancellationToken cancellationToken)
     {
         using var buffer = await ReadBoundedAsync(archive, cancellationToken);
         if (buffer is null)
         {
-            return null;
+            return (null, null);
         }
 
         await using var reader = new TarReader(buffer);
         var entry = await reader.GetNextEntryAsync(copyData: false, cancellationToken);
         if (entry?.DataStream is not { } data || entry.Length > ActivityReport.MaximumBytes)
         {
-            return null;
+            return (null, null);
         }
 
         using var content = new StreamReader(data, Encoding.UTF8);

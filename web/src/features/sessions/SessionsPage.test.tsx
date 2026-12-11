@@ -19,7 +19,7 @@ describe("SessionsPage", () => {
     api.addSession(api.addRepository("anvil"), "Failed", { failureReason: "Image not found" });
     renderApp("/");
 
-    const link = await screen.findByRole("link", { name: /anvil/ });
+    const link = await screen.findByRole("link", { name: /^anvil/ });
     expect(link).toHaveTextContent("Failed");
   });
 
@@ -68,19 +68,19 @@ describe("SessionsPage", () => {
     const running = api.addSession(anvil, "Running", { activity: "Working" });
     const events = new FakeSessionEvents();
     renderApp("/", events);
-    expect(await screen.findByRole("link", { name: /anvil/ })).toHaveTextContent("Working");
+    expect(await screen.findByRole("link", { name: /^anvil/ })).toHaveTextContent("Working");
 
     act(() => {
       events.sessionChanged(api.updateSession(running.id, { activity: "WaitingForInput" }));
       events.sessionChanged(api.addSession(blog, "Starting"));
     });
 
-    expect(await screen.findByRole("link", { name: /anvil/ })).toHaveTextContent("Needs you");
-    expect(screen.getByRole("link", { name: /blog/ })).toHaveTextContent("Starting");
+    expect(await screen.findByRole("link", { name: /^anvil/ })).toHaveTextContent("Needs you");
+    expect(screen.getByRole("link", { name: /^blog/ })).toHaveTextContent("Starting");
 
     act(() => { events.sessionDeleted(running.id); });
 
-    await waitFor(() => { expect(screen.queryByRole("link", { name: /anvil/ })).not.toBeInTheDocument(); });
+    await waitFor(() => { expect(screen.queryByRole("link", { name: /^anvil/ })).not.toBeInTheDocument(); });
     expect(api.requests.filter((request) => request === "GET /api/sessions")).toHaveLength(1);
   });
 
@@ -93,7 +93,7 @@ describe("SessionsPage", () => {
     const session = api.addSession(api.addRepository("blog"), "Starting");
     act(() => { events.sessionChanged(session); });
 
-    expect(await screen.findByRole("link", { name: /blog/ })).toHaveTextContent("Starting");
+    expect(await screen.findByRole("link", { name: /^blog/ })).toHaveTextContent("Starting");
   });
 
   it("catches up on what it missed when the connection comes back", async () => {
@@ -106,7 +106,7 @@ describe("SessionsPage", () => {
     api.addSession(anvil, "Running");
     act(() => { events.connectionChanged(true); });
 
-    expect(await screen.findByRole("link", { name: /anvil/ })).toHaveTextContent("Running");
+    expect(await screen.findByRole("link", { name: /^anvil/ })).toHaveTextContent("Running");
   });
 
   it("stops a running session from the list", async () => {
@@ -119,7 +119,7 @@ describe("SessionsPage", () => {
     await user.click(within(actions).getByRole("button", { name: "Stop" }));
 
     expect(await within(actions).findByRole("button", { name: "Start" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /anvil/ })).toHaveTextContent("Stopped");
+    expect(screen.getByRole("link", { name: /^anvil/ })).toHaveTextContent("Stopped");
   });
 
   it("starts a stopped session from the list", async () => {
@@ -131,7 +131,7 @@ describe("SessionsPage", () => {
     const actions = await screen.findByRole("group", { name: `anvil ${shortSessionId(session.id)}` });
     await user.click(within(actions).getByRole("button", { name: "Start" }));
 
-    expect(await screen.findByRole("link", { name: /anvil/ })).toHaveTextContent("Starting");
+    expect(await screen.findByRole("link", { name: /^anvil/ })).toHaveTextContent("Starting");
   });
 
   it("deletes a session from the list after confirmation", async () => {
@@ -147,6 +147,6 @@ describe("SessionsPage", () => {
     await user.click(within(actions).getByRole("button", { name: "Delete session" }));
 
     await waitFor(() => { expect(api.sessions.map((session) => session.id)).toEqual([kept.id]); });
-    expect(await screen.findAllByRole("link", { name: /anvil/ })).toHaveLength(1);
+    expect(await screen.findAllByRole("link", { name: /^anvil/ })).toHaveLength(1);
   });
 });

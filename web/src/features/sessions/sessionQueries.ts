@@ -3,6 +3,7 @@ import {
   deleteSession,
   fetchSession,
   listSessions,
+  renameSession,
   restartSession,
   startSession,
   stopSession,
@@ -45,6 +46,10 @@ export function useStopSession() {
   return useSessionMutation(stopSession);
 }
 
+export function useRenameSession(sessionId: string) {
+  return useSessionMutation((name: string) => renameSession(sessionId, name));
+}
+
 export function useDeleteSession() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -56,7 +61,7 @@ export function useDeleteSession() {
   });
 }
 
-function useSessionMutation(change: (id: string) => Promise<Session>) {
+function useSessionMutation<T>(change: (value: T) => Promise<Session>) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: change,
