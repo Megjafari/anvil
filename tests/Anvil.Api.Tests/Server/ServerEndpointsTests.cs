@@ -46,4 +46,21 @@ public sealed class ServerEndpointsTests(ApiFactory factory) : IClassFixture<Api
         Assert.Contains(("delete", orphan), factory.Runner.Calls);
         Assert.DoesNotContain(("delete", session.Id), factory.Runner.Calls);
     }
+
+    [Fact]
+    public async Task Cluster_IsNullWithDockerAndPassedOnWithKubernetes()
+    {
+        factory.Runner.Cluster = null;
+        var docker = await _api.Http.GetFromJsonAsync<ClusterResponse>("/api/cluster", Cancellation);
+        factory.Runner.Cluster = new RunnerCluster(true, [new RunnerArgoCdApplication("argocd", "anvil", "default", "OutOfSync", "Degraded")], []);
+        var kubernetes = await _api.Http.GetFromJsonAsync<ClusterResponse>("/api/cluster", Cancellation);
+        factory.Runner.FailCluster = true;
+        var failed = await _api.Http.GetAsync("/api/cluster", Cancellation);
+        factory.Runner.FailCluster = false;
+        factory.Runner.Cluster = null;
+
+        Assert.Null(docker?.Cluster);
+        Assert.Equal("Degraded", Assert.Single(kubernetes?.Cluster?.Applications ?? []).Health);
+        Assert.Equal(HttpStatusCode.BadGateway, failed.StatusCode);
+    }
 }

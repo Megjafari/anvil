@@ -23,6 +23,7 @@ public static class KubernetesSessionServices
         services.AddSingleton<ISessionRuntime, KubernetesSessionRuntime>();
         services.AddSingleton<ITerminalAttacher, KubernetesTerminalAttacher>();
         services.AddSingleton<ISessionPorts, KubernetesSessionPorts>();
+        services.AddSingleton<ClusterReader>();
         return services;
     }
 }

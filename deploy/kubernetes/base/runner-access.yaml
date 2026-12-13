@@ -30,3 +30,30 @@ subjects:
   - kind: ServiceAccount
     name: runner
     namespace: anvil
+---
+# Read only, for the Server page: deployments and Argo CD applications in every namespace. Nothing here can change
+# the cluster or read secrets.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: anvil-runner-cluster-viewer
+rules:
+  - apiGroups: [apps]
+    resources: [deployments]
+    verbs: [list]
+  - apiGroups: [argoproj.io]
+    resources: [applications]
+    verbs: [list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: anvil-runner-cluster-viewer
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: anvil-runner-cluster-viewer
+subjects:
+  - kind: ServiceAccount
+    name: runner
+    namespace: anvil

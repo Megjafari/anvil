@@ -94,6 +94,13 @@ internal sealed class FakeRunnerClient : IRunnerClient
 
     public RunnerServer? Server { get; set; }
 
+    public RunnerCluster? Cluster { get; set; }
+
+    public bool FailCluster { get; set; }
+
+    public Task<RunnerCluster?> GetClusterAsync(CancellationToken cancellationToken) =>
+        FailCluster ? Task.FromException<RunnerCluster?>(new HttpRequestException("Kubernetes unavailable")) : Task.FromResult(Cluster);
+
     public ConcurrentDictionary<Guid, RunnerPullRequest> PullRequests { get; } = new();
 
     public bool FailPullRequests { get; set; }

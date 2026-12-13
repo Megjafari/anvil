@@ -42,7 +42,7 @@ The service account needs, in that namespace only: `get`, `list`, `create` and `
 
 ## API
 
-Every `/sessions`, `/github` and `/server` endpoint requires the `X-Anvil-Runner-Key` header. Session ids are GUIDs.
+Every `/sessions`, `/github`, `/server` and `/cluster` endpoint requires the `X-Anvil-Runner-Key` header. Session ids are GUIDs.
 
 | Method | Path | Result |
 | --- | --- | --- |
@@ -65,6 +65,7 @@ Every `/sessions`, `/github` and `/server` endpoint requires the `X-Anvil-Runner
 | `GET` | `/github/repositories` | `{ hasToken, repositories }`: the repositories the GitHub token can read, newest push first, each with `isPrivate` and `canPush`. `hasToken` is `false` without a token. `502` with the reason when GitHub refuses or cannot be reached |
 | `GET` | `/github/pull-requests/{id}?repository=<clone URL>` | `{ number, url, title, state, checks }`: the newest pull request from the session's branch `anvil/<id>`, open or not. `state` is `Open`, `Closed` or `Merged`; `checks` sums up its check runs as `None`, `Pending`, `Passing` or `Failing`, or `Unknown` when the token may not read them. `404` when there is none or the repository is not on GitHub, `400` for anything but a plain https URL, `502` when GitHub refuses |
 | `GET` | `/server` | `{ cpuCount, loadAverage, memoryTotalBytes, memoryAvailableBytes, diskTotalBytes, diskFreeBytes, sessions }`: the server's one-minute load, memory and the disk the runner runs on, and for each running session `{ id, cpuPercent, memoryBytes }` from its cgroup, sampled over a second. `cpuPercent` is a share of one core, so it can pass 100. Sessions without cgroup v2 figures are left out |
+| `GET` | `/cluster` | `{ hasArgoCd, applications, deployments }`: with the Kubernetes runtime, every Argo CD application with its `sync` and `health`, and every deployment with `ready` and `desired` replicas and its images, those needing attention first. `hasArgoCd` is `false` when the cluster has no Argo CD. `404` with the Docker runtime, `502` when Kubernetes refuses, usually for a missing ClusterRole |
 
 Stopping keeps the home and workspace volumes, so starting the same id again resumes the conversation and skips the checkout.
 
