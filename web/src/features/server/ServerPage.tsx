@@ -1,6 +1,10 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
-import { fetchServerUsage } from "../../api/server";
+import { fetchServerUsage, listContainers, removeContainer, type SessionContainer } from "../../api/server";
+import { shortSessionId } from "../../api/sessions";
+import { ConfirmButton } from "../../ui/ConfirmButton";
+import { formatAge } from "../../ui/formatAge";
+import { TrashIcon } from "../../ui/icons";
 import { ErrorMessage } from "../../ui/ErrorMessage";
 import { EmptyState } from "../../ui/EmptyState";
 import { PageHeading } from "../../ui/PageHeading";
@@ -21,6 +25,15 @@ export function ServerPage() {
   const sessions = useSessions();
   const repositoryNames = useRepositoryNames(useRepositories().data);
   const server = usage.data;
+  const containers = useQuery({
+    queryKey: containersKey,
+    queryFn: ({ signal }) => listContainers(signal),
+    refetchInterval: refreshIntervalMs,
+  });
+  const nameOf = (sessionId: string) => {
+    const session = sessions.data?.find((candidate) => candidate.id === sessionId);
+    return session?.name ?? (session && repositoryNames.get(session.repositoryId)) ?? "Unknown session";
+  };
 
   return (
     <>
@@ -60,8 +73,7 @@ export function ServerPage() {
                   {[...server.sessions]
                     .sort((left, right) => right.memoryBytes - left.memoryBytes)
                     .map((usage) => {
-                      const session = sessions.data?.find((candidate) => candidate.id === usage.id);
-                      const name = session?.name ?? (session && repositoryNames.get(session.repositoryId)) ?? "Unknown session";
+                      const name = nameOf(usage.id);
                       return (
                         <li key={usage.id} className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
                           <Link to={`/sessions/${usage.id}`} className="min-w-0 truncate font-medium hover:underline">
@@ -78,8 +90,71 @@ export function ServerPage() {
             </section>
           </>
         )}
+        <section aria-labelledby="containers" className="flex flex-col gap-3">
+          <h2 id="containers" className="text-sm font-medium text-muted">
+            Containers
+          </h2>
+          <ErrorMessage error={containers.error} />
+          {containers.data?.length === 0 && <EmptyState title="The runner keeps no containers" />}
+          {containers.data && containers.data.length > 0 && (
+            <ul className={`${cardClasses} divide-y divide-line/70`}>
+              {containers.data.map((container) => (
+                <ContainerRow
+                  key={container.sessionId}
+                  container={container}
+                  name={nameOf(container.sessionId)}
+                  now={new Date(containers.dataUpdatedAt)}
+                />
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
     </>
+  );
+}
+
+const containersKey = ["server", "containers"];
+
+interface ContainerRowProps {
+  readonly container: SessionContainer;
+  readonly name: string;
+  readonly now: Date;
+}
+
+function ContainerRow({ container, name, now }: ContainerRowProps) {
+  const queryClient = useQueryClient();
+  const remove = useMutation({
+    mutationFn: () => removeContainer(container.sessionId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: containersKey }),
+  });
+  const age = container.createdAt ? ` · created ${formatAge(container.createdAt, now)}` : "";
+
+  return (
+    <li className="flex flex-col gap-2 px-4 py-3 text-sm">
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          {container.isKnown ? (
+            <Link to={`/sessions/${container.sessionId}`} className="truncate font-medium hover:underline">
+              {name}
+            </Link>
+          ) : (
+            <p className="truncate font-medium text-attention">Unknown to Anvil</p>
+          )}
+          <p className="truncate text-xs text-muted">
+            <span className="font-mono">{shortSessionId(container.sessionId)}</span> · {container.state}
+            {age}
+          </p>
+        </div>
+        {!container.isKnown && (
+          <ConfirmButton quiet confirmLabel="Remove container and its work" disabled={remove.isPending} onConfirm={() => { remove.mutate(); }}>
+            <TrashIcon />
+            Remove
+          </ConfirmButton>
+        )}
+      </div>
+      <ErrorMessage error={remove.error} />
+    </li>
   );
 }
 

@@ -1,4 +1,4 @@
-import { requestJson } from "./http";
+import { requestJson, requestWithoutContent } from "./http";
 
 // CPU is the share of one core, so two busy cores make 200.
 export interface SessionUsage {
@@ -19,4 +19,21 @@ export interface ServerUsage {
 
 export function fetchServerUsage(signal?: AbortSignal): Promise<ServerUsage> {
   return requestJson<ServerUsage>("/api/server", { signal });
+}
+
+// A container or pod the runner keeps for a session; isKnown is false when Anvil has no such session.
+export interface SessionContainer {
+  readonly sessionId: string;
+  readonly state: string;
+  readonly createdAt: string | null;
+  readonly isKnown: boolean;
+}
+
+export function listContainers(signal?: AbortSignal): Promise<SessionContainer[]> {
+  return requestJson<SessionContainer[]>("/api/server/containers", { signal });
+}
+
+// Removes the container and its volumes, so the work in it is gone. Only for one Anvil does not know.
+export function removeContainer(sessionId: string): Promise<void> {
+  return requestWithoutContent(`/api/server/containers/${encodeURIComponent(sessionId)}`, { method: "DELETE" });
 }

@@ -23,6 +23,6 @@ public sealed partial class OrphanedContainerReport(ILogger<OrphanedContainerRep
 
     [LoggerMessage(
         Level = LogLevel.Warning,
-        Message = "The runner has a container for session {SessionId}, which Anvil does not know. It is left as it is; remove it with docker if it is not needed")]
+        Message = "The runner has a container for session {SessionId}, which Anvil does not know. It is left as it is; remove it on the Server page if it is not needed")]
     private partial void LogOrphanedContainer(Guid sessionId);
 }
