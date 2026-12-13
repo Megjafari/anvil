@@ -12,9 +12,11 @@ interface SessionListProps {
   readonly sessions: readonly Session[];
   readonly repositoryNames: ReadonlyMap<string, string>;
   readonly now: Date;
+  readonly focusedSessionId?: string | null;
+  readonly onStartOrStop?: (sessionId: string) => void;
 }
 
-export function SessionList({ sessions, repositoryNames, now }: SessionListProps) {
+export function SessionList({ sessions, repositoryNames, now, focusedSessionId, onStartOrStop }: SessionListProps) {
   if (sessions.length === 0) {
     return <EmptyState title="No sessions yet">Start one above and it shows up here.</EmptyState>;
   }
@@ -45,7 +47,7 @@ export function SessionList({ sessions, repositoryNames, now }: SessionListProps
                       <span aria-hidden="true"> · </span>
                     </>
                   )}
-                  started {formatAge(session.createdAt, now)}
+                  {session.endedAt ? `ended ${formatAge(session.endedAt, now)}` : `started ${formatAge(session.createdAt, now)}`}
                 </p>
                 <p className="truncate font-mono text-xs text-muted">{sessionBranch(session.id)}</p>
               </div>
@@ -54,7 +56,12 @@ export function SessionList({ sessions, repositoryNames, now }: SessionListProps
               </span>
             </Link>
             <div className="border-t border-line/70 px-2 py-1">
-              <SessionActions session={session} label={`${name} ${shortSessionId(session.id)}`} />
+              <SessionActions
+                session={session}
+                label={`${name} ${shortSessionId(session.id)}`}
+                focusOnMount={session.id === focusedSessionId}
+                onStartOrStop={onStartOrStop}
+              />
             </div>
           </li>
         );

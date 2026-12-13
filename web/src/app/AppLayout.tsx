@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useMatch } from "react-router";
 import { fetchCurrentUser } from "../api/currentUser";
+import { countNeedingAttention } from "../features/sessions/sessionLifecycle";
+import { useSessions } from "../features/sessions/sessionQueries";
 import { AnvilMark, MenuIcon, RepositoriesIcon, SessionsIcon, SidebarIcon } from "../ui/icons";
 
 const navigation = [
@@ -31,8 +33,18 @@ function useCollapsed(): [boolean, () => void] {
   return [collapsed, toggle];
 }
 
+// Sessions waiting for you, wherever you are in the app: a badge in the menu and a count in the tab title.
+function useWaitingSessions(): number {
+  const waiting = countNeedingAttention(useSessions().data);
+  useEffect(() => {
+    document.title = waiting > 0 ? `(${String(waiting)}) Anvil` : "Anvil";
+  }, [waiting]);
+  return waiting;
+}
+
 export function AppLayout() {
   const login = useCurrentLogin();
+  const waiting = useWaitingSessions();
   const [collapsed, toggleCollapsed] = useCollapsed();
   const [drawerOpen, setDrawerOpen] = useState(false);
   // A session fills the screen; on a phone it keeps its own header instead of the menu bar.
@@ -59,6 +71,7 @@ export function AppLayout() {
         <Sidebar
           collapsed={collapsed}
           login={login}
+          waiting={waiting}
           toggleLabel={collapsed ? "Expand menu" : "Collapse menu"}
           onToggle={toggleCollapsed}
         />
@@ -71,6 +84,7 @@ export function AppLayout() {
             <Sidebar
               collapsed={false}
               login={login}
+              waiting={waiting}
               toggleLabel="Close menu"
               onToggle={() => { setDrawerOpen(false); }}
               onNavigate={() => { setDrawerOpen(false); }}
@@ -110,12 +124,13 @@ export function AppLayout() {
 interface SidebarProps {
   readonly collapsed: boolean;
   readonly login: string | null;
+  readonly waiting: number;
   readonly toggleLabel: string;
   readonly onToggle: () => void;
   readonly onNavigate?: () => void;
 }
 
-function Sidebar({ collapsed, login, toggleLabel, onToggle, onNavigate }: SidebarProps) {
+function Sidebar({ collapsed, login, waiting, toggleLabel, onToggle, onNavigate }: SidebarProps) {
   return (
     <div className={`flex w-full flex-col gap-6 py-3 ${collapsed ? "items-center px-2" : "px-3"}`}>
       {/* Collapsed, the button takes the logo's place; open, it sits to the right of it. */}
@@ -143,8 +158,23 @@ function Sidebar({ collapsed, login, toggleLabel, onToggle, onNavigate }: Sideba
               `flex min-h-11 items-center rounded-xl text-sm font-medium transition-colors ${collapsed ? "justify-center" : "gap-3 px-3"} ${isActive ? "bg-raised text-ink shadow-sm shadow-black/30" : "text-muted hover:bg-raised/60 hover:text-ink"}`
             }
           >
-            <span className="shrink-0">{item.icon}</span>
+            <span className="relative shrink-0">
+              {item.icon}
+              {item.to === "/" && waiting > 0 && collapsed && (
+                <span aria-hidden="true" className="absolute -top-1 -right-1 size-2 rounded-full bg-attention" />
+              )}
+            </span>
             <span className={collapsed ? "sr-only" : "truncate"}>{item.label}</span>
+            {item.to === "/" && waiting > 0 && (
+              <>
+                <span className="sr-only">{`, ${String(waiting)} need you`}</span>
+                {!collapsed && (
+                  <span aria-hidden="true" className="ml-auto rounded-full bg-attention/15 px-2 py-0.5 text-xs font-medium text-attention">
+                    {waiting}
+                  </span>
+                )}
+              </>
+            )}
           </NavLink>
         ))}
       </nav>

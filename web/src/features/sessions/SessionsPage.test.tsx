@@ -39,6 +39,34 @@ describe("SessionsPage", () => {
     expect(links[0]).toHaveTextContent("blog");
   });
 
+  it("lists ended sessions apart, most recently ended first", async () => {
+    const api = new FakeAnvilApi().install();
+    const anvil = api.addRepository("anvil");
+    api.addSession(anvil, "Running", { name: "live" });
+    api.addSession(anvil, "Stopped", { name: "older", endedAt: "2026-12-04T09:00:00Z" });
+    api.addSession(anvil, "Failed", { name: "newer", endedAt: "2026-12-04T11:00:00Z" });
+    renderApp("/");
+
+    const earlier = await screen.findByRole("region", { name: "Earlier" });
+    expect(within(earlier).getAllByRole("link").map((link) => link.textContent)).toEqual([
+      expect.stringContaining("newer"),
+      expect.stringContaining("older"),
+    ]);
+    expect(within(earlier).queryByRole("link", { name: /live/ })).not.toBeInTheDocument();
+  });
+
+  it("counts the sessions that need you in the menu and the tab title", async () => {
+    const api = new FakeAnvilApi().install();
+    const anvil = api.addRepository("anvil");
+    api.addSession(anvil, "Running", { activity: "WaitingForInput" });
+    api.addSession(anvil, "Running", { activity: "WaitingForInput" });
+    api.addSession(anvil, "Running", { activity: "Working" });
+    renderApp("/repositories");
+
+    expect(await screen.findByRole("link", { name: /^Sessions, ?2 need you$/ })).toBeInTheDocument();
+    expect(document.title).toBe("(2) Anvil");
+  });
+
   it("starts a session for the chosen repository and opens it", async () => {
     const api = new FakeAnvilApi().install();
     api.addRepository("anvil");
@@ -118,7 +146,8 @@ describe("SessionsPage", () => {
     const actions = await screen.findByRole("group", { name: `anvil ${shortSessionId(session.id)}` });
     await user.click(within(actions).getByRole("button", { name: "Stop" }));
 
-    expect(await within(actions).findByRole("button", { name: "Start" })).toBeInTheDocument();
+    const earlier = await screen.findByRole("region", { name: "Earlier" });
+    expect(within(earlier).getByRole("button", { name: "Start" })).toHaveFocus();
     expect(screen.getByRole("link", { name: /^anvil/ })).toHaveTextContent("Stopped");
   });
 
@@ -132,6 +161,7 @@ describe("SessionsPage", () => {
     await user.click(within(actions).getByRole("button", { name: "Start" }));
 
     expect(await screen.findByRole("link", { name: /^anvil/ })).toHaveTextContent("Starting");
+    expect(screen.getByRole("button", { name: "Stop" })).toHaveFocus();
   });
 
   it("deletes a session from the list after confirmation", async () => {
