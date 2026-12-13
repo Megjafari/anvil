@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Anvil.Api.Runner;
+using Anvil.Api.Server;
 using Anvil.Api.Tests.Infrastructure;
 
 namespace Anvil.Api.Tests.Server;
@@ -24,5 +25,25 @@ public sealed class ServerEndpointsTests(ApiFactory factory) : IClassFixture<Api
         Assert.Equal(HttpStatusCode.BadGateway, unreachable.StatusCode);
         Assert.Equal(8, server?.CpuCount);
         Assert.Equal(new RunnerSessionUsage(sessionId, 42.5, 524_288_000), Assert.Single(server?.Sessions ?? []));
+    }
+
+    [Fact]
+    public async Task Containers_SayWhichSessionsAnvilKnowsAndRemoveOnlyTheOthers()
+    {
+        var repository = await _api.RegisterRepositoryAsync();
+        var session = await _api.StartSessionAsync(repository.Id);
+        var orphan = Guid.CreateVersion7();
+        factory.Runner.Containers[orphan] = new RunnerSession(orphan.ToString("N"), "Stopped", null, CreatedAt: DateTimeOffset.UnixEpoch);
+
+        var containers = await _api.Http.GetFromJsonAsync<List<ContainerResponse>>("/api/server/containers", Cancellation);
+        var refused = await _api.Http.DeleteAsync($"/api/server/containers/{session.Id}", Cancellation);
+        var removed = await _api.Http.DeleteAsync($"/api/server/containers/{orphan}", Cancellation);
+
+        Assert.True(containers?.Single(container => container.SessionId == session.Id).IsKnown);
+        Assert.Equal(new ContainerResponse(orphan, "Stopped", DateTimeOffset.UnixEpoch, false), containers?.Single(container => container.SessionId == orphan));
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, removed.StatusCode);
+        Assert.Contains(("delete", orphan), factory.Runner.Calls);
+        Assert.DoesNotContain(("delete", session.Id), factory.Runner.Calls);
     }
 }

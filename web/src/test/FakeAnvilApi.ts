@@ -2,7 +2,7 @@ import { vi } from "vitest";
 import type { GitHubRepository, Repository, RepositoryChanges, RepositoryDefinition } from "../api/repositories";
 import type { Checkpoint, CheckpointChanges } from "../api/checkpoints";
 import type { Preview } from "../api/preview";
-import type { ServerUsage } from "../api/server";
+import type { ServerUsage, SessionContainer } from "../api/server";
 import type { PullRequest } from "../api/sessions";
 import type { ReviewComment } from "../api/review";
 import type { Run, RunKind } from "../api/runs";
@@ -36,6 +36,7 @@ export class FakeAnvilApi {
   checkpointChanges: CheckpointChanges = { commitsSince: 0, files: [] };
   readonly restoredCheckpoints: string[] = [];
   pullRequest: PullRequest | null = null;
+  containers: SessionContainer[] = [];
   server: ServerUsage = {
     cpuCount: 8,
     loadAverage: 2,
@@ -91,7 +92,25 @@ export class FakeAnvilApi {
     ["POST", new RegExp(`^/api/sessions/${guid}/review/send$`), (request) => this.sendReview(request)],
     ["GET", /^\/api\/preview$/, () => json(this.preview)],
     ["GET", /^\/api\/server$/, () => json(this.server)],
+    ["GET", /^\/api\/server\/containers$/, () => json(this.containers)],
+    [
+      "DELETE",
+      new RegExp(`^/api/server/containers/${guid}$`),
+      (_, match) => {
+        this.containers = this.containers.filter((container) => container.sessionId !== match[1]);
+        return new Response(null, { status: 204 });
+      },
+    ],
     ["GET", /^\/api\/server$/, () => json(this.server)],
+    ["GET", /^\/api\/server\/containers$/, () => json(this.containers)],
+    [
+      "DELETE",
+      new RegExp(`^/api/server/containers/${guid}$`),
+      (_, match) => {
+        this.containers = this.containers.filter((container) => container.sessionId !== match[1]);
+        return new Response(null, { status: 204 });
+      },
+    ],
     ["PUT", new RegExp(`^/api/sessions/${guid}/preview$`), (request, match) => this.showPreview(request, match[1] ?? "")],
     ["DELETE", /^\/api\/preview$/, () => this.closePreview()],
   ];

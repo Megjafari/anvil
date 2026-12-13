@@ -2,7 +2,7 @@ using Anvil.Api.Sessions;
 
 namespace Anvil.Api.Runner;
 
-public sealed record RunnerSession(string Id, string State, string? Activity, string? Title = null)
+public sealed record RunnerSession(string Id, string State, string? Activity, string? Title = null, DateTimeOffset? CreatedAt = null)
 {
     public Guid? SessionId => Guid.TryParse(Id, out var id) ? id : null;
 

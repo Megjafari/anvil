@@ -1,4 +1,5 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { FakeAnvilApi } from "../../test/FakeAnvilApi";
 import { renderApp } from "../../test/renderApp";
@@ -32,6 +33,30 @@ describe("ServerPage", () => {
     renderApp("/server");
 
     expect(await screen.findByText("No session is running")).toBeInTheDocument();
+  });
+
+  it("lists the runner's containers and removes only one Anvil does not know, after confirming", async () => {
+    const api = new FakeAnvilApi().install();
+    const session = api.addSession(api.addRepository("anvil"), "Stopped", { name: "login fix" });
+    const orphan = "0193b5c4-1111-7000-8000-0000000000aa";
+    api.containers = [
+      { sessionId: session.id, state: "Stopped", createdAt: "2026-12-04T11:00:00Z", isKnown: true },
+      { sessionId: orphan, state: "Running", createdAt: null, isKnown: false },
+    ];
+    renderApp("/server");
+    const user = userEvent.setup();
+
+    const containers = await screen.findByRole("region", { name: "Containers" });
+    const rows = await within(containers).findAllByRole("listitem");
+    expect(within(rows[0] as HTMLElement).getByRole("link", { name: "login fix" })).toBeInTheDocument();
+    expect(within(rows[0] as HTMLElement).queryByRole("button", { name: "Remove" })).not.toBeInTheDocument();
+    expect(rows[1]).toHaveTextContent("Unknown to Anvil");
+
+    await user.click(within(rows[1] as HTMLElement).getByRole("button", { name: "Remove" }));
+    await user.click(within(rows[1] as HTMLElement).getByRole("button", { name: "Remove container and its work" }));
+
+    await waitFor(() => { expect(within(containers).getAllByRole("listitem")).toHaveLength(1); });
+    expect(api.containers.map((container) => container.sessionId)).toEqual([session.id]);
   });
 
   it("writes sizes in megabytes below a gigabyte", () => {
