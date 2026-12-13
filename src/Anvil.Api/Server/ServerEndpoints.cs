@@ -11,6 +11,7 @@ public static class ServerEndpoints
     {
         api.MapGet("/server", GetAsync);
         api.MapGet("/server/containers", ListContainersAsync);
+        api.MapGet("/cluster", GetClusterAsync);
         api.MapDelete("/server/containers/{sessionId:guid}", RemoveContainerAsync);
         return api;
     }
@@ -28,6 +29,22 @@ public static class ServerEndpoints
         {
             loggers.CreateLogger(nameof(ServerEndpoints)).LogWarning(exception, "Could not read the server's usage");
             return TypedResults.Problem("The runner could not read the server's usage.", statusCode: StatusCodes.Status502BadGateway);
+        }
+    }
+
+    private static async Task<Results<Ok<ClusterResponse>, ProblemHttpResult>> GetClusterAsync(
+        IRunnerClient runner,
+        ILoggerFactory loggers,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return TypedResults.Ok(new ClusterResponse(await runner.GetClusterAsync(cancellationToken)));
+        }
+        catch (HttpRequestException exception)
+        {
+            loggers.CreateLogger(nameof(ServerEndpoints)).LogWarning(exception, "Could not read the cluster");
+            return TypedResults.Problem("The runner could not read the cluster. Check its ClusterRole.", statusCode: StatusCodes.Status502BadGateway);
         }
     }
 

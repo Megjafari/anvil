@@ -59,6 +59,33 @@ describe("ServerPage", () => {
     expect(api.containers.map((container) => container.sessionId)).toEqual([session.id]);
   });
 
+  it("shows Argo CD applications and the deployments that are not ready, the ready ones folded away", async () => {
+    const api = new FakeAnvilApi().install();
+    api.cluster = {
+      hasArgoCd: true,
+      applications: [{ namespace: "argocd", name: "anvil", project: "homelab", sync: "OutOfSync", health: "Degraded" }],
+      deployments: [
+        { namespace: "anvil", name: "api", ready: 0, desired: 1, images: ["ghcr.io/x/api:1"] },
+        { namespace: "anvil", name: "web", ready: 1, desired: 1, images: ["ghcr.io/x/web:1"] },
+      ],
+    };
+    renderApp("/server");
+
+    const argoCd = await screen.findByRole("region", { name: "Argo CD" });
+    expect(within(argoCd).getByRole("listitem")).toHaveTextContent("anvilhomelabDegraded·OutOfSync");
+    const deployments = screen.getByRole("region", { name: "Deployments" });
+    expect(within(deployments).getByText("api").closest("li")).toHaveTextContent("0/1 ready");
+    expect(within(deployments).getByText("1 deployment is ready")).toBeInTheDocument();
+  });
+
+  it("shows no cluster when sessions run with Docker", async () => {
+    new FakeAnvilApi().install();
+    renderApp("/server");
+
+    expect(await screen.findByRole("region", { name: "Containers" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Deployments" })).not.toBeInTheDocument();
+  });
+
   it("writes sizes in megabytes below a gigabyte", () => {
     expect(formatBytes(524_288_000)).toBe("524 MB");
     expect(formatBytes(1.25e9)).toBe("1.3 GB");

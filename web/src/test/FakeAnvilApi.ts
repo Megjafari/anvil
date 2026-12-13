@@ -2,7 +2,7 @@ import { vi } from "vitest";
 import type { GitHubRepository, Repository, RepositoryChanges, RepositoryDefinition } from "../api/repositories";
 import type { Checkpoint, CheckpointChanges } from "../api/checkpoints";
 import type { Preview } from "../api/preview";
-import type { ServerUsage, SessionContainer } from "../api/server";
+import type { Cluster, ServerUsage, SessionContainer } from "../api/server";
 import type { PullRequest } from "../api/sessions";
 import type { ReviewComment } from "../api/review";
 import type { Run, RunKind } from "../api/runs";
@@ -37,6 +37,7 @@ export class FakeAnvilApi {
   readonly restoredCheckpoints: string[] = [];
   pullRequest: PullRequest | null = null;
   containers: SessionContainer[] = [];
+  cluster: Cluster | null = null;
   server: ServerUsage = {
     cpuCount: 8,
     loadAverage: 2,
@@ -93,6 +94,7 @@ export class FakeAnvilApi {
     ["GET", /^\/api\/preview$/, () => json(this.preview)],
     ["GET", /^\/api\/server$/, () => json(this.server)],
     ["GET", /^\/api\/server\/containers$/, () => json(this.containers)],
+    ["GET", /^\/api\/cluster$/, () => json({ cluster: this.cluster })],
     [
       "DELETE",
       new RegExp(`^/api/server/containers/${guid}$`),
