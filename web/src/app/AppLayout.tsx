@@ -4,11 +4,12 @@ import { NavLink, Outlet, useMatch } from "react-router";
 import { fetchCurrentUser } from "../api/currentUser";
 import { countNeedingAttention } from "../features/sessions/sessionLifecycle";
 import { useSessions } from "../features/sessions/sessionQueries";
-import { AnvilMark, MenuIcon, RepositoriesIcon, SessionsIcon, SidebarIcon } from "../ui/icons";
+import { AnvilMark, MenuIcon, RepositoriesIcon, ServerIcon, SessionsIcon, SidebarIcon } from "../ui/icons";
 
 const navigation = [
   { to: "/", label: "Sessions", icon: <SessionsIcon /> },
   { to: "/repositories", label: "Repositories", icon: <RepositoriesIcon /> },
+  { to: "/server", label: "Server", icon: <ServerIcon /> },
 ] as const;
 
 const collapsedKey = "anvil.sidebarCollapsed";

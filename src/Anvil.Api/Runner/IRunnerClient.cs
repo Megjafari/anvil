@@ -10,6 +10,8 @@ public interface IRunnerClient
 
     Task<IReadOnlyList<RunnerSession>> ListSessionsAsync(CancellationToken cancellationToken);
 
+    Task<RunnerServer> GetServerAsync(CancellationToken cancellationToken);
+
     Task<RunnerDiff?> FindDiffAsync(Guid sessionId, CancellationToken cancellationToken);
 
     Task<RunnerGitResult?> ChangeFilesAsync(Guid sessionId, FileAction action, IReadOnlyList<string> paths, CancellationToken cancellationToken);
