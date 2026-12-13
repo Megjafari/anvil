@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { ErrorMessage } from "../../ui/ErrorMessage";
 import { PageHeading } from "../../ui/PageHeading";
 import { useRepositories } from "../repositories/repositoryQueries";
@@ -8,6 +9,7 @@ import { StartSessionForm } from "./StartSessionForm";
 import { useRepositoryNames } from "./useRepositoryNames";
 
 export function SessionsPage() {
+  const [movedSessionId, setMovedSessionId] = useState<string | null>(null);
   const sessions = useSessions();
   const repositories = useRepositories();
   const repositoryNames = useRepositoryNames(repositories.data);
@@ -23,14 +25,26 @@ export function SessionsPage() {
         <div className="flex min-w-0 flex-col gap-6">
           <ErrorMessage error={sessions.error ?? repositories.error} />
           {sessions.data && (active.length > 0 || ended.length === 0) && (
-            <SessionList sessions={active} repositoryNames={repositoryNames} now={now} />
+            <SessionList
+              sessions={active}
+              repositoryNames={repositoryNames}
+              now={now}
+              focusedSessionId={movedSessionId}
+              onStartOrStop={setMovedSessionId}
+            />
           )}
           {ended.length > 0 && (
             <section aria-labelledby="ended-sessions" className="flex flex-col gap-3">
               <h2 id="ended-sessions" className="text-sm font-medium text-muted">
                 Earlier
               </h2>
-              <SessionList sessions={ended} repositoryNames={repositoryNames} now={now} />
+              <SessionList
+                sessions={ended}
+                repositoryNames={repositoryNames}
+                now={now}
+                focusedSessionId={movedSessionId}
+                onStartOrStop={setMovedSessionId}
+              />
             </section>
           )}
         </div>

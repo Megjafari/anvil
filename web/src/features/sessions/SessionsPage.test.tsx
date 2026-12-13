@@ -147,7 +147,7 @@ describe("SessionsPage", () => {
     await user.click(within(actions).getByRole("button", { name: "Stop" }));
 
     const earlier = await screen.findByRole("region", { name: "Earlier" });
-    expect(within(earlier).getByRole("button", { name: "Start" })).toBeInTheDocument();
+    expect(within(earlier).getByRole("button", { name: "Start" })).toHaveFocus();
     expect(screen.getByRole("link", { name: /^anvil/ })).toHaveTextContent("Stopped");
   });
 
@@ -161,6 +161,7 @@ describe("SessionsPage", () => {
     await user.click(within(actions).getByRole("button", { name: "Start" }));
 
     expect(await screen.findByRole("link", { name: /^anvil/ })).toHaveTextContent("Starting");
+    expect(screen.getByRole("button", { name: "Stop" })).toHaveFocus();
   });
 
   it("deletes a session from the list after confirmation", async () => {
