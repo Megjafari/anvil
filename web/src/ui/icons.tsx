@@ -123,6 +123,16 @@ export function RepositoriesIcon() {
   );
 }
 
+export function ServerIcon() {
+  return (
+    <Icon className="size-5">
+      <rect x="3" y="3.5" width="14" height="5.5" rx="1.5" />
+      <rect x="3" y="11" width="14" height="5.5" rx="1.5" />
+      <path d="M6 6.25h.01M6 13.75h.01" />
+    </Icon>
+  );
+}
+
 export function MenuIcon() {
   return (
     <Icon className="size-5">

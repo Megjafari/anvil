@@ -1,0 +1,121 @@
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router";
+import { fetchServerUsage } from "../../api/server";
+import { ErrorMessage } from "../../ui/ErrorMessage";
+import { EmptyState } from "../../ui/EmptyState";
+import { PageHeading } from "../../ui/PageHeading";
+import { cardClasses, sectionLabelClasses } from "../../ui/styles";
+import { useRepositories } from "../repositories/repositoryQueries";
+import { useSessions } from "../sessions/sessionQueries";
+import { useRepositoryNames } from "../sessions/useRepositoryNames";
+
+// Each reading takes the runner about a second, sampling every running session.
+const refreshIntervalMs = 10_000;
+
+export function ServerPage() {
+  const usage = useQuery({
+    queryKey: ["server"],
+    queryFn: ({ signal }) => fetchServerUsage(signal),
+    refetchInterval: refreshIntervalMs,
+  });
+  const sessions = useSessions();
+  const repositoryNames = useRepositoryNames(useRepositories().data);
+  const server = usage.data;
+
+  return (
+    <>
+      <PageHeading title="Server" description="What your server and its sessions use, every 10 seconds." />
+      <div className="flex flex-col gap-6">
+        <ErrorMessage error={usage.error} />
+        {server && (
+          <>
+            <ul className="grid gap-3 md:grid-cols-3">
+              <Gauge
+                label="CPU"
+                used={server.loadAverage}
+                total={server.cpuCount}
+                detail={`Load ${server.loadAverage.toFixed(2)} on ${String(server.cpuCount)} cores`}
+              />
+              <Gauge
+                label="Memory"
+                used={server.memoryTotalBytes - server.memoryAvailableBytes}
+                total={server.memoryTotalBytes}
+                detail={`${formatBytes(server.memoryTotalBytes - server.memoryAvailableBytes)} of ${formatBytes(server.memoryTotalBytes)}`}
+              />
+              <Gauge
+                label="Disk"
+                used={server.diskTotalBytes - server.diskFreeBytes}
+                total={server.diskTotalBytes}
+                detail={`${formatBytes(server.diskTotalBytes - server.diskFreeBytes)} of ${formatBytes(server.diskTotalBytes)}`}
+              />
+            </ul>
+            <section aria-labelledby="session-usage" className="flex flex-col gap-3">
+              <h2 id="session-usage" className="text-sm font-medium text-muted">
+                Running sessions
+              </h2>
+              {server.sessions.length === 0 ? (
+                <EmptyState title="No session is running" />
+              ) : (
+                <ul className={`${cardClasses} divide-y divide-line/70`}>
+                  {[...server.sessions]
+                    .sort((left, right) => right.memoryBytes - left.memoryBytes)
+                    .map((usage) => {
+                      const session = sessions.data?.find((candidate) => candidate.id === usage.id);
+                      const name = session?.name ?? (session && repositoryNames.get(session.repositoryId)) ?? "Unknown session";
+                      return (
+                        <li key={usage.id} className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
+                          <Link to={`/sessions/${usage.id}`} className="min-w-0 truncate font-medium hover:underline">
+                            {name}
+                          </Link>
+                          <span className="shrink-0 text-muted tabular-nums">
+                            {usage.cpuPercent.toFixed(0)}% CPU · {formatBytes(usage.memoryBytes)}
+                          </span>
+                        </li>
+                      );
+                    })}
+                </ul>
+              )}
+            </section>
+          </>
+        )}
+      </div>
+    </>
+  );
+}
+
+interface GaugeProps {
+  readonly label: string;
+  readonly used: number;
+  readonly total: number;
+  readonly detail: string;
+}
+
+function Gauge({ label, used, total, detail }: GaugeProps) {
+  const percent = total > 0 ? Math.min(100, Math.round((used / total) * 100)) : 0;
+  const tone = percent >= 90 ? "bg-danger" : percent >= 75 ? "bg-attention" : "bg-accent";
+
+  return (
+    <li className={`${cardClasses} flex flex-col gap-3 p-4`}>
+      <div className="flex items-baseline justify-between gap-2">
+        <p className={sectionLabelClasses}>{label}</p>
+        <p className="text-2xl font-semibold tabular-nums">{percent}%</p>
+      </div>
+      <div
+        role="meter"
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+        aria-valuetext={detail}
+        className="h-1.5 overflow-hidden rounded-full bg-raised"
+      >
+        <div className={`h-full rounded-full ${tone}`} style={{ width: `${String(percent)}%` }} />
+      </div>
+      <p className="text-xs text-muted tabular-nums">{detail}</p>
+    </li>
+  );
+}
+
+export function formatBytes(bytes: number): string {
+  return bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${String(Math.round(bytes / 1e6))} MB`;
+}

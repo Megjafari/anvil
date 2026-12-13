@@ -34,6 +34,10 @@ public sealed class RunnerClient(HttpClient http, IOptions<RunnerOptions> option
     public async Task<IReadOnlyList<RunnerSession>> ListSessionsAsync(CancellationToken cancellationToken) =>
         await http.GetFromJsonAsync<List<RunnerSession>>("/sessions", cancellationToken) ?? [];
 
+    public async Task<RunnerServer> GetServerAsync(CancellationToken cancellationToken) =>
+        await http.GetFromJsonAsync<RunnerServer>("/server", cancellationToken)
+            ?? throw new InvalidOperationException("The runner sent no server figures.");
+
     public async Task<RunnerGitHubRepositoryList> ListGitHubRepositoriesAsync(CancellationToken cancellationToken)
     {
         using var response = await http.GetAsync("/github/repositories", cancellationToken);

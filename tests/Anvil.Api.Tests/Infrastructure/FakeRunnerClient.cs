@@ -92,6 +92,13 @@ internal sealed class FakeRunnerClient : IRunnerClient
     public void ExitContainer(Guid sessionId) =>
         Containers[sessionId] = Containers[sessionId] with { State = "Exited", Activity = null };
 
+    public RunnerServer? Server { get; set; }
+
+    public Task<RunnerServer> GetServerAsync(CancellationToken cancellationToken) =>
+        Server is { } server
+            ? Task.FromResult(server)
+            : Task.FromException<RunnerServer>(new HttpRequestException("runner unavailable"));
+
     public Task<RunnerDiff?> FindDiffAsync(Guid sessionId, CancellationToken cancellationToken) =>
         FailDiffs
             ? Task.FromException<RunnerDiff?>(new HttpRequestException("runner unavailable"))

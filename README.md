@@ -30,6 +30,7 @@ Anvil runs Claude Code sessions on a homelab server and lets you drive them from
 - See live which sessions are working, need you or are done, with the ones that need you first, a count of them in the menu and tab title, and ended sessions kept apart under Earlier
 - Review what a session has changed, file by file, stage or discard each file, then commit what you staged, push and open a pull request from your phone
 - Get a Telegram message when a session has waited for your answer for a while, or failed to start, ask the bot what is running, and answer a session from the chat
+- See how busy the server is, its CPU load, memory and disk, and what each running session uses
 - Commit and push from sessions under your own git identity, without AI attribution
 - Reach it from your phone over Tailscale, open only to the Tailscale logins you allow
 

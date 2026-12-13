@@ -2,6 +2,7 @@ import { vi } from "vitest";
 import type { GitHubRepository, Repository, RepositoryChanges, RepositoryDefinition } from "../api/repositories";
 import type { Checkpoint, CheckpointChanges } from "../api/checkpoints";
 import type { Preview } from "../api/preview";
+import type { ServerUsage } from "../api/server";
 import type { ReviewComment } from "../api/review";
 import type { Run, RunKind } from "../api/runs";
 import type { Session, SessionActivity, SessionState } from "../api/sessions";
@@ -33,6 +34,15 @@ export class FakeAnvilApi {
   reviewComments: ReviewComment[] = [];
   checkpointChanges: CheckpointChanges = { commitsSince: 0, files: [] };
   readonly restoredCheckpoints: string[] = [];
+  server: ServerUsage = {
+    cpuCount: 8,
+    loadAverage: 2,
+    memoryTotalBytes: 16e9,
+    memoryAvailableBytes: 4e9,
+    diskTotalBytes: 500e9,
+    diskFreeBytes: 25e9,
+    sessions: [],
+  };
   preview: Preview = { url: "https://anvil.test:8443", sessionId: null, port: null };
   stagedPaths: string[] = [];
   commits: { hash: string; subject: string }[] = [];
@@ -77,6 +87,8 @@ export class FakeAnvilApi {
     ["DELETE", new RegExp(`^/api/sessions/${guid}/review/comments/${guid}$`), (_, match) => this.removeReviewComment(match[2] ?? "")],
     ["POST", new RegExp(`^/api/sessions/${guid}/review/send$`), (request) => this.sendReview(request)],
     ["GET", /^\/api\/preview$/, () => json(this.preview)],
+    ["GET", /^\/api\/server$/, () => json(this.server)],
+    ["GET", /^\/api\/server$/, () => json(this.server)],
     ["PUT", new RegExp(`^/api/sessions/${guid}/preview$`), (request, match) => this.showPreview(request, match[1] ?? "")],
     ["DELETE", /^\/api\/preview$/, () => this.closePreview()],
   ];

@@ -1,4 +1,5 @@
 import type { RouteObject } from "react-router";
+import { ServerPage } from "../features/server/ServerPage";
 import { RepositoriesPage } from "../features/repositories/RepositoriesPage";
 import { SessionPage } from "../features/sessions/SessionPage";
 import { SessionsPage } from "../features/sessions/SessionsPage";
@@ -11,6 +12,7 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <SessionsPage /> },
       { path: "repositories", element: <RepositoriesPage /> },
+      { path: "server", element: <ServerPage /> },
       { path: "sessions/:sessionId", element: <SessionPage view="terminal" /> },
       { path: "sessions/:sessionId/changes", element: <SessionPage view="changes" /> },
       { path: "sessions/:sessionId/runs", element: <SessionPage view="runs" /> },

@@ -42,7 +42,7 @@ The service account needs, in that namespace only: `get`, `list`, `create` and `
 
 ## API
 
-Every `/sessions` and `/github` endpoint requires the `X-Anvil-Runner-Key` header. Session ids are GUIDs.
+Every `/sessions`, `/github` and `/server` endpoint requires the `X-Anvil-Runner-Key` header. Session ids are GUIDs.
 
 | Method | Path | Result |
 | --- | --- | --- |
@@ -63,6 +63,7 @@ Every `/sessions` and `/github` endpoint requires the `X-Anvil-Runner-Key` heade
 | `DELETE` | `/sessions/{id}` | Removes the container and its volumes, or `404` |
 | `GET` | `/sessions/{id}/terminal?columns=&rows=` | WebSocket attached to the session's tmux session, or `404` when it is not running |
 | `GET` | `/github/repositories` | `{ hasToken, repositories }`: the repositories the GitHub token can read, newest push first, each with `isPrivate` and `canPush`. `hasToken` is `false` without a token. `502` with the reason when GitHub refuses or cannot be reached |
+| `GET` | `/server` | `{ cpuCount, loadAverage, memoryTotalBytes, memoryAvailableBytes, diskTotalBytes, diskFreeBytes, sessions }`: the server's one-minute load, memory and the disk the runner runs on, and for each running session `{ id, cpuPercent, memoryBytes }` from its cgroup, sampled over a second. `cpuPercent` is a share of one core, so it can pass 100. Sessions without cgroup v2 figures are left out |
 
 Stopping keeps the home and workspace volumes, so starting the same id again resumes the conversation and skips the checkout.
 
