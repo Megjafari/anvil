@@ -15,6 +15,7 @@ public static class SessionEndpoints
         sessions.MapPost("/{id:guid}/files", ChangeFilesAsync);
         sessions.MapPost("/{id:guid}/commit", CommitAsync);
         sessions.MapPost("/{id:guid}/push", PushAsync);
+        sessions.MapGet("/{id:guid}/pull-request", FindPullRequestAsync);
         sessions.MapPost("/", StartNewAsync);
         sessions.MapPost("/{id:guid}/start", RestartAsync);
         sessions.MapPost("/{id:guid}/stop", StopAsync);
@@ -195,6 +196,30 @@ public static class SessionEndpoints
         {
             loggers.CreateLogger(nameof(SessionEndpoints)).LogWarning(exception, "Could not push session {SessionId}", id);
             return TypedResults.Problem("The runner could not push the branch.", statusCode: StatusCodes.Status502BadGateway);
+        }
+    }
+
+    // Works for a stopped session too: the pull request lives on GitHub, not in the container.
+    private static async Task<Results<Ok<PullRequestResponse>, NotFound, ProblemHttpResult>> FindPullRequestAsync(
+        Guid id,
+        SessionService sessions,
+        IRunnerClient runner,
+        ILoggerFactory loggers,
+        CancellationToken cancellationToken)
+    {
+        if (await sessions.FindCloneUrlAsync(id, cancellationToken) is not { } cloneUrl)
+        {
+            return TypedResults.NotFound();
+        }
+
+        try
+        {
+            return TypedResults.Ok(new PullRequestResponse(await runner.FindPullRequestAsync(id, cloneUrl, cancellationToken)));
+        }
+        catch (HttpRequestException exception)
+        {
+            loggers.CreateLogger(nameof(SessionEndpoints)).LogWarning(exception, "Could not look up the pull request of session {SessionId}", id);
+            return TypedResults.Problem("GitHub could not say whether the branch has a pull request.", statusCode: StatusCodes.Status502BadGateway);
         }
     }
 

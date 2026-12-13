@@ -72,6 +72,21 @@ export interface PushResult {
   readonly pullRequestUrl: string | null;
 }
 
+export interface PullRequest {
+  readonly number: number;
+  readonly url: string;
+  readonly title: string;
+  readonly state: "Open" | "Closed" | "Merged";
+  // Unknown when the GitHub token may not read checks.
+  readonly checks: "None" | "Pending" | "Passing" | "Failing" | "Unknown";
+}
+
+// Null when the session's branch has no pull request.
+export async function fetchPullRequest(sessionId: string, signal?: AbortSignal): Promise<PullRequest | null> {
+  const response = await requestJson<{ pullRequest: PullRequest | null }>(`${sessionPath(sessionId)}/pull-request`, { signal });
+  return response.pullRequest;
+}
+
 export type FileAction = "Stage" | "Unstage" | "Discard";
 
 export function changeFiles(sessionId: string, action: FileAction, paths: readonly string[]): Promise<void> {

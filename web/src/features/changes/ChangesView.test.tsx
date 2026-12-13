@@ -1,4 +1,4 @@
-import { act, screen } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { FakeAnvilApi } from "../../test/FakeAnvilApi";
@@ -98,6 +98,23 @@ describe("ChangesView", () => {
     expect(api.fileChanges).toEqual(["Stage a"]);
     expect(api.commitMessages).toEqual(["Fix the login"]);
     expect(screen.getByRole("button", { name: "Stage b" })).toBeInTheDocument();
+  });
+
+  it("shows the branch's pull request and its checks instead of a link to open one", async () => {
+    const api = new FakeAnvilApi().install();
+    api.patch = "diff --git a/a b/a\nnew file mode 100644\n";
+    const session = api.addSession(api.addRepository("anvil"), "Running");
+    api.pullRequest = { number: 7, url: "https://github.com/example/anvil/pull/7", title: "Fix the login", state: "Open", checks: "Failing" };
+    renderApp(`/sessions/${session.id}/changes`);
+    const user = userEvent.setup();
+
+    const pullRequest = await screen.findByRole("group", { name: "Pull request" });
+    expect(within(pullRequest).getByRole("link", { name: "#7 Fix the login" })).toHaveAttribute("href", "https://github.com/example/anvil/pull/7");
+    expect(pullRequest).toHaveTextContent("Open·Checks failed");
+    await user.click(screen.getByRole("button", { name: "Push branch" }));
+
+    expect(await screen.findByText(/Pushed to/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Open pull request" })).not.toBeInTheDocument();
   });
 
   it("discards a file only after confirming", async () => {

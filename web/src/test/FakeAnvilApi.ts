@@ -3,6 +3,7 @@ import type { GitHubRepository, Repository, RepositoryChanges, RepositoryDefinit
 import type { Checkpoint, CheckpointChanges } from "../api/checkpoints";
 import type { Preview } from "../api/preview";
 import type { ServerUsage } from "../api/server";
+import type { PullRequest } from "../api/sessions";
 import type { ReviewComment } from "../api/review";
 import type { Run, RunKind } from "../api/runs";
 import type { Session, SessionActivity, SessionState } from "../api/sessions";
@@ -34,6 +35,7 @@ export class FakeAnvilApi {
   reviewComments: ReviewComment[] = [];
   checkpointChanges: CheckpointChanges = { commitsSince: 0, files: [] };
   readonly restoredCheckpoints: string[] = [];
+  pullRequest: PullRequest | null = null;
   server: ServerUsage = {
     cpuCount: 8,
     loadAverage: 2,
@@ -74,6 +76,7 @@ export class FakeAnvilApi {
     ["POST", new RegExp(`^/api/sessions/${guid}/files$`), (request) => this.changeFiles(request)],
     ["POST", new RegExp(`^/api/sessions/${guid}/commit$`), (request) => this.commit(request)],
     ["POST", new RegExp(`^/api/sessions/${guid}/push$`), (_, match) => this.push(match[1] ?? "")],
+    ["GET", new RegExp(`^/api/sessions/${guid}/pull-request$`), () => json({ pullRequest: this.pullRequest })],
     ["POST", new RegExp(`^/api/sessions/${guid}/start$`), (_, match) => this.changeState(match[1], "Starting")],
     ["POST", new RegExp(`^/api/sessions/${guid}/stop$`), (_, match) => this.changeState(match[1], "Stopped")],
     ["DELETE", new RegExp(`^/api/sessions/${guid}$`), (_, match) => this.deleteSession(match[1] ?? "")],
