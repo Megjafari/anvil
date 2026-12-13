@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using Anvil.Runner.Docker;
 using Anvil.Runner.GitHub;
+using Anvil.Runner.Sessions;
 using Microsoft.Extensions.Options;
 
 namespace Anvil.Runner.Tests.GitHub;
@@ -88,5 +89,72 @@ public sealed class GitHubRepositorySourceTests
         var failure = await Assert.ThrowsAsync<GitHubUnavailableException>(() => Source().ListAsync(Cancellation));
 
         Assert.Contains("401", failure.Message, StringComparison.Ordinal);
+    }
+
+    private const string PullsPage = "https://api.github.com/repos/meg/anvil/pulls?state=all&per_page=1&head=meg:anvil%2Fabc";
+    private const string ChecksPage = "https://api.github.com/repos/meg/anvil/commits/f00d/check-runs?per_page=100";
+
+    private static RepositoryUrl Url(string text) =>
+        RepositoryUrl.TryParse(text, out var url) ? url : throw new ArgumentException("Not a repository URL.", nameof(text));
+
+    private static string Pull(string state = "open", string mergedAt = "null") =>
+        $$$"""[{"number":7,"html_url":"https://github.com/meg/anvil/pull/7","title":"Fix it","state":"{{{state}}}","merged_at":{{{mergedAt}}},"head":{"sha":"f00d"}}]""";
+
+    [Fact]
+    public async Task FindPullRequest_ReturnsTheNewestOneFromTheBranchWithItsChecks()
+    {
+        _gitHub.Pages[PullsPage] = Pull();
+        _gitHub.Pages[ChecksPage] = """{"check_runs":[{"status":"completed","conclusion":"success"},{"status":"in_progress","conclusion":null}]}""";
+
+        var pullRequest = await Source().FindPullRequestAsync(Url("https://github.com/meg/anvil.git"), "anvil/abc", Cancellation);
+
+        Assert.Equal(new GitHubPullRequest(7, "https://github.com/meg/anvil/pull/7", "Fix it", PullRequestState.Open, ChecksState.Pending), pullRequest);
+        Assert.All(_gitHub.Requests, request => Assert.Equal("Bearer", request.Headers.Authorization?.Scheme));
+    }
+
+    [Fact]
+    public async Task FindPullRequest_TellsMergedFromClosed()
+    {
+        _gitHub.Pages[PullsPage] = Pull("closed", "\"2026-12-12T10:00:00Z\"");
+        _gitHub.Pages[ChecksPage] = """{"check_runs":[]}""";
+
+        var pullRequest = await Source().FindPullRequestAsync(Url("https://github.com/meg/anvil"), "anvil/abc", Cancellation);
+
+        Assert.Equal(PullRequestState.Merged, pullRequest?.State);
+    }
+
+    [Fact]
+    public async Task FindPullRequest_IsNullWithoutOneOrOffGitHub()
+    {
+        var none = await Source().FindPullRequestAsync(Url("https://github.com/meg/anvil.git"), "anvil/abc", Cancellation);
+        var elsewhere = await Source().FindPullRequestAsync(Url("https://gitlab.com/meg/anvil.git"), "anvil/abc", Cancellation);
+        var dots = await Source().FindPullRequestAsync(Url("https://github.com/meg/...git"), "anvil/abc", Cancellation);
+
+        Assert.Null(none);
+        Assert.Null(elsewhere);
+        Assert.Null(dots);
+        Assert.Single(_gitHub.Requests);
+    }
+
+    [Fact]
+    public async Task FindPullRequest_SaysWhenGitHubRefuses()
+    {
+        _gitHub.ListingStatus = HttpStatusCode.Forbidden;
+
+        await Assert.ThrowsAsync<GitHubUnavailableException>(() =>
+            Source().FindPullRequestAsync(Url("https://github.com/meg/anvil.git"), "anvil/abc", Cancellation));
+    }
+
+    [Theory]
+    [InlineData(ChecksState.None)]
+    [InlineData(ChecksState.Passing, "completed:success", "completed:skipped", "completed:neutral")]
+    [InlineData(ChecksState.Pending, "completed:success", "queued:")]
+    [InlineData(ChecksState.Failing, "in_progress:", "completed:failure")]
+    [InlineData(ChecksState.Failing, "completed:timed_out")]
+    public void SummarizeChecks_FailsOnAnyFailureThenWaitsForTheRest(ChecksState expected, params string[] runs)
+    {
+        var parsed = runs.Select(run => run.Split(':')).Select(parts => (parts[0], parts[1].Length == 0 ? null : parts[1]));
+
+        Assert.Equal(expected, GitHubRepositorySource.SummarizeChecks(parsed));
     }
 }

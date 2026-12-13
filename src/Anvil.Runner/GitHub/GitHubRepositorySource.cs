@@ -57,10 +57,7 @@ public sealed partial class GitHubRepositorySource(HttpClient http, IOptions<Ses
         var page = FirstPage;
         for (var pages = 0; page is not null && pages < MaxPages; pages++)
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, page);
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-            request.Headers.Accept.ParseAdd("application/vnd.github+json");
-            request.Headers.Add("X-GitHub-Api-Version", "2022-11-28");
+            using var request = ApiRequest(page, token);
             using var response = await http.SendAsync(request, cancellationToken);
             if (!response.IsSuccessStatusCode)
             {
@@ -74,6 +71,82 @@ public sealed partial class GitHubRepositorySource(HttpClient http, IOptions<Ses
         }
 
         return repositories;
+    }
+
+    public async Task<GitHubPullRequest?> FindPullRequestAsync(
+        RepositoryUrl repository,
+        string branch,
+        CancellationToken cancellationToken)
+    {
+        if (repository.Value.Host != "github.com"
+            || RepositoryPath().Match(repository.Value.AbsolutePath) is not { Success: true } path
+            || path.Groups["name"].Value.Trim('.').Length == 0)
+        {
+            return null;
+        }
+
+        var name = $"{path.Groups["owner"].Value}/{path.Groups["name"].Value}";
+        var token = options.Value.GitHubToken;
+        using var request = ApiRequest(
+            new Uri($"https://api.github.com/repos/{name}/pulls?state=all&per_page=1&head={path.Groups["owner"].Value}:{Uri.EscapeDataString(branch)}"),
+            token);
+        using var response = await http.SendAsync(request, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new GitHubUnavailableException(
+                $"GitHub answered {(int)response.StatusCode} when looking for the pull request. Check that the GitHub token may read pull requests.");
+        }
+
+        var pulls = await response.Content.ReadFromJsonAsync<List<ListedPullRequest>>(Json, cancellationToken) ?? [];
+        if (pulls is not [var pull, ..])
+        {
+            return null;
+        }
+
+        var state = pull.MergedAt is not null ? PullRequestState.Merged
+            : pull.State == "open" ? PullRequestState.Open
+            : PullRequestState.Closed;
+        return new GitHubPullRequest(pull.Number, pull.HtmlUrl, pull.Title, state, await ChecksAsync(name, pull.Head.Sha, token, cancellationToken));
+    }
+
+    // shortcut: reads check runs (GitHub Actions and apps) only, not the older commit statuses; add those if a repository
+    // reports CI through statuses.
+    private async Task<ChecksState> ChecksAsync(string name, string sha, string? token, CancellationToken cancellationToken)
+    {
+        using var request = ApiRequest(
+            new Uri($"https://api.github.com/repos/{name}/commits/{Uri.EscapeDataString(sha)}/check-runs?per_page=100"),
+            token);
+        using var response = await http.SendAsync(request, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            return ChecksState.Unknown;
+        }
+
+        var runs = (await response.Content.ReadFromJsonAsync<CheckRunList>(Json, cancellationToken))?.CheckRuns ?? [];
+        return SummarizeChecks(runs.Select(run => (run.Status, run.Conclusion)));
+    }
+
+    internal static ChecksState SummarizeChecks(IEnumerable<(string Status, string? Conclusion)> runs)
+    {
+        var list = runs.ToList();
+        return list.Count == 0 ? ChecksState.None
+            : list.Any(run => run.Conclusion is "failure" or "timed_out" or "cancelled" or "action_required" or "startup_failure") ? ChecksState.Failing
+            : list.Any(run => run.Status != "completed") ? ChecksState.Pending
+            : ChecksState.Passing;
+    }
+
+    // Sends the token when there is one; without it GitHub still answers for public repositories.
+    private static HttpRequestMessage ApiRequest(Uri uri, string? token)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, uri);
+        if (!string.IsNullOrWhiteSpace(token))
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        }
+
+        request.Headers.Accept.ParseAdd("application/vnd.github+json");
+        request.Headers.Add("X-GitHub-Api-Version", "2022-11-28");
+        return request;
     }
 
     private async Task<bool> CanPushAsync(string token, string cloneUrl, CancellationToken cancellationToken)
@@ -103,10 +176,21 @@ public sealed partial class GitHubRepositorySource(HttpClient http, IOptions<Ses
     [GeneratedRegex("<(?<url>[^>]+)>;\\s*rel=\"next\"")]
     private static partial Regex NextLink();
 
+    [GeneratedRegex(@"^/(?<owner>[A-Za-z0-9-]+)/(?<name>[A-Za-z0-9._-]+?)(?:\.git)?/?$")]
+    private static partial Regex RepositoryPath();
+
     private sealed record ListedRepository(
         string FullName,
         string CloneUrl,
         string? Description,
         bool Private,
         DateTimeOffset? PushedAt);
+
+    private sealed record ListedPullRequest(int Number, string HtmlUrl, string Title, string State, DateTimeOffset? MergedAt, PullRequestHead Head);
+
+    private sealed record PullRequestHead(string Sha);
+
+    private sealed record CheckRunList(List<CheckRun>? CheckRuns);
+
+    private sealed record CheckRun(string Status, string? Conclusion);
 }

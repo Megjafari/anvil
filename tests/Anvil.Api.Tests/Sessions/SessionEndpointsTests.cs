@@ -95,6 +95,29 @@ public sealed class SessionEndpointsTests(ApiFactory factory) : IClassFixture<Ap
     }
 
     [Fact]
+    public async Task PullRequest_IsLookedUpForTheSessionEvenWhenStopped()
+    {
+        var repository = await _api.RegisterRepositoryAsync();
+        var session = await _api.StartSessionAsync(repository.Id);
+        var path = $"/api/sessions/{session.Id}/pull-request";
+
+        var none = await _api.Http.GetFromJsonAsync<PullRequestResponse>(path, Cancellation);
+        var pullRequest = new RunnerPullRequest(7, "https://github.com/Megjafari/anvil/pull/7", "Fix it", "Open", "Passing");
+        factory.Runner.PullRequests[session.Id] = pullRequest;
+        await _api.PostSessionAsync(session.Id, "stop");
+        var found = await _api.Http.GetFromJsonAsync<PullRequestResponse>(path, Cancellation);
+        factory.Runner.FailPullRequests = true;
+        var failed = await _api.Http.GetAsync(path, Cancellation);
+        factory.Runner.FailPullRequests = false;
+        var unknown = await _api.Http.GetAsync($"/api/sessions/{Guid.CreateVersion7()}/pull-request", Cancellation);
+
+        Assert.Null(none?.PullRequest);
+        Assert.Equal(pullRequest, found?.PullRequest);
+        Assert.Equal(HttpStatusCode.BadGateway, failed.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+    }
+
+    [Fact]
     public async Task CommitAndPush_GoThroughTheRunnerAndLinkToAPullRequest()
     {
         var repository = await _api.RegisterRepositoryAsync();

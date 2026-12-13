@@ -10,6 +10,9 @@ public interface IRunnerClient
 
     Task<IReadOnlyList<RunnerSession>> ListSessionsAsync(CancellationToken cancellationToken);
 
+    // Null when the session's branch has no pull request. Throws HttpRequestException when GitHub cannot answer.
+    Task<RunnerPullRequest?> FindPullRequestAsync(Guid sessionId, string cloneUrl, CancellationToken cancellationToken);
+
     Task<RunnerServer> GetServerAsync(CancellationToken cancellationToken);
 
     Task<RunnerDiff?> FindDiffAsync(Guid sessionId, CancellationToken cancellationToken);

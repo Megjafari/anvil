@@ -27,7 +27,7 @@ cp deploy/compose/.env.example deploy/compose/.env
 | `ANVIL_PREVIEW_PORT` | Port on `127.0.0.1` for previews of an app running in a session, `8081` by default |
 | `ANVIL_ALLOWED_USERS` | Comma-separated Tailscale logins allowed to use Anvil, such as `you@example.com`. When set, requests need one of them in `Tailscale-User-Login`, so open Anvil through `tailscale serve` |
 | `CLAUDE_CODE_OAUTH_TOKEN` | Token from `claude setup-token`. Without it Claude Code asks you to log in |
-| `ANVIL_GITHUB_TOKEN` | Fine-grained GitHub token with read and write access to Contents on the repositories you use, and to Pull requests for `gh` in sessions. Needed for private repositories and for pushing |
+| `ANVIL_GITHUB_TOKEN` | Fine-grained GitHub token with read and write access to Contents on the repositories you use, and to Pull requests for `gh` in sessions. Anvil shows a pull request's CI from its check runs; if the token may not read them, CI shows as unknown. Needed for private repositories and for pushing |
 | `ANVIL_GIT_NAME` | Name on commits made in sessions. Set it with `ANVIL_GIT_EMAIL`, or leave both empty |
 | `ANVIL_GIT_EMAIL` | Email on commits made in sessions, for example your GitHub noreply address from Settings → Emails |
 | `ANVIL_TELEGRAM_BOT_TOKEN` | Token from @BotFather. Leave empty to turn the bot off |

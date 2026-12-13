@@ -1,4 +1,5 @@
 using Anvil.Runner.GitHub;
+using Anvil.Runner.Sessions;
 
 namespace Anvil.Runner.Tests.Api;
 
@@ -10,4 +11,14 @@ internal sealed class FakeGitHubRepositorySource : IGitHubRepositorySource
 
     public Task<GitHubRepositoryList> ListAsync(CancellationToken cancellationToken) =>
         Failure is { } failure ? Task.FromException<GitHubRepositoryList>(failure) : Task.FromResult(List);
+
+    public GitHubPullRequest? PullRequest { get; set; }
+
+    public (RepositoryUrl Repository, string Branch)? AskedFor { get; private set; }
+
+    public Task<GitHubPullRequest?> FindPullRequestAsync(RepositoryUrl repository, string branch, CancellationToken cancellationToken)
+    {
+        AskedFor = (repository, branch);
+        return Failure is { } failure ? Task.FromException<GitHubPullRequest?>(failure) : Task.FromResult(PullRequest);
+    }
 }

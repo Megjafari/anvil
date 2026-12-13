@@ -94,6 +94,15 @@ internal sealed class FakeRunnerClient : IRunnerClient
 
     public RunnerServer? Server { get; set; }
 
+    public ConcurrentDictionary<Guid, RunnerPullRequest> PullRequests { get; } = new();
+
+    public bool FailPullRequests { get; set; }
+
+    public Task<RunnerPullRequest?> FindPullRequestAsync(Guid sessionId, string cloneUrl, CancellationToken cancellationToken) =>
+        FailPullRequests
+            ? Task.FromException<RunnerPullRequest?>(new HttpRequestException("GitHub unavailable"))
+            : Task.FromResult(PullRequests.GetValueOrDefault(sessionId));
+
     public Task<RunnerServer> GetServerAsync(CancellationToken cancellationToken) =>
         Server is { } server
             ? Task.FromResult(server)

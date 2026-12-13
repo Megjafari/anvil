@@ -60,4 +60,28 @@ public sealed class GitHubEndpointsTests(RunnerApiFactory factory) : IClassFixtu
             factory.GitHub.Failure = null;
         }
     }
+
+    [Fact]
+    public async Task PullRequest_LooksUpTheSessionsOwnBranch()
+    {
+        var id = Guid.CreateVersion7();
+        factory.GitHub.PullRequest = new GitHubPullRequest(7, "https://github.com/meg/anvil/pull/7", "Fix it", PullRequestState.Open, ChecksState.Passing);
+        try
+        {
+            var client = AuthorizedClient();
+            var found = await client.GetFromJsonAsync<GitHubPullRequest>($"/github/pull-requests/{id:N}?repository=https://github.com/meg/anvil.git", Cancellation);
+            var invalid = await client.GetAsync($"/github/pull-requests/{id:N}?repository=ssh://github.com/meg/anvil", Cancellation);
+            factory.GitHub.PullRequest = null;
+            var none = await client.GetAsync($"/github/pull-requests/{id:N}?repository=https://github.com/meg/anvil.git", Cancellation);
+
+            Assert.Equal(ChecksState.Passing, found?.Checks);
+            Assert.Equal($"anvil/{id:N}", factory.GitHub.AskedFor?.Branch);
+            Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, none.StatusCode);
+        }
+        finally
+        {
+            factory.GitHub.PullRequest = null;
+        }
+    }
 }
