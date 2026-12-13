@@ -39,6 +39,18 @@ export function needsAttention(session: Pick<Session, "state" | "activity">): bo
   return session.state === "Running" && session.activity === "WaitingForInput";
 }
 
+export function hasEnded(session: Pick<Session, "state">): boolean {
+  return session.state === "Stopped" || session.state === "Failed";
+}
+
+export function countNeedingAttention(sessions: readonly Session[] | undefined): number {
+  return sessions?.filter(needsAttention).length ?? 0;
+}
+
+export function byMostRecentlyEnded(left: Session, right: Session): number {
+  return (right.endedAt ?? right.createdAt).localeCompare(left.endedAt ?? left.createdAt);
+}
+
 export function byAttentionThenNewest(left: Session, right: Session): number {
   return Number(needsAttention(right)) - Number(needsAttention(left)) || right.createdAt.localeCompare(left.createdAt);
 }

@@ -11,6 +11,7 @@ interface SessionDetails {
   readonly activity?: SessionActivity;
   readonly createdAt?: string;
   readonly name?: string;
+  readonly endedAt?: string;
 }
 
 type Handler = (request: Request, match: RegExpMatchArray) => Response | Promise<Response>;
@@ -108,7 +109,7 @@ export class FakeAnvilApi {
       name: details.name ?? null,
       state,
       createdAt: details.createdAt ?? "2026-12-04T11:00:00Z",
-      endedAt: null,
+      endedAt: details.endedAt ?? null,
       failureReason: details.failureReason ?? null,
       activity: details.activity ?? null,
       activityChangedAt: details.activity ? "2026-12-04T11:30:00Z" : null,

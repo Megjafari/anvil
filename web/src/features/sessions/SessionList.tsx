@@ -45,7 +45,7 @@ export function SessionList({ sessions, repositoryNames, now }: SessionListProps
                       <span aria-hidden="true"> · </span>
                     </>
                   )}
-                  started {formatAge(session.createdAt, now)}
+                  {session.endedAt ? `ended ${formatAge(session.endedAt, now)}` : `started ${formatAge(session.createdAt, now)}`}
                 </p>
                 <p className="truncate font-mono text-xs text-muted">{sessionBranch(session.id)}</p>
               </div>
