@@ -96,7 +96,8 @@ public sealed class SessionPodSpecificationTests
 
         Assert.Equal("1500m", resources.Limits["cpu"].ToString());
         Assert.Equal((2L * 1024 * 1024 * 1024).ToString(), resources.Limits["memory"].ToString());
-        Assert.Equal(resources.Limits, resources.Requests);
+        Assert.Equal("500m", resources.Requests["cpu"].ToString());
+        Assert.Equal(resources.Limits["memory"], resources.Requests["memory"]);
         Assert.Equal("Memory", tmp.Medium);
         Assert.Equal((64L * 1024 * 1024).ToString(), tmp.SizeLimit.ToString());
     }

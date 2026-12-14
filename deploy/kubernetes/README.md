@@ -74,7 +74,7 @@ Only Anvil's own Tailscale proxy can reach the web app, since anything else coul
 
 The mirror claim is `ReadWriteOnce`. With node-local storage, such as the default in k3s and kind, every session therefore runs on the node that holds it. To spread sessions out, use a storage class with `ReadWriteMany` for `anvil-mirrors`, and for the session claims one that can be attached to any node.
 
-Each session requests its full limits, 2 CPUs and 4 GiB by default, and stays `Pending` when no node has room. Change `SessionContainers__Cpus` and `SessionContainers__MemoryBytes` to fit more.
+Each session reserves half a CPU and 4 GiB by default, and may use up to 2 CPUs when the node has room. It stays `Pending` when no node has room for the reservation. Change `Kubernetes__CpuRequest`, `SessionContainers__Cpus` and `SessionContainers__MemoryBytes` to fit more.
 
 ## Test with kind
 

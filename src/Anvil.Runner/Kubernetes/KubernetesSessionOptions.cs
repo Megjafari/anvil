@@ -22,4 +22,8 @@ public sealed class KubernetesSessionOptions
     public long WorkspaceStorageBytes { get; init; }
 
     public string? CredentialsSecret { get; init; }
+
+    // What the scheduler reserves; a session may still use up to SessionContainers:Cpus when the node has room.
+    [Range(0.01, double.MaxValue)]
+    public double CpuRequest { get; init; } = 0.5;
 }

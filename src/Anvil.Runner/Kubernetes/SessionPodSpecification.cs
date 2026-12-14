@@ -119,12 +119,16 @@ public sealed class SessionPodSpecification(
 
     private V1ResourceRequirements Resources()
     {
-        var resources = new Dictionary<string, ResourceQuantity>
+        var memory = Bytes(_container.MemoryBytes);
+        return new V1ResourceRequirements
         {
-            ["cpu"] = new(string.Create(CultureInfo.InvariantCulture, $"{(long)(_container.Cpus * 1000)}m")),
-            ["memory"] = Bytes(_container.MemoryBytes),
+            Requests = new Dictionary<string, ResourceQuantity>
+            {
+                ["cpu"] = Cpu(Math.Min(_kubernetes.CpuRequest, _container.Cpus)),
+                ["memory"] = memory,
+            },
+            Limits = new Dictionary<string, ResourceQuantity> { ["cpu"] = Cpu(_container.Cpus), ["memory"] = memory },
         };
-        return new V1ResourceRequirements { Requests = resources, Limits = resources };
     }
 
     private List<V1EnvVar> SessionEnvironment() =>
@@ -172,6 +176,9 @@ public sealed class SessionPodSpecification(
         Name = name,
         PersistentVolumeClaim = new V1PersistentVolumeClaimVolumeSource { ClaimName = claimName },
     };
+
+    private static ResourceQuantity Cpu(double cpus) =>
+        new(string.Create(CultureInfo.InvariantCulture, $"{(long)(cpus * 1000)}m"));
 
     private static ResourceQuantity Bytes(long bytes) => new(bytes.ToString(CultureInfo.InvariantCulture));
 }
