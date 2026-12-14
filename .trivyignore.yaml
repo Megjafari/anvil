@@ -92,3 +92,33 @@ vulnerabilities:
     paths: *npm-tar
     statement: In the node-tar that npm bundles; no npm release has a fixed one yet.
     expired_at: 2027-03-10
+  # Go libraries built into Docker's own binaries, in the agent's Docker CLI plugins and in the session Docker image
+  # (dind). Docker 29.10.2, buildx 0.39.1, compose 5.8.1 and runc 1.6.0 are the newest and still carry them; the
+  # Docker in a session runs inside the session's Kata VM. Remove these when a Docker release fixes them.
+  - id: CVE-2026-17106
+    paths:
+      - usr/libexec/docker/cli-plugins/docker-buildx
+      - usr/local/libexec/docker/cli-plugins/docker-buildx
+    statement: moby/go-archive in Docker's buildx plugin; no buildx release has a fixed one yet.
+    expired_at: 2027-03-14
+  - id: CVE-2026-78661
+    paths:
+      - usr/libexec/docker/cli-plugins/docker-compose
+      - usr/local/libexec/docker/cli-plugins/docker-compose
+      - usr/local/bin/containerd-shim-runc-v2
+      - usr/local/bin/ctr
+      - usr/local/bin/runc
+    statement: golang.org/x/net in Docker's own binaries; no Docker release has a fixed one yet.
+    expired_at: 2027-03-14
+  - id: CVE-2026-39821
+    paths: &dind-runc ["usr/local/bin/runc"]
+    statement: golang.org/x/net in the runc that Docker's dind image ships; no release has a fixed one yet.
+    expired_at: 2027-03-14
+  - id: CVE-2026-46600
+    paths: *dind-runc
+    statement: golang.org/x/net in the runc that Docker's dind image ships; no release has a fixed one yet.
+    expired_at: 2027-03-14
+  - id: CVE-2026-78669
+    paths: *dind-runc
+    statement: golang.org/x/net in the runc that Docker's dind image ships; no release has a fixed one yet.
+    expired_at: 2027-03-14
