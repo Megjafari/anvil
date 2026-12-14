@@ -33,6 +33,37 @@ public sealed class KubernetesSessionOptionsTests
     }
 
     [Fact]
+    public void RejectsDockerWithoutARuntimeClass()
+    {
+        var options = new KubernetesSessionOptions
+        {
+            Namespace = "anvil-sessions",
+            MirrorClaim = "anvil-mirrors",
+            HomeStorageBytes = 2L * 1024 * 1024 * 1024,
+            WorkspaceStorageBytes = 10L * 1024 * 1024 * 1024,
+            DockerImage = "anvil-docker:test",
+        };
+
+        Assert.False(IsValid(options));
+    }
+
+    [Fact]
+    public void AcceptsDockerInARuntimeClass()
+    {
+        var options = new KubernetesSessionOptions
+        {
+            Namespace = "anvil-sessions",
+            MirrorClaim = "anvil-mirrors",
+            HomeStorageBytes = 2L * 1024 * 1024 * 1024,
+            WorkspaceStorageBytes = 10L * 1024 * 1024 * 1024,
+            RuntimeClass = "kata",
+            DockerImage = "anvil-docker:test",
+        };
+
+        Assert.True(IsValid(options));
+    }
+
+    [Fact]
     public void RejectsVolumesSmallerThanOneGibibyte()
     {
         Assert.False(IsValid(Valid(homeBytes: 512L * 1024 * 1024)));

@@ -1,0 +1,26 @@
+# Docker in every session, with each session pod in a Kata VM of its own.
+# Needs Kata Containers on the cluster with a RuntimeClass named "kata".
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+resources:
+  - admission-policy.yaml
+
+configMapGenerator:
+  - name: runner
+    namespace: anvil
+    behavior: merge
+    literals:
+      - Kubernetes__RuntimeClass=kata
+      - Kubernetes__DockerImage=ghcr.io/megjafari/anvil-docker:main
+
+# The Docker sidecar is privileged, which Pod Security's restricted level
+# refuses. admission-policy.yaml takes its place: privileged only in Kata.
+patches:
+  - target:
+      kind: Namespace
+      name: anvil-sessions
+    patch: |-
+      - op: replace
+        path: /metadata/labels/pod-security.kubernetes.io~1enforce
+        value: privileged

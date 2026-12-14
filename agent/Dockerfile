@@ -15,6 +15,16 @@ RUN echo "deb [signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] http
     && apt-get install -y --no-install-recommends gh \
     && rm -rf /var/lib/apt/lists/*
 
+# Docker's CLI, Compose and Buildx, for sessions that have a Docker daemon next to them (see docker/README.md).
+# Without one, `docker` has nothing to talk to.
+ADD --chmod=644 https://download.docker.com/linux/debian/gpg /usr/share/keyrings/docker.asc
+RUN . /etc/os-release \
+    && echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/docker.asc] https://download.docker.com/linux/debian ${VERSION_CODENAME} stable" \
+        > /etc/apt/sources.list.d/docker.list \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends docker-ce-cli docker-buildx-plugin docker-compose-plugin \
+    && rm -rf /var/lib/apt/lists/*
+
 RUN npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" \
     && npm cache clean --force \
     && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* /root/.npm \
