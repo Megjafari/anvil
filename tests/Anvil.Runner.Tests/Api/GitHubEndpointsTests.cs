@@ -85,11 +85,4 @@ public sealed class GitHubEndpointsTests(RunnerApiFactory factory) : IClassFixtu
         }
     }
 
-    [Fact]
-    public async Task Cluster_IsNotFoundWhenSessionsRunWithDocker()
-    {
-        var response = await AuthorizedClient().GetAsync("/cluster", Cancellation);
-
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-    }
 }

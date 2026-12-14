@@ -37,9 +37,6 @@ public sealed class RunnerClient(HttpClient http, IOptions<RunnerOptions> option
     public Task<RunnerPullRequest?> FindPullRequestAsync(Guid sessionId, string cloneUrl, CancellationToken cancellationToken) =>
         GetOrNullAsync<RunnerPullRequest>($"/github/pull-requests/{sessionId:N}?repository={Uri.EscapeDataString(cloneUrl)}", cancellationToken);
 
-    public Task<RunnerCluster?> GetClusterAsync(CancellationToken cancellationToken) =>
-        GetOrNullAsync<RunnerCluster>("/cluster", cancellationToken);
-
     public async Task<RunnerServer> GetServerAsync(CancellationToken cancellationToken) =>
         await http.GetFromJsonAsync<RunnerServer>("/server", cancellationToken)
             ?? throw new InvalidOperationException("The runner sent no server figures.");
