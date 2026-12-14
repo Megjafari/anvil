@@ -13,9 +13,6 @@ public interface IRunnerClient
     // Null when the session's branch has no pull request. Throws HttpRequestException when GitHub cannot answer.
     Task<RunnerPullRequest?> FindPullRequestAsync(Guid sessionId, string cloneUrl, CancellationToken cancellationToken);
 
-    // Null when the runner runs sessions with Docker.
-    Task<RunnerCluster?> GetClusterAsync(CancellationToken cancellationToken);
-
     Task<RunnerServer> GetServerAsync(CancellationToken cancellationToken);
 
     Task<RunnerDiff?> FindDiffAsync(Guid sessionId, CancellationToken cancellationToken);

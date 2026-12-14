@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
-import { fetchCluster, fetchServerUsage, listContainers, removeContainer, type SessionContainer } from "../../api/server";
-import { ClusterSections } from "./ClusterSections";
+import { fetchServerUsage, listContainers, removeContainer, type SessionContainer } from "../../api/server";
 import { shortSessionId } from "../../api/sessions";
 import { ConfirmButton } from "../../ui/ConfirmButton";
 import { formatAge } from "../../ui/formatAge";
@@ -29,11 +28,6 @@ export function ServerPage() {
   const containers = useQuery({
     queryKey: containersKey,
     queryFn: ({ signal }) => listContainers(signal),
-    refetchInterval: refreshIntervalMs,
-  });
-  const cluster = useQuery({
-    queryKey: ["cluster"],
-    queryFn: ({ signal }) => fetchCluster(signal),
     refetchInterval: refreshIntervalMs,
   });
   const nameOf = (sessionId: string) => {
@@ -115,8 +109,6 @@ export function ServerPage() {
             </ul>
           )}
         </section>
-        <ErrorMessage error={cluster.error} />
-        {cluster.data && <ClusterSections cluster={cluster.data} />}
       </div>
     </>
   );
