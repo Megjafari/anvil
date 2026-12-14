@@ -16,7 +16,9 @@ public sealed class SessionPodSpecificationTests
         string? credentialsSecret = null,
         string? storageClass = null,
         string? gitName = null,
-        string? gitEmail = null) =>
+        string? gitEmail = null,
+        string? runtimeClass = null,
+        string? dockerImage = null) =>
         new(
             Microsoft.Extensions.Options.Options.Create(new SessionContainerOptions
             {
@@ -40,7 +42,14 @@ public sealed class SessionPodSpecificationTests
                 HomeStorageBytes = 2L * 1024 * 1024 * 1024,
                 WorkspaceStorageBytes = 10L * 1024 * 1024 * 1024,
                 CredentialsSecret = credentialsSecret,
+                RuntimeClass = runtimeClass,
+                DockerImage = dockerImage,
+                DockerStorageBytes = 8L * 1024 * 1024 * 1024,
+                DockerMemoryBytes = 3L * 1024 * 1024 * 1024,
             }));
+
+    private static SessionPodSpecification WithDocker() =>
+        Specification(runtimeClass: "kata", dockerImage: "anvil-docker:test");
 
     private static V1Container AgentOf(V1Pod pod) => Assert.Single(pod.Spec.Containers);
 
@@ -199,6 +208,100 @@ public sealed class SessionPodSpecificationTests
     public void DescribeClaims_UsesTheDefaultStorageClassWhenNoneIsSet()
     {
         Assert.All(Specification().DescribeClaims(Id), claim => Assert.Null(claim.Spec.StorageClassName));
+    }
+
+    [Fact]
+    public void DescribeSession_HasNoDockerAndTheDefaultRuntimeUnlessConfigured()
+    {
+        var pod = Specification().DescribeSession(Id);
+
+        Assert.Null(pod.Spec.RuntimeClassName);
+        Assert.Null(pod.Spec.InitContainers);
+        Assert.DoesNotContain(AgentOf(pod).Env, variable => variable.Name == "DOCKER_HOST");
+    }
+
+    [Fact]
+    public void DescribeSession_UsesTheRuntimeClassOnItsOwn()
+    {
+        var pod = Specification(runtimeClass: "kata").DescribeSession(Id);
+
+        Assert.Equal("kata", pod.Spec.RuntimeClassName);
+        Assert.Null(pod.Spec.InitContainers);
+    }
+
+    [Fact]
+    public void DescribeSession_RunsDockerAsASidecarTheAgentReachesOverASocket()
+    {
+        var pod = WithDocker().DescribeSession(Id);
+        var agent = AgentOf(pod);
+        var docker = Assert.Single(pod.Spec.InitContainers);
+
+        Assert.Equal("kata", pod.Spec.RuntimeClassName);
+        Assert.Equal("docker", docker.Name);
+        Assert.Equal("anvil-docker:test", docker.Image);
+        Assert.Equal("Always", docker.RestartPolicy);
+        Assert.Equal(["docker", "info"], docker.StartupProbe.Exec.Command);
+        Assert.Contains(agent.Env, variable => variable is { Name: "DOCKER_HOST", Value: "unix:///run/anvil-docker/docker.sock" });
+        Assert.Contains(docker.Env, variable => variable is { Name: "DOCKER_HOST", Value: "unix:///run/anvil-docker/docker.sock" });
+        Assert.Contains(docker.Env, variable => variable is { Name: "ANVIL_DOCKER_GROUP", Value: "1000" });
+        Assert.Contains(agent.VolumeMounts, mount => mount is { Name: "docker-socket", MountPath: "/run/anvil-docker" });
+    }
+
+    [Fact]
+    public void DescribeSession_GivesDockerTheSessionsFilesAtTheAgentsPaths()
+    {
+        var pod = WithDocker().DescribeSession(Id);
+        var docker = Assert.Single(pod.Spec.InitContainers);
+
+        Assert.Equal(
+            ["/home/agent", "/workspace", "/tmp", "/run/anvil-docker", "/var/lib/anvil-docker"],
+            docker.VolumeMounts.Select(mount => mount.MountPath));
+        Assert.Equal(
+            ["/home/agent", "/workspace", "/tmp", "/run/anvil-docker"],
+            AgentOf(pod).VolumeMounts.Select(mount => mount.MountPath));
+    }
+
+    [Fact]
+    public void DescribeSession_OnlyTheDockerSidecarIsPrivileged()
+    {
+        var pod = WithDocker().DescribeSession(Id);
+        var docker = Assert.Single(pod.Spec.InitContainers).SecurityContext;
+        var agent = AgentOf(pod).SecurityContext;
+
+        Assert.True(docker.Privileged);
+        Assert.Equal(0, docker.RunAsUser);
+        Assert.False(docker.RunAsNonRoot);
+        Assert.Null(agent.Privileged);
+        Assert.False(agent.AllowPrivilegeEscalation);
+        Assert.True(agent.ReadOnlyRootFilesystem);
+        Assert.Equal(["ALL"], agent.Capabilities.Drop);
+        Assert.True(pod.Spec.SecurityContext.RunAsNonRoot);
+        Assert.Null(pod.Spec.HostNetwork);
+        Assert.All(pod.Spec.Volumes, volume => Assert.Null(volume.HostPath));
+    }
+
+    [Fact]
+    public void DescribeSession_SizesDockerFromTheOptions()
+    {
+        var pod = WithDocker().DescribeSession(Id);
+        var docker = Assert.Single(pod.Spec.InitContainers);
+        var storage = Assert.Single(pod.Spec.Volumes, volume => volume.Name == "docker-storage").EmptyDir;
+
+        Assert.Equal((3L * 1024 * 1024 * 1024).ToString(), docker.Resources.Limits["memory"].ToString());
+        Assert.Equal("1500m", docker.Resources.Limits["cpu"].ToString());
+        Assert.Equal((8L * 1024 * 1024 * 1024).ToString(), storage.SizeLimit.ToString());
+        Assert.Contains(docker.Env, variable => variable is { Name: "ANVIL_DOCKER_STORAGE_BYTES", Value: "8589934592" });
+        Assert.Null(storage.Medium);
+    }
+
+    [Fact]
+    public void DescribeCheckout_StaysOnTheDefaultRuntimeWithoutDocker()
+    {
+        var pod = WithDocker().DescribeCheckout(Id, Repository);
+
+        Assert.Null(pod.Spec.RuntimeClassName);
+        Assert.Null(pod.Spec.InitContainers);
+        Assert.DoesNotContain(AgentOf(pod).Env, variable => variable.Name == "DOCKER_HOST");
     }
 
     public static TheoryData<string> BothPods() => ["session", "checkout"];

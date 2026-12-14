@@ -6,6 +6,7 @@ Runs Anvil in a cluster with Kustomize, which is built into `kubectl`. PostgreSQ
 | --- | --- |
 | `base` | Everything except a way in |
 | `tailscale` | `base`, published in your tailnet by the Tailscale operator |
+| `tailscale-kata` | `tailscale`, with Docker in every session, each session in a Kata VM of its own |
 | `kind` | `base` with locally built images and smaller sessions, for testing |
 
 ## Requirements
@@ -65,6 +66,14 @@ After changing a secret, recreate it and restart the deployments. Changing `POST
 | PostgreSQL | DNS only |
 
 Only Anvil's own Tailscale proxy can reach the web app, since anything else could forge the `Tailscale-User-Login` header. If your nodes have public addresses, add them to `except` in `base/session-network-policies.yaml`.
+
+## Docker in sessions
+
+`tailscale-kata` gives every session a Docker daemon of its own, so `docker build`, `docker run` and `docker compose` run on the cluster instead of your computer. The daemon runs privileged next to the agent, which is only safe because each session pod is a small VM: it needs [Kata Containers](https://katacontainers.io) with a RuntimeClass named `kata`. Checkout pods keep the normal runtime.
+
+The component `components/docker-in-kata` sets `Kubernetes__RuntimeClass` and `Kubernetes__DockerImage` for the runner, lowers Pod Security in `anvil-sessions` from `restricted` to `privileged`, and adds an admission policy in its place: privileged or root containers only in Kata, and no node namespaces or host paths at all. How the daemon is set up is in [docker/README.md](../../docker/README.md).
+
+Each session then also reserves 512 MiB for the daemon, may use up to `Kubernetes__DockerMemoryBytes` (4 GiB) for it and the containers it runs, and keeps images on a sparse disk image of `Kubernetes__DockerStorageBytes` (20 GiB) on the node's disk. Images are pulled again after a session is stopped and started.
 
 ## Several nodes
 

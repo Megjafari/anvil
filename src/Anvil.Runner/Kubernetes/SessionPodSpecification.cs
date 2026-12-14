@@ -17,6 +17,11 @@ public sealed class SessionPodSpecification(
     private const string WorkspaceVolume = "workspace";
     private const string MirrorsVolume = "mirrors";
     private const string TmpVolume = "tmp";
+    private const string DockerContainerName = "docker";
+    private const string DockerSocketVolume = "docker-socket";
+    private const string DockerStorageVolume = "docker-storage";
+    private const string DockerSocketDirectory = "/run/anvil-docker";
+    private const string DockerHost = $"unix://{DockerSocketDirectory}/docker.sock";
     private const string ClaudeCodeTokenKey = "CLAUDE_CODE_OAUTH_TOKEN";
     private const string GitHubTokenKey = "GITHUB_TOKEN";
 
@@ -25,28 +30,34 @@ public sealed class SessionPodSpecification(
 
     public string Namespace => _kubernetes.Namespace;
 
-    public V1Pod DescribeSession(SessionId id, string? image = null) => new()
+    public V1Pod DescribeSession(SessionId id, string? image = null)
     {
-        Metadata = new V1ObjectMeta { Name = SessionNaming.SessionName(id), Labels = SessionNaming.Labels(id) },
-        Spec = IsolatedPodSpec(
+        var agent = new V1Container
+        {
+            Name = ContainerName,
+            Image = image ?? _container.Image,
+            Env = SessionEnvironment(),
+            VolumeMounts = SessionMounts(),
+        };
+        var spec = IsolatedPodSpec(
             "OnFailure",
-            new V1Container
-            {
-                Name = ContainerName,
-                Image = image ?? _container.Image,
-                Env = SessionEnvironment(),
-                VolumeMounts =
-                [
-                    new V1VolumeMount { Name = HomeVolume, MountPath = "/home/agent" },
-                    new V1VolumeMount { Name = WorkspaceVolume, MountPath = "/workspace" },
-                    new V1VolumeMount { Name = TmpVolume, MountPath = "/tmp" },
-                ],
-            },
+            agent,
             [
                 ClaimVolume(HomeVolume, SessionNaming.HomeVolumeName(id)),
                 ClaimVolume(WorkspaceVolume, SessionNaming.WorkspaceVolumeName(id)),
-            ]),
-    };
+            ]);
+        spec.RuntimeClassName = string.IsNullOrWhiteSpace(_kubernetes.RuntimeClass) ? null : _kubernetes.RuntimeClass;
+        if (_kubernetes.HasDocker)
+        {
+            AddDocker(spec, agent);
+        }
+
+        return new V1Pod
+        {
+            Metadata = new V1ObjectMeta { Name = SessionNaming.SessionName(id), Labels = SessionNaming.Labels(id) },
+            Spec = spec,
+        };
+    }
 
     public V1Pod DescribeCheckout(SessionId id, RepositoryUrl repository) => new()
     {
@@ -78,6 +89,85 @@ public sealed class SessionPodSpecification(
         Claim(id, SessionNaming.HomeVolumeName(id), _kubernetes.HomeStorageBytes),
         Claim(id, SessionNaming.WorkspaceVolumeName(id), _kubernetes.WorkspaceStorageBytes),
     ];
+
+    private static List<V1VolumeMount> SessionMounts() =>
+    [
+        new V1VolumeMount { Name = HomeVolume, MountPath = "/home/agent" },
+        new V1VolumeMount { Name = WorkspaceVolume, MountPath = "/workspace" },
+        new V1VolumeMount { Name = TmpVolume, MountPath = "/tmp" },
+    ];
+
+    // A Docker daemon for the session, as a native sidecar: it starts first, and the agent starts once it answers.
+    // It runs privileged, which RuntimeClass confines to the session's own VM. It mounts the session's volumes at the
+    // same paths as the agent, so bind mounts such as `docker run -v ./src:/app` and Compose's `./data` find the
+    // session's files, and ports it publishes are on the pod's localhost.
+    private void AddDocker(V1PodSpec spec, V1Container agent)
+    {
+        agent.Env.Add(new V1EnvVar { Name = "DOCKER_HOST", Value = DockerHost });
+        agent.VolumeMounts.Add(new V1VolumeMount { Name = DockerSocketVolume, MountPath = DockerSocketDirectory });
+
+        spec.InitContainers =
+        [
+            new V1Container
+            {
+                Name = DockerContainerName,
+                Image = _kubernetes.DockerImage,
+                RestartPolicy = "Always",
+                Env =
+                [
+                    new V1EnvVar { Name = "DOCKER_HOST", Value = DockerHost },
+                    new V1EnvVar
+                    {
+                        Name = "ANVIL_DOCKER_STORAGE_BYTES",
+                        Value = _kubernetes.DockerStorageBytes.ToString(CultureInfo.InvariantCulture),
+                    },
+                    new V1EnvVar { Name = "ANVIL_DOCKER_GROUP", Value = AgentUserId.ToString(CultureInfo.InvariantCulture) },
+                ],
+                SecurityContext = new V1SecurityContext
+                {
+                    Privileged = true,
+                    AllowPrivilegeEscalation = true,
+                    RunAsNonRoot = false,
+                    RunAsUser = 0,
+                    RunAsGroup = 0,
+                    SeccompProfile = new V1SeccompProfile { Type = "Unconfined" },
+                },
+                Resources = new V1ResourceRequirements
+                {
+                    Requests = new Dictionary<string, ResourceQuantity> { ["cpu"] = Cpu(0.1), ["memory"] = Bytes(512L * 1024 * 1024) },
+                    Limits = new Dictionary<string, ResourceQuantity>
+                    {
+                        ["cpu"] = Cpu(_container.Cpus),
+                        ["memory"] = Bytes(_kubernetes.DockerMemoryBytes),
+                    },
+                },
+                StartupProbe = new V1Probe
+                {
+                    Exec = new V1ExecAction { Command = ["docker", "info"] },
+                    PeriodSeconds = 2,
+                    FailureThreshold = 90,
+                },
+                TerminationMessagePolicy = "FallbackToLogsOnError",
+                VolumeMounts =
+                [
+                    .. SessionMounts(),
+                    new V1VolumeMount { Name = DockerSocketVolume, MountPath = DockerSocketDirectory },
+                    new V1VolumeMount { Name = DockerStorageVolume, MountPath = "/var/lib/anvil-docker" },
+                ],
+            },
+        ];
+
+        spec.Volumes.Add(new V1Volume
+        {
+            Name = DockerSocketVolume,
+            EmptyDir = new V1EmptyDirVolumeSource { Medium = "Memory", SizeLimit = Bytes(1024 * 1024) },
+        });
+        spec.Volumes.Add(new V1Volume
+        {
+            Name = DockerStorageVolume,
+            EmptyDir = new V1EmptyDirVolumeSource { SizeLimit = Bytes(_kubernetes.DockerStorageBytes) },
+        });
+    }
 
     private V1PodSpec IsolatedPodSpec(string restartPolicy, V1Container container, IList<V1Volume> volumes)
     {

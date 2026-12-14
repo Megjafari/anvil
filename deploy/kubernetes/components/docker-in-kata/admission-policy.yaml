@@ -1,0 +1,56 @@
+# With Pod Security at "privileged" in anvil-sessions, this keeps what is
+# allowed there narrow: a privileged or root container only in a Kata VM, and
+# never the node's namespaces or files, Kata or not.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: anvil-sessions-privileged-only-in-kata
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  variables:
+    - name: kata
+      expression: "has(object.spec.runtimeClassName) && object.spec.runtimeClassName == 'kata'"
+    - name: containers
+      expression: >-
+        object.spec.containers
+        + (has(object.spec.initContainers) ? object.spec.initContainers : [])
+        + (has(object.spec.ephemeralContainers) ? object.spec.ephemeralContainers : [])
+  validations:
+    - expression: >-
+        variables.kata || variables.containers.all(c,
+          !has(c.securityContext) || !has(c.securityContext.privileged) || !c.securityContext.privileged)
+      message: "A privileged container in anvil-sessions must run in Kata (runtimeClassName: kata)."
+    - expression: >-
+        variables.kata || variables.containers.all(c,
+          !has(c.securityContext) || !has(c.securityContext.capabilities)
+          || !has(c.securityContext.capabilities.add) || size(c.securityContext.capabilities.add) == 0)
+      message: "Added capabilities in anvil-sessions need Kata (runtimeClassName: kata)."
+    - expression: >-
+        variables.kata || (has(object.spec.securityContext) && has(object.spec.securityContext.runAsNonRoot)
+          && object.spec.securityContext.runAsNonRoot)
+      message: "Pods outside Kata in anvil-sessions must set runAsNonRoot."
+    - expression: >-
+        !(has(object.spec.hostNetwork) && object.spec.hostNetwork)
+        && !(has(object.spec.hostPID) && object.spec.hostPID)
+        && !(has(object.spec.hostIPC) && object.spec.hostIPC)
+      message: "Pods in anvil-sessions may not use the node's network, process or IPC namespace."
+    - expression: "!has(object.spec.volumes) || object.spec.volumes.all(v, !has(v.hostPath))"
+      message: "Pods in anvil-sessions may not mount the node's files."
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: anvil-sessions-privileged-only-in-kata
+spec:
+  policyName: anvil-sessions-privileged-only-in-kata
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: anvil-sessions

@@ -198,6 +198,8 @@ A session is therefore safer than running the same install on your own computer,
 
 CI's image scan fails on any high or critical vulnerability that has a fix. npm bundles its own copy of node-tar, and even the newest npm ships a version with known vulnerabilities that only a later major version fixes. They concern unpacking a harmful package, which in a session gains nothing beyond what that package's install script can do anyway. `.trivyignore.yaml` accepts exactly these findings, only in npm's bundled node-tar, until 2027-03-10. The same vulnerabilities anywhere else still fail the build, and Renovate brings in the npm that fixes them, after which the entries go.
 
+The same goes for Go libraries built into Docker's own binaries: the buildx and Compose plugins in the agent image, and containerd, ctr and runc in the session Docker image. Even the newest Docker release carries them, they are accepted only in those files until 2027-03-14, and the Docker they belong to runs inside the session's Kata VM.
+
 ## Kubernetes
 
 The runner can run sessions as pods instead of Docker containers; the rest of Anvil does not know the difference. The text above describes Docker. In Kubernetes:
