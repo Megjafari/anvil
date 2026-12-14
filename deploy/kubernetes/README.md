@@ -16,13 +16,13 @@ Runs Anvil in a cluster with Kustomize, which is built into `kubectl`. PostgreSQ
 
 ## Install
 
-Create the two files with settings and fill them in. They are not committed.
+Create the file with settings and fill it in. It is not committed.
 
 ```bash
-cp deploy/kubernetes/.env.anvil.example deploy/kubernetes/.env.anvil && cp deploy/kubernetes/.env.sessions.example deploy/kubernetes/.env.sessions
+cp deploy/kubernetes/.env.anvil.example deploy/kubernetes/.env.anvil
 ```
 
-The variables in `.env.anvil` mean the same as [for Compose](../compose/README.md#start). `.env.sessions` holds what sessions may see: `CLAUDE_CODE_OAUTH_TOKEN`, and `GITHUB_TOKEN` with the same value as `ANVIL_GITHUB_TOKEN`.
+The variables in `.env.anvil` mean the same as [for Compose](../compose/README.md#start). The Claude Code and GitHub tokens are not in it: set them on the Server page once Anvil runs. The runner keeps them in the Secret `anvil-credentials` in `anvil-sessions`, and new sessions get them.
 
 Set `ANVIL_ALLOWED_USERS` to your Tailscale login, `ANVIL_WEB_URL` to `https://anvil.<tailnet>.ts.net` and `ANVIL_PREVIEW_URL` to `https://anvil-preview.<tailnet>.ts.net`, where the second ingress publishes previews.
 
@@ -32,10 +32,6 @@ kubectl apply -f deploy/kubernetes/base/namespaces.yaml
 
 ```bash
 kubectl -n anvil create secret generic anvil --from-env-file=deploy/kubernetes/.env.anvil
-```
-
-```bash
-kubectl -n anvil-sessions create secret generic session-credentials --from-env-file=deploy/kubernetes/.env.sessions
 ```
 
 ```bash

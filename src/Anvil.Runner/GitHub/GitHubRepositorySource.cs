@@ -4,13 +4,12 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using Anvil.Runner.Docker;
+using Anvil.Runner.Credentials;
 using Anvil.Runner.Sessions;
-using Microsoft.Extensions.Options;
 
 namespace Anvil.Runner.GitHub;
 
-public sealed partial class GitHubRepositorySource(HttpClient http, IOptions<SessionContainerOptions> options)
+public sealed partial class GitHubRepositorySource(HttpClient http, ICredentialStore credentials)
     : IGitHubRepositorySource
 {
     public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
@@ -26,7 +25,7 @@ public sealed partial class GitHubRepositorySource(HttpClient http, IOptions<Ses
 
     public async Task<GitHubRepositoryList> ListAsync(CancellationToken cancellationToken)
     {
-        var token = options.Value.GitHubToken;
+        var token = await credentials.GetAsync(CredentialKind.GitHub, cancellationToken);
         if (string.IsNullOrWhiteSpace(token))
         {
             return GitHubRepositoryList.WithoutToken;
@@ -86,7 +85,7 @@ public sealed partial class GitHubRepositorySource(HttpClient http, IOptions<Ses
         }
 
         var name = $"{path.Groups["owner"].Value}/{path.Groups["name"].Value}";
-        var token = options.Value.GitHubToken;
+        var token = await credentials.GetAsync(CredentialKind.GitHub, cancellationToken);
         using var request = ApiRequest(
             new Uri($"https://api.github.com/repos/{name}/pulls?state=all&per_page=1&head={path.Groups["owner"].Value}:{Uri.EscapeDataString(branch)}"),
             token);

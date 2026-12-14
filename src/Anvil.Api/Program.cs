@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Anvil.Api.Access;
+using Anvil.Api.Credentials;
 using Anvil.Api.Live;
 using Anvil.Api.Persistence;
 using Anvil.Api.Preview;
@@ -114,7 +115,8 @@ app.MapGroup("/api")
     .MapReviewEndpoints()
     .MapTerminalEndpoints()
     .MapPreviewEndpoints()
-    .MapServerEndpoints();
+    .MapServerEndpoints()
+    .MapCredentialEndpoints();
 app.MapHub<SessionHub>(SessionHub.Path);
 
 await app.RunAsync();

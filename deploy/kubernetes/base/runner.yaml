@@ -50,12 +50,6 @@ spec:
                 secretKeyRef:
                   name: anvil
                   key: ANVIL_RUNNER_KEY
-            - name: SessionContainers__GitHubToken
-              valueFrom:
-                secretKeyRef:
-                  name: anvil
-                  key: ANVIL_GITHUB_TOKEN
-                  optional: true
             - name: SessionContainers__GitName
               valueFrom:
                 secretKeyRef:

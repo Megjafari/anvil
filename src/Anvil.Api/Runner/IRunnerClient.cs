@@ -1,4 +1,5 @@
 using System.Net.WebSockets;
+using Anvil.Api.Credentials;
 using Anvil.Api.Repositories;
 using Anvil.Api.Sessions;
 
@@ -14,6 +15,11 @@ public interface IRunnerClient
     Task<RunnerPullRequest?> FindPullRequestAsync(Guid sessionId, string cloneUrl, CancellationToken cancellationToken);
 
     Task<RunnerServer> GetServerAsync(CancellationToken cancellationToken);
+
+    Task<RunnerCredentials> GetCredentialsAsync(CancellationToken cancellationToken);
+
+    // Throws InvalidOperationException when the runner's tokens cannot be changed from the app.
+    Task SetCredentialAsync(CredentialKind kind, string value, CancellationToken cancellationToken);
 
     Task<RunnerDiff?> FindDiffAsync(Guid sessionId, CancellationToken cancellationToken);
 

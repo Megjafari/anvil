@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Net.WebSockets;
+using Anvil.Api.Credentials;
 using Anvil.Api.Repositories;
 using Anvil.Api.Sessions;
 using Microsoft.AspNetCore.Mvc;
@@ -40,6 +41,21 @@ public sealed class RunnerClient(HttpClient http, IOptions<RunnerOptions> option
     public async Task<RunnerServer> GetServerAsync(CancellationToken cancellationToken) =>
         await http.GetFromJsonAsync<RunnerServer>("/server", cancellationToken)
             ?? throw new InvalidOperationException("The runner sent no server figures.");
+
+    public async Task<RunnerCredentials> GetCredentialsAsync(CancellationToken cancellationToken) =>
+        await http.GetFromJsonAsync<RunnerCredentials>("/credentials", cancellationToken)
+            ?? throw new InvalidOperationException("The runner sent no token status.");
+
+    public async Task SetCredentialAsync(CredentialKind kind, string value, CancellationToken cancellationToken)
+    {
+        using var response = await http.PutAsJsonAsync($"/credentials/{kind}", new { value }, cancellationToken);
+        if (response.StatusCode == HttpStatusCode.Conflict)
+        {
+            throw new InvalidOperationException(await response.Content.ReadFromJsonAsync<string>(cancellationToken));
+        }
+
+        response.EnsureSuccessStatusCode();
+    }
 
     public async Task<RunnerGitHubRepositoryList> ListGitHubRepositoriesAsync(CancellationToken cancellationToken)
     {

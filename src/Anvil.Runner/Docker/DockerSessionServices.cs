@@ -1,3 +1,4 @@
+using Anvil.Runner.Credentials;
 using Anvil.Runner.Ports;
 using Anvil.Runner.Sessions;
 using Anvil.Runner.Terminal;
@@ -18,6 +19,7 @@ public static class DockerSessionServices
         services.AddSingleton<ISessionRuntime, DockerSessionRuntime>();
         services.AddSingleton<ITerminalAttacher, DockerTerminalAttacher>();
         services.AddSingleton<ISessionPorts, DockerSessionPorts>();
+        services.AddSingleton<ICredentialStore, OptionsCredentialStore>();
         return services;
     }
 }
