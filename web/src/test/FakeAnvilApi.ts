@@ -2,6 +2,7 @@ import { vi } from "vitest";
 import type { GitHubRepository, Repository, RepositoryChanges, RepositoryDefinition } from "../api/repositories";
 import type { Checkpoint, CheckpointChanges } from "../api/checkpoints";
 import type { Preview } from "../api/preview";
+import type { Credentials } from "../api/credentials";
 import type { ServerUsage, SessionContainer } from "../api/server";
 import type { PullRequest } from "../api/sessions";
 import type { ReviewComment } from "../api/review";
@@ -37,6 +38,8 @@ export class FakeAnvilApi {
   readonly restoredCheckpoints: string[] = [];
   pullRequest: PullRequest | null = null;
   containers: SessionContainer[] = [];
+  credentials: Credentials = { isEditable: true, hasClaudeCode: false, hasGitHub: false };
+  readonly savedTokens: string[] = [];
   server: ServerUsage = {
     cpuCount: 8,
     loadAverage: 2,
@@ -93,6 +96,8 @@ export class FakeAnvilApi {
     ["GET", /^\/api\/preview$/, () => json(this.preview)],
     ["GET", /^\/api\/server$/, () => json(this.server)],
     ["GET", /^\/api\/server\/containers$/, () => json(this.containers)],
+    ["GET", /^\/api\/credentials$/, () => json(this.credentials)],
+    ["PUT", /^\/api\/credentials\/(\w+)$/, (request, match) => this.setCredential(request, match[1] ?? "")],
     [
       "DELETE",
       new RegExp(`^/api/server/containers/${guid}$`),
@@ -203,6 +208,17 @@ export class FakeAnvilApi {
     }
 
     return new Response(null, { status: 404 });
+  }
+
+  private async setCredential(request: Request, kind: string): Promise<Response> {
+    const { value } = (await request.json()) as { value: string };
+    if (/\s/.test(value)) {
+      return json({ title: "One or more validation errors occurred.", errors: { value: ["A token has no spaces or line breaks."] } }, 400);
+    }
+
+    this.savedTokens.push(`${kind}=${value}`);
+    this.credentials = { ...this.credentials, [kind === "GitHub" ? "hasGitHub" : "hasClaudeCode"]: true };
+    return new Response(null, { status: 204 });
   }
 
   private async registerRepository(request: Request): Promise<Response> {

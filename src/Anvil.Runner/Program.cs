@@ -52,6 +52,9 @@ app.MapGroup("/sessions")
 app.MapGroup("/github")
     .AddEndpointFilter<ApiKeyEndpointFilter>()
     .MapGitHubEndpoints();
+app.MapGroup("/credentials")
+    .AddEndpointFilter<ApiKeyEndpointFilter>()
+    .MapCredentialEndpoints();
 app.MapGroup("/server")
     .AddEndpointFilter<ApiKeyEndpointFilter>()
     .MapServerEndpoints();

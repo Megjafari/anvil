@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Net.WebSockets;
+using Anvil.Api.Credentials;
 using Anvil.Api.Repositories;
 using Anvil.Api.Runner;
 using Anvil.Api.Sessions;
@@ -93,6 +94,27 @@ internal sealed class FakeRunnerClient : IRunnerClient
         Containers[sessionId] = Containers[sessionId] with { State = "Exited", Activity = null };
 
     public RunnerServer? Server { get; set; }
+
+    public bool CredentialsEditable { get; set; } = true;
+
+    public ConcurrentDictionary<CredentialKind, string> Credentials { get; } = new();
+
+    public Task<RunnerCredentials> GetCredentialsAsync(CancellationToken cancellationToken) =>
+        Task.FromResult(new RunnerCredentials(
+            CredentialsEditable,
+            Credentials.ContainsKey(CredentialKind.ClaudeCode),
+            Credentials.ContainsKey(CredentialKind.GitHub)));
+
+    public Task SetCredentialAsync(CredentialKind kind, string value, CancellationToken cancellationToken)
+    {
+        if (!CredentialsEditable)
+        {
+            throw new InvalidOperationException("This runner reads its tokens from its environment.");
+        }
+
+        Credentials[kind] = value;
+        return Task.CompletedTask;
+    }
 
     public ConcurrentDictionary<Guid, RunnerPullRequest> PullRequests { get; } = new();
 

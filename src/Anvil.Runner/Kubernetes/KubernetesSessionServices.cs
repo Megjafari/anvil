@@ -1,3 +1,4 @@
+using Anvil.Runner.Credentials;
 using Anvil.Runner.Ports;
 using Anvil.Runner.Sessions;
 using Anvil.Runner.Terminal;
@@ -23,6 +24,7 @@ public static class KubernetesSessionServices
         services.AddSingleton<ISessionRuntime, KubernetesSessionRuntime>();
         services.AddSingleton<ITerminalAttacher, KubernetesTerminalAttacher>();
         services.AddSingleton<ISessionPorts, KubernetesSessionPorts>();
+        services.AddSingleton<ICredentialStore, KubernetesCredentialStore>();
         return services;
     }
 }

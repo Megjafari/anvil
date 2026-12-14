@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using Anvil.Runner.Credentials;
 using Anvil.Runner.Docker;
 using Anvil.Runner.GitHub;
 using Anvil.Runner.Sessions;
@@ -16,7 +17,7 @@ public sealed class GitHubRepositorySourceTests
     private readonly FakeGitHub _gitHub = new();
 
     private GitHubRepositorySource Source(string? token = Token) =>
-        new(new HttpClient(_gitHub), Options.Create(new SessionContainerOptions { GitHubToken = token }));
+        new(new HttpClient(_gitHub), new OptionsCredentialStore(Options.Create(new SessionContainerOptions { GitHubToken = token })));
 
     [Fact]
     public async Task List_WithoutAToken_AsksGitHubNothing()

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { fetchServerUsage, listContainers, removeContainer, type SessionContainer } from "../../api/server";
+import { CredentialsSection } from "./CredentialsSection";
 import { shortSessionId } from "../../api/sessions";
 import { ConfirmButton } from "../../ui/ConfirmButton";
 import { formatAge } from "../../ui/formatAge";
@@ -109,6 +110,7 @@ export function ServerPage() {
             </ul>
           )}
         </section>
+        <CredentialsSection />
       </div>
     </>
   );

@@ -202,8 +202,8 @@ CI's image scan fails on any high or critical vulnerability that has a fix. npm 
 
 The runner can run sessions as pods instead of Docker containers; the rest of Anvil does not know the difference. The text above describes Docker. In Kubernetes:
 
-- Anvil runs in one namespace and sessions in another. The runner has no Docker socket and no root, only a role to manage pods and claims and to exec into pods in the session namespace. It cannot read secrets.
-- Session volumes are persistent volume claims, and tokens come from a secret in the session namespace.
+- Anvil runs in one namespace and sessions in another. The runner has no Docker socket and no root, only a role to manage pods and claims and to exec into pods in the session namespace, and to keep the one secret with the tokens. It cannot read other secrets.
+- Session volumes are persistent volume claims. The Claude Code and GitHub tokens are set on the Server page; the runner keeps them in the secret `anvil-credentials` in the session namespace, and new sessions read them from it.
 - A NetworkPolicy replaces the separate session network. Sessions reach DNS and public addresses only, so unlike in Docker they cannot reach the local network or the tailnet either.
 - Both namespaces enforce the `restricted` Pod Security Standard.
 - Pods restart on failure, as the containers do.
