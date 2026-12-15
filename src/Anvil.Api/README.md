@@ -49,6 +49,8 @@ The API refuses to start when a required setting is missing, and applies pending
 | `POST` | `/api/settings/notifications/test` | Sends a test message. `204`; `409` when Telegram is not set up; `502` when Telegram refuses |
 | `GET` | `/api/settings/telegram` | `{ isEditable, hasBotToken, userId }`, never the token |
 | `PUT` | `/api/settings/telegram` | Body `{ botToken, userId }`; an empty token keeps the one set. The runner keeps them and the bot starts again with them. `400`, or `409` when the runner cannot keep them |
+| `GET` | `/api/settings/sessions` | `{ cpus, memoryBytes, dockerMemoryBytes, dockerStorageBytes }`: what each new or restarted session may use. `null` keeps the runner's own setting |
+| `PUT` | `/api/settings/sessions` | Same body. `400` when a limit is below its floor (0.25 CPU, 0.5 GiB, 1 GiB of disk) or they do not fit on the server the runner reports; `502` when the runner cannot say |
 
 Session states are `Starting`, `Running`, `Stopped` and `Failed`. Both start endpoints answer at once with the session in `Starting`; a background service asks the runner for the container, with the repository's toolchain. When the runner cannot start it, the session becomes `Failed` with the reason in `failureReason`.
 

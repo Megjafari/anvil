@@ -4,6 +4,7 @@ import { PageHeading } from "../../ui/PageHeading";
 import { cardClasses, sectionLabelClasses } from "../../ui/styles";
 import { CredentialsSection } from "./CredentialsSection";
 import { NotificationsSection } from "./NotificationsSection";
+import { SessionLimitsSection } from "./SessionLimitsSection";
 import { TelegramSection } from "./TelegramSection";
 
 export function SettingsPage() {
@@ -31,6 +32,7 @@ export function SettingsPage() {
         <CredentialsSection />
         <TelegramSection />
         <NotificationsSection />
+        <SessionLimitsSection />
       </div>
     </>
   );

@@ -13,13 +13,15 @@ public sealed class SessionContainerSpecification(IOptions<SessionContainerOptio
 
     private readonly SessionContainerOptions _options = options.Value;
 
-    public CreateContainerParameters Describe(SessionId id, string? image = null) => new()
+    // Docker has no disk limit for a session; only CPU and memory of the limits apply here.
+    public CreateContainerParameters Describe(SessionId id, string? image = null, SessionLimits? limits = null) => new()
     {
         Name = SessionNaming.SessionName(id),
         Image = image ?? _options.Image,
         Labels = SessionNaming.Labels(id),
         Env = SessionEnvironment(),
         HostConfig = WithRestartAfterFailure(IsolatedHostConfig(
+            limits ?? SessionLimits.Default,
         [
             VolumeMount(SessionNaming.HomeVolumeName(id), "/home/agent", SessionNaming.Labels(id)),
             VolumeMount(SessionNaming.WorkspaceVolumeName(id), WorkspacePath, SessionNaming.Labels(id)),
@@ -35,6 +37,7 @@ public sealed class SessionContainerSpecification(IOptions<SessionContainerOptio
         Cmd = [repository.ToString(), repository.MirrorName, SessionNaming.BranchName(id)],
         Env = ["HOME=/tmp", .. GitHubTokenVariable()],
         HostConfig = IsolatedHostConfig(
+            SessionLimits.Default,
         [
             VolumeMount(_options.MirrorVolume, MirrorsPath, SessionNaming.ManagedLabels()),
             VolumeMount(SessionNaming.WorkspaceVolumeName(id), WorkspacePath, SessionNaming.Labels(id)),
@@ -51,13 +54,13 @@ public sealed class SessionContainerSpecification(IOptions<SessionContainerOptio
         return host;
     }
 
-    private HostConfig IsolatedHostConfig(IList<Mount> mounts) => new()
+    private HostConfig IsolatedHostConfig(SessionLimits limits, IList<Mount> mounts) => new()
     {
         ReadonlyRootfs = true,
         CapDrop = ["ALL"],
         SecurityOpt = ["no-new-privileges"],
-        Memory = _options.MemoryBytes,
-        NanoCPUs = (long)(_options.Cpus * NanoCpusPerCpu),
+        Memory = limits.MemoryBytes ?? _options.MemoryBytes,
+        NanoCPUs = (long)((limits.Cpus ?? _options.Cpus) * NanoCpusPerCpu),
         PidsLimit = _options.PidsLimit,
         Tmpfs = new Dictionary<string, string> { ["/tmp"] = $"exec,size={_options.TmpSizeBytes}" },
         Mounts = mounts,

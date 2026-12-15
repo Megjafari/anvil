@@ -3,7 +3,7 @@ import type { GitHubContributions, GitHubRepository, Repository, RepositoryChang
 import type { Checkpoint, CheckpointChanges } from "../api/checkpoints";
 import type { Preview } from "../api/preview";
 import type { Credentials } from "../api/credentials";
-import type { NotificationSettings, TelegramSettings } from "../api/settings";
+import type { NotificationSettings, SessionLimits, TelegramSettings } from "../api/settings";
 import type { ServerUsage, SessionContainer } from "../api/server";
 import type { PullRequest } from "../api/sessions";
 import type { ReviewComment } from "../api/review";
@@ -43,6 +43,7 @@ export class FakeAnvilApi {
   readonly savedTokens: string[] = [];
   notifications: NotificationSettings = { needsYou: true, done: true, failed: true, delayMinutes: 5 };
   testNotifications = 0;
+  sessionLimits: SessionLimits = { cpus: null, memoryBytes: null, dockerMemoryBytes: null, dockerStorageBytes: null };
   telegram: TelegramSettings = { isEditable: true, hasBotToken: false, userId: null };
   readonly savedTelegram: { botToken: string; userId: number }[] = [];
   server: ServerUsage = {
@@ -111,6 +112,8 @@ export class FakeAnvilApi {
       async (request) => json((this.notifications = (await request.json()) as NotificationSettings)),
     ],
     ["GET", /^\/api\/settings\/telegram$/, () => json(this.telegram)],
+    ["GET", /^\/api\/settings\/sessions$/, () => json(this.sessionLimits)],
+    ["PUT", /^\/api\/settings\/sessions$/, async (request) => json((this.sessionLimits = (await request.json()) as SessionLimits))],
     [
       "PUT",
       /^\/api\/settings\/telegram$/,

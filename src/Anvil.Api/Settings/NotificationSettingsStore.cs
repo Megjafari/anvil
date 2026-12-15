@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Anvil.Api.Persistence;
 using Anvil.Api.Telegram;
 using Microsoft.Extensions.Options;
@@ -11,16 +10,13 @@ public sealed class NotificationSettingsStore(IOptions<TelegramOptions> telegram
 {
     public const string Key = "notifications";
 
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-
     private volatile NotificationSettings _current = new(true, true, true, telegram.Value.NoticeDelayMinutes);
 
     public NotificationSettings Current => _current;
 
     public async Task LoadAsync(AnvilDbContext db, CancellationToken cancellationToken)
     {
-        if (await db.Settings.FindAsync([Key], cancellationToken) is { } stored
-            && JsonSerializer.Deserialize<NotificationSettings>(stored.Value, Json) is { IsValid: true } settings)
+        if (await db.ReadAsync<NotificationSettings>(Key, cancellationToken) is { IsValid: true } settings)
         {
             _current = settings;
         }
@@ -28,17 +24,7 @@ public sealed class NotificationSettingsStore(IOptions<TelegramOptions> telegram
 
     public async Task SaveAsync(AnvilDbContext db, NotificationSettings settings, CancellationToken cancellationToken)
     {
-        var value = JsonSerializer.Serialize(settings, Json);
-        if (await db.Settings.FindAsync([Key], cancellationToken) is { } stored)
-        {
-            stored.Value = value;
-        }
-        else
-        {
-            db.Settings.Add(new AppSetting { Key = Key, Value = value });
-        }
-
-        await db.SaveChangesAsync(cancellationToken);
+        await db.WriteAsync(Key, settings, cancellationToken);
         Use(settings);
     }
 

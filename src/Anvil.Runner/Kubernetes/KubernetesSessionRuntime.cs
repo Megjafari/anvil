@@ -12,7 +12,12 @@ public sealed class KubernetesSessionRuntime(
     PodActivityReader activities,
     PodCommand commands) : ISessionRuntime
 {
-    public async Task<Session> StartAsync(SessionId id, RepositoryUrl repository, string image, CancellationToken cancellationToken)
+    public async Task<Session> StartAsync(
+        SessionId id,
+        RepositoryUrl repository,
+        string image,
+        SessionLimits limits,
+        CancellationToken cancellationToken)
     {
         var name = SessionNaming.SessionName(id);
         var pod = await pods.FindAsync(name, cancellationToken);
@@ -26,7 +31,7 @@ public sealed class KubernetesSessionRuntime(
         {
             await CreateClaimsAsync(id, cancellationToken);
             await checkout.CheckOutAsync(id, repository, cancellationToken);
-            await pods.CreateAsync(specification.DescribeSession(id, image), cancellationToken);
+            await pods.CreateAsync(specification.DescribeSession(id, image, limits), cancellationToken);
         }
 
         return await FindAsync(id, cancellationToken)

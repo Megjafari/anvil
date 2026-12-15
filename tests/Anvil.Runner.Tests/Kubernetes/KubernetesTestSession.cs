@@ -95,7 +95,7 @@ internal sealed class KubernetesTestSession : IAsyncDisposable
         return session;
     }
 
-    public Task<Session> StartAsync() => Runtime.StartAsync(Id, PublicRepository, Image, TestContext.Current.CancellationToken);
+    public Task<Session> StartAsync() => Runtime.StartAsync(Id, PublicRepository, Image, SessionLimits.Default, TestContext.Current.CancellationToken);
 
     public async Task<string> ExecuteAsync(params string[] command) =>
         await _command.ReadOutputAsync(
