@@ -18,12 +18,13 @@ public sealed class RunnerClientTests
     {
         var handler = new RecordingHandler(new HttpResponseMessage(HttpStatusCode.OK));
 
-        await Client(handler).StartSessionAsync(SessionId, "https://github.com/example/anvil.git", Toolchain.Full, Cancellation);
+        await Client(handler).StartSessionAsync(SessionId, "https://github.com/example/anvil.git", Toolchain.Full, "make", null, Cancellation);
 
         Assert.Equal(HttpMethod.Put, handler.Method);
         Assert.Equal("/sessions/01a24152097d702e922c898b11260185", handler.Path);
         Assert.Equal("https://github.com/example/anvil.git", handler.Body?.GetProperty("cloneUrl").GetString());
         Assert.Equal("Full", handler.Body?.GetProperty("toolchain").GetString());
+        Assert.Equal("make", handler.Body?.GetProperty("buildCommand").GetString());
     }
 
     [Fact]
@@ -33,7 +34,7 @@ public sealed class RunnerClientTests
         var handler = new RecordingHandler(new HttpResponseMessage(HttpStatusCode.UnprocessableEntity) { Content = problem });
 
         var failure = await Assert.ThrowsAsync<SessionStartFailedException>(
-            () => Client(handler).StartSessionAsync(SessionId, "https://github.com/example/anvil.git", Toolchain.None, Cancellation));
+            () => Client(handler).StartSessionAsync(SessionId, "https://github.com/example/anvil.git", Toolchain.None, null, null, Cancellation));
 
         Assert.Equal("Could not fetch it.", failure.Message);
     }
@@ -44,7 +45,7 @@ public sealed class RunnerClientTests
         var handler = new RecordingHandler(new HttpResponseMessage(HttpStatusCode.InternalServerError));
 
         await Assert.ThrowsAsync<HttpRequestException>(
-            () => Client(handler).StartSessionAsync(SessionId, "https://github.com/example/anvil.git", Toolchain.None, Cancellation));
+            () => Client(handler).StartSessionAsync(SessionId, "https://github.com/example/anvil.git", Toolchain.None, null, null, Cancellation));
     }
 
     [Fact]

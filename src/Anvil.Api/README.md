@@ -12,7 +12,7 @@ The backend the web app talks to. It stores repositories and sessions in Postgre
 | `Access:AllowedUsers` | `Access__AllowedUsers` | Comma-separated Tailscale logins allowed to use the API. Empty leaves it open |
 | `Telegram:BotToken` | `Telegram__BotToken` | Bot token from BotFather. The bot is off without it |
 | `Telegram:UserId` | `Telegram__UserId` | The only Telegram user the bot answers and notifies. Required with the token |
-| `Telegram:NoticeDelayMinutes` | `Telegram__NoticeDelayMinutes` | How long a session waits for you before the bot tells you. Default 5 |
+| `Telegram:NoticeDelayMinutes` | `Telegram__NoticeDelayMinutes` | How long a session waits for you, or stays done, before the bot tells you. Default 5 |
 | `Telegram:WebUrl` | `Telegram__WebUrl` | Address of the web app, for links in messages. Optional |
 
 The API refuses to start when a required setting is missing, and applies pending database migrations on start.
@@ -48,7 +48,7 @@ Session states are `Starting`, `Running`, `Stopped` and `Failed`. Both start end
 
 A running session also has an `activity`, `Idle`, `Working` or `WaitingForInput`, and `activityChangedAt`. A background service reads them from the runner every three seconds and stops sessions whose container has exited or is gone. When such a container comes back, for example after Docker restarted, the session is running again. Containers of sessions the API does not know are logged once. `GET /api/server/containers` lists every container the runner keeps with `isKnown`, and `DELETE /api/server/containers/{sessionId}` removes one with its volumes, only when Anvil does not know its session (`409` otherwise).
 
-With a bot token and user id set, a Telegram bot tells that user when a session has waited for their answer for the notice delay, or failed to start, and answers `/sessions` and `/status <id>`.
+With a bot token and user id set, a Telegram bot tells that user when Claude has finished a turn or waited for their answer for the notice delay, or a session failed to start, and answers `/sessions` and `/status <id>`.
 
 The SignalR hub at `/api/hubs/sessions` sends `SessionChanged` with the whole session after every change, and `SessionDeleted` with the session id. Enums are sent as strings, as in the HTTP API.
 

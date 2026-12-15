@@ -41,7 +41,13 @@ internal sealed class FakeRunnerClient : IRunnerClient
 
     public ConcurrentDictionary<Guid, Toolchain> Toolchains { get; } = new();
 
-    public async Task StartSessionAsync(Guid sessionId, string cloneUrl, Toolchain toolchain, CancellationToken cancellationToken)
+    public async Task StartSessionAsync(
+        Guid sessionId,
+        string cloneUrl,
+        Toolchain toolchain,
+        string? buildCommand,
+        string? testCommand,
+        CancellationToken cancellationToken)
     {
         Calls.Enqueue(("start", sessionId));
         CloneUrls[sessionId] = cloneUrl;

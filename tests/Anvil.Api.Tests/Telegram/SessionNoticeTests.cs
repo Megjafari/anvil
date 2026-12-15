@@ -16,12 +16,18 @@ public sealed class SessionNoticeTests
         Assert.Equal(SessionNoticeKind.NeedsYou, notice?.Kind);
     }
 
-    [Theory]
-    [InlineData(SessionActivity.Working)]
-    [InlineData(SessionActivity.WaitingForInput)]
-    public void Between_StaysQuietWhenWorkIsDone(SessionActivity before)
+    [Fact]
+    public void Between_NoticesWhenClaudeIsDone()
     {
-        Assert.Null(SessionNotice.Between(Session(SessionState.Running, before), Session(SessionState.Running, SessionActivity.Idle)));
+        var notice = SessionNotice.Between(Session(SessionState.Running, SessionActivity.Working), Session(SessionState.Running, SessionActivity.Idle));
+
+        Assert.Equal(SessionNoticeKind.Done, notice?.Kind);
+    }
+
+    [Fact]
+    public void Between_StaysQuietWhenIdleAfterWaiting()
+    {
+        Assert.Null(SessionNotice.Between(Session(SessionState.Running, SessionActivity.WaitingForInput), Session(SessionState.Running, SessionActivity.Idle)));
     }
 
     [Fact]

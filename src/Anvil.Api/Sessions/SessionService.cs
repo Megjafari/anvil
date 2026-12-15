@@ -110,7 +110,7 @@ public sealed class SessionService(
         var repository = await db.Repositories
             .AsNoTracking()
             .SingleAsync(candidate => candidate.Id == session.RepositoryId, cancellationToken);
-        var failure = await StartOnRunnerAsync(session.Id, repository.CloneUrl, repository.Toolchain, cancellationToken);
+        var failure = await StartOnRunnerAsync(session.Id, repository, cancellationToken);
 
         if (!await IsStillStartingAsync(session, cancellationToken))
         {
@@ -130,11 +130,17 @@ public sealed class SessionService(
         await SaveAndPublishAsync(session, cancellationToken);
     }
 
-    private async Task<string?> StartOnRunnerAsync(Guid id, string cloneUrl, Toolchain toolchain, CancellationToken cancellationToken)
+    private async Task<string?> StartOnRunnerAsync(Guid id, Repository repository, CancellationToken cancellationToken)
     {
         try
         {
-            await runner.StartSessionAsync(id, cloneUrl, toolchain, cancellationToken);
+            await runner.StartSessionAsync(
+                id,
+                repository.CloneUrl,
+                repository.Toolchain,
+                repository.BuildCommand,
+                repository.TestCommand,
+                cancellationToken);
             return null;
         }
         catch (SessionStartFailedException exception)

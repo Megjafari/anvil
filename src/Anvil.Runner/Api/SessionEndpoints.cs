@@ -117,6 +117,7 @@ public static class SessionEndpoints
         StartSessionRequest request,
         ISessionRuntime runtime,
         IOptions<SessionContainerOptions> options,
+        ILoggerFactory loggers,
         CancellationToken cancellationToken)
     {
         if (!RepositoryUrl.TryParse(request.CloneUrl, out var repository))
@@ -124,6 +125,15 @@ public static class SessionEndpoints
             return TypedResults.ValidationProblem(new Dictionary<string, string[]>
             {
                 [nameof(StartSessionRequest.CloneUrl)] = ["Clone URL must be an https URL without credentials."],
+            });
+        }
+
+        if (!IsValidCommand(request.BuildCommand) || !IsValidCommand(request.TestCommand))
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                [nameof(StartSessionRequest.BuildCommand)] =
+                    [$"A command is one line of at most {WorkspaceRuns.CommandMaxLength} characters."],
             });
         }
 
@@ -137,7 +147,18 @@ public static class SessionEndpoints
 
         try
         {
-            return TypedResults.Ok(SessionResponse.From(await runtime.StartAsync(id, repository, image, cancellationToken)));
+            var session = await runtime.StartAsync(id, repository, image, cancellationToken);
+            try
+            {
+                await runtime.WriteRunCommandsAsync(id, request.BuildCommand, request.TestCommand, cancellationToken);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                // The session works without them: Claude's run tools then say there is no command.
+                loggers.CreateLogger("Anvil.Runner.Sessions").LogWarning(exception, "Could not write the run commands to session {Id}", id);
+            }
+
+            return TypedResults.Ok(SessionResponse.From(session));
         }
         catch (ImageUnavailableException exception)
         {
@@ -154,6 +175,9 @@ public static class SessionEndpoints
                 title: "The repository could not be checked out.");
         }
     }
+
+    private static bool IsValidCommand(string? command) =>
+        command is null || WorkspaceRuns.IsValidText(command, WorkspaceRuns.CommandMaxLength);
 
     private static async Task<Results<NoContent, NotFound>> StopSessionAsync(
         SessionId id,
