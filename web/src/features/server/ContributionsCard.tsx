@@ -39,6 +39,7 @@ export function ContributionsCard() {
   const days = data?.days ?? [];
   const offset = days[0] ? weekday(days[0]) : 0;
   const weeks = Math.ceil((days.length + offset) / 7);
+  const columns = `repeat(${String(weeks)}, minmax(14px, 1fr))`;
   const thisWeek = days.slice(-7).reduce((sum, day) => sum + day.count, 0);
   const monthStarts = days.flatMap((day, index) =>
     day.date.endsWith("-01") ? [{ label: months[Number(day.date.slice(5, 7)) - 1] ?? "", week: Math.floor((index + offset) / 7) }] : [],
@@ -79,11 +80,12 @@ export function ContributionsCard() {
       )}
       {data?.hasToken && (
         <div className="overflow-x-auto">
-          <div className="flex w-max flex-col gap-1.5">
+          {/* The weeks share the card's width, and scroll sideways once each would be narrower than a hole. */}
+          <div className="flex w-full min-w-max flex-col gap-1.5">
             <div
               aria-hidden="true"
               className="grid font-mono text-[11px] text-muted"
-              style={{ gridTemplateColumns: `repeat(${String(weeks)}, 16px)`, columnGap: "4px" }}
+              style={{ gridTemplateColumns: columns, columnGap: "4px" }}
             >
               {monthStarts.map((month) => (
                 <span key={`${month.label}-${String(month.week)}`} style={{ gridColumnStart: month.week + 1, gridRowStart: 1 }}>
@@ -94,18 +96,18 @@ export function ContributionsCard() {
             <div
               role="img"
               aria-label={`${data.total.toLocaleString("en")} contributions in the last year`}
-              className="grid grid-flow-col grid-rows-[repeat(7,14px)] gap-x-1 gap-y-[3px]"
-              style={{ gridAutoColumns: "16px" }}
+              className="grid grid-flow-col grid-rows-[repeat(7,auto)] gap-1"
+              style={{ gridTemplateColumns: columns }}
             >
               {days.map((day, index) => (
                 <span
                   key={day.date}
                   title={`${day.date}: ${String(day.count)}`}
-                  className="flex items-center justify-center"
+                  className="flex aspect-square items-center justify-center"
                   style={index === 0 ? { gridRowStart: offset + 1 } : undefined}
                 >
                   <span
-                    className={`size-[11px] rounded-full ${day.level > 0 ? "heat" : ""}`}
+                    className={`size-[70%] rounded-full ${day.level > 0 ? "heat" : ""}`}
                     style={holeStyle(day.level, Math.floor((index + offset) / 7))}
                   />
                 </span>
