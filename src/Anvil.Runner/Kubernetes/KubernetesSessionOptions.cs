@@ -37,11 +37,11 @@ public sealed class KubernetesSessionOptions : IValidatableObject
     // Size of the disk image the daemon keeps its images and containers on. It is sparse: the node only spends what
     // the session actually stores.
     [Range(1024L * 1024 * 1024, long.MaxValue)]
-    public long DockerStorageBytes { get; init; } = 20L * 1024 * 1024 * 1024;
+    public long DockerStorageBytes { get; init; } = 10L * 1024 * 1024 * 1024;
 
     // Memory limit of the daemon, which includes the containers it runs.
     [Range(256L * 1024 * 1024, long.MaxValue)]
-    public long DockerMemoryBytes { get; init; } = 4L * 1024 * 1024 * 1024;
+    public long DockerMemoryBytes { get; init; } = 2L * 1024 * 1024 * 1024;
 
     public bool HasDocker => !string.IsNullOrWhiteSpace(DockerImage);
 
