@@ -1,8 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { fetchServerUsage, listContainers, removeContainer, type SessionContainer } from "../../api/server";
-import { CredentialsSection } from "./CredentialsSection";
-import { shortSessionId } from "../../api/sessions";
+import { shortSessionId, type Session } from "../../api/sessions";
 import { ConfirmButton } from "../../ui/ConfirmButton";
 import { formatAge } from "../../ui/formatAge";
 import { TrashIcon } from "../../ui/icons";
@@ -11,13 +10,14 @@ import { EmptyState } from "../../ui/EmptyState";
 import { PageHeading } from "../../ui/PageHeading";
 import { cardClasses, sectionLabelClasses } from "../../ui/styles";
 import { useRepositories } from "../repositories/repositoryQueries";
+import { countNeedingAttention, hasEnded } from "../sessions/sessionLifecycle";
 import { useSessions } from "../sessions/sessionQueries";
 import { useRepositoryNames } from "../sessions/useRepositoryNames";
 
 // Each reading takes the runner about a second, sampling every running session.
 const refreshIntervalMs = 10_000;
 
-export function ServerPage() {
+export function DashboardPage() {
   const usage = useQuery({
     queryKey: ["server"],
     queryFn: ({ signal }) => fetchServerUsage(signal),
@@ -38,8 +38,9 @@ export function ServerPage() {
 
   return (
     <>
-      <PageHeading title="Server" description="What your server and its sessions use, every 10 seconds." />
+      <PageHeading title="Dashboard" description="Your sessions and what your server uses, every 10 seconds." />
       <div className="flex flex-col gap-6">
+        {sessions.data && <SessionCounts sessions={sessions.data} />}
         <ErrorMessage error={usage.error} />
         {server && (
           <>
@@ -64,7 +65,7 @@ export function ServerPage() {
               />
             </ul>
             <section aria-labelledby="session-usage" className="flex flex-col gap-3">
-              <h2 id="session-usage" className="text-sm font-medium text-muted">
+              <h2 id="session-usage" className="font-mono text-[11px] font-medium tracking-[0.14em] text-muted uppercase">
                 Running sessions
               </h2>
               {server.sessions.length === 0 ? (
@@ -92,7 +93,7 @@ export function ServerPage() {
           </>
         )}
         <section aria-labelledby="containers" className="flex flex-col gap-3">
-          <h2 id="containers" className="text-sm font-medium text-muted">
+          <h2 id="containers" className="font-mono text-[11px] font-medium tracking-[0.14em] text-muted uppercase">
             Containers
           </h2>
           <ErrorMessage error={containers.error} />
@@ -110,7 +111,6 @@ export function ServerPage() {
             </ul>
           )}
         </section>
-        <CredentialsSection />
       </div>
     </>
   );
@@ -160,6 +160,28 @@ function ContainerRow({ container, name, now }: ContainerRowProps) {
   );
 }
 
+function SessionCounts({ sessions }: { readonly sessions: readonly Session[] }) {
+  const waiting = countNeedingAttention(sessions);
+  const counts = [
+    { label: "Needs you", value: waiting, highlight: waiting > 0 },
+    { label: "Running", value: sessions.filter((session) => session.state === "Running").length, highlight: false },
+    { label: "Stopped", value: sessions.filter(hasEnded).length, highlight: false },
+  ];
+
+  return (
+    <ul className="grid gap-3 sm:grid-cols-3">
+      {counts.map((count) => (
+        <li key={count.label}>
+          <Link to="/sessions" className={`${cardClasses} flex flex-col gap-2 p-5 transition-colors hover:border-muted/60`}>
+            <span className={sectionLabelClasses}>{count.label}</span>
+            <span className={`font-mono text-3xl font-medium tabular-nums ${count.highlight ? "text-accent" : ""}`}>{count.value}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 interface GaugeProps {
   readonly label: string;
   readonly used: number;
@@ -169,13 +191,16 @@ interface GaugeProps {
 
 function Gauge({ label, used, total, detail }: GaugeProps) {
   const percent = total > 0 ? Math.min(100, Math.round((used / total) * 100)) : 0;
-  const tone = percent >= 90 ? "bg-danger" : percent >= 75 ? "bg-attention" : "bg-accent";
+  const tone = percent >= 85 ? "bg-danger" : percent >= 70 ? "bg-accent" : "bg-ink";
 
   return (
-    <li className={`${cardClasses} flex flex-col gap-3 p-4`}>
+    <li className={`${cardClasses} flex flex-col gap-3 p-5`}>
       <div className="flex items-baseline justify-between gap-2">
         <p className={sectionLabelClasses}>{label}</p>
-        <p className="text-2xl font-semibold tabular-nums">{percent}%</p>
+        <p className="font-mono text-2xl font-medium tabular-nums">
+          {percent}
+          <span className="text-sm text-muted">%</span>
+        </p>
       </div>
       <div
         role="meter"
@@ -188,7 +213,7 @@ function Gauge({ label, used, total, detail }: GaugeProps) {
       >
         <div className={`h-full rounded-full ${tone}`} style={{ width: `${String(percent)}%` }} />
       </div>
-      <p className="text-xs text-muted tabular-nums">{detail}</p>
+      <p className="font-mono text-xs text-muted tabular-nums">{detail}</p>
     </li>
   );
 }

@@ -1,19 +1,21 @@
 @import "tailwindcss";
 
 @theme {
+  /* Workshop: black steel, a warm grey menu and copper. */
   --color-canvas: #0a0a0a;
-  --color-surface: #111111;
-  --color-raised: #1a1a1a;
-  --color-line: #262626;
-  --color-ink: #ededed;
-  --color-muted: #8f8f8f;
-  --color-accent: #ededed;
+  --color-surface: #111010;
+  --color-sidebar: #1c1a18;
+  --color-raised: #2a2622;
+  --color-line: #2a2622;
+  --color-ink: #ece7e0;
+  --color-muted: #9a928a;
+  --color-accent: #c8783f;
   --color-accent-ink: #0a0a0a;
-  --color-danger: #e5484d;
-  --color-attention: #e2a336;
-  --color-success: #3fae6b;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --color-danger: #d0645a;
+  --color-attention: #c8783f;
+  --color-success: #7fa86a;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 
 @layer base {

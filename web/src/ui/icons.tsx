@@ -123,12 +123,22 @@ export function RepositoriesIcon() {
   );
 }
 
-export function ServerIcon() {
+export function DashboardIcon() {
   return (
     <Icon className="size-5">
-      <rect x="3" y="3.5" width="14" height="5.5" rx="1.5" />
-      <rect x="3" y="11" width="14" height="5.5" rx="1.5" />
-      <path d="M6 6.25h.01M6 13.75h.01" />
+      <rect x="3" y="3" width="6" height="8" rx="1.25" />
+      <rect x="11" y="3" width="6" height="4.5" rx="1.25" />
+      <rect x="11" y="9.5" width="6" height="7.5" rx="1.25" />
+      <rect x="3" y="13" width="6" height="4" rx="1.25" />
+    </Icon>
+  );
+}
+
+export function SettingsIcon() {
+  return (
+    <Icon className="size-5">
+      <circle cx="10" cy="10" r="2.5" />
+      <path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4" />
     </Icon>
   );
 }

@@ -19,7 +19,7 @@ export function CredentialsSection() {
 
   return (
     <section aria-labelledby="tokens" className="flex flex-col gap-3">
-      <h2 id="tokens" className="text-sm font-medium text-muted">
+      <h2 id="tokens" className="font-mono text-[11px] font-medium tracking-[0.14em] text-muted uppercase">
         Tokens
       </h2>
       <ErrorMessage error={credentials.error} />

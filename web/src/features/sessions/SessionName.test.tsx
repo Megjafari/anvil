@@ -8,11 +8,11 @@ describe("Session names", () => {
   it("lists a session by its name, with the repository and branch", async () => {
     const api = new FakeAnvilApi().install();
     const session = api.addSession(api.addRepository("anvil"), "Running", { name: "Add dark mode" });
-    renderApp("/");
+    renderApp("/sessions");
 
-    expect(await screen.findByText("Add dark mode")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /^Add dark mode/ })).toHaveTextContent(/anvil · started/);
-    expect(screen.getByText(`anvil/${session.id.replaceAll("-", "")}`)).toBeInTheDocument();
+    const listed = (await screen.findAllByRole("link", { name: /^Add dark mode/ })).at(-1);
+    expect(listed).toHaveTextContent(/anvil · started/);
+    expect(listed).toHaveTextContent(`anvil/${session.id.replaceAll("-", "")}`);
   });
 
   it("renames a session, and an empty name goes back to the repository's", async () => {

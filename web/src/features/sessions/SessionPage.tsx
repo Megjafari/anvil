@@ -146,9 +146,9 @@ function SessionHeader({ title, repositoryName, session }: SessionHeaderProps) {
   return (
     <header className="flex items-center gap-2 border-b border-line/70 bg-surface/90 px-2 py-1.5 backdrop-blur-md">
       <Link
-        to="/"
+        to="/sessions"
         aria-label="Back to sessions"
-        className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-muted transition-colors hover:bg-raised hover:text-ink active:bg-raised"
+        className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-raised hover:text-ink active:bg-raised"
       >
         <ChevronLeftIcon />
       </Link>
@@ -256,7 +256,7 @@ function MissingSession() {
       <SessionHeader title="Session" />
       <div className="p-4">
         <EmptyState title="Session not found">
-          <Link to="/" className="text-accent underline-offset-4 hover:underline">
+          <Link to="/sessions" className="text-accent underline-offset-4 hover:underline">
             Go to sessions
           </Link>
         </EmptyState>

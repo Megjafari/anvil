@@ -9,7 +9,7 @@ import { renderApp } from "../../test/renderApp";
 describe("SessionsPage", () => {
   it("points to the repositories page when there are none", async () => {
     new FakeAnvilApi().install();
-    renderApp("/");
+    renderApp("/sessions");
 
     expect(await screen.findByRole("link", { name: "Add a repository" })).toHaveAttribute("href", "/repositories");
   });
@@ -17,7 +17,7 @@ describe("SessionsPage", () => {
   it("lists sessions with their repository and state", async () => {
     const api = new FakeAnvilApi().install();
     api.addSession(api.addRepository("anvil"), "Failed", { failureReason: "Image not found" });
-    renderApp("/");
+    renderApp("/sessions");
 
     const link = await screen.findByRole("link", { name: /^anvil/ });
     expect(link).toHaveTextContent("Failed");
@@ -29,9 +29,11 @@ describe("SessionsPage", () => {
     const blog = api.addRepository("blog");
     api.addSession(anvil, "Running", { activity: "Working", createdAt: "2026-12-04T11:00:00Z" });
     api.addSession(blog, "Running", { activity: "WaitingForInput", createdAt: "2026-12-04T09:00:00Z" });
-    renderApp("/");
+    renderApp("/sessions");
 
-    const links = await screen.findAllByRole("link", { name: /anvil|blog/ });
+    const continueCard = await screen.findByRole("region", { name: "Continue where you left off" });
+    expect(within(continueCard).getByRole("link")).toHaveTextContent(/Needs you.*blog/);
+    const links = screen.getAllByRole("link", { name: /anvil|blog/ }).filter((link) => !continueCard.contains(link));
     expect(links.map((link) => link.textContent)).toEqual([
       expect.stringContaining("Needs you"),
       expect.stringContaining("Working"),
@@ -45,7 +47,7 @@ describe("SessionsPage", () => {
     api.addSession(anvil, "Running", { name: "live" });
     api.addSession(anvil, "Stopped", { name: "older", endedAt: "2026-12-04T09:00:00Z" });
     api.addSession(anvil, "Failed", { name: "newer", endedAt: "2026-12-04T11:00:00Z" });
-    renderApp("/");
+    renderApp("/sessions");
 
     const earlier = await screen.findByRole("region", { name: "Earlier" });
     expect(within(earlier).getAllByRole("link").map((link) => link.textContent)).toEqual([
@@ -71,7 +73,7 @@ describe("SessionsPage", () => {
     const api = new FakeAnvilApi().install();
     api.addRepository("anvil");
     const blog = api.addRepository("blog");
-    const router = renderApp("/");
+    const router = renderApp("/sessions");
     const user = userEvent.setup();
 
     await user.selectOptions(await screen.findByLabelText("New session"), "blog");
@@ -95,7 +97,7 @@ describe("SessionsPage", () => {
     const blog = api.addRepository("blog");
     const running = api.addSession(anvil, "Running", { activity: "Working" });
     const events = new FakeSessionEvents();
-    renderApp("/", events);
+    renderApp("/sessions", events);
     expect(await screen.findByRole("link", { name: /^anvil/ })).toHaveTextContent("Working");
 
     act(() => {
@@ -115,7 +117,7 @@ describe("SessionsPage", () => {
   it("learns about a repository registered elsewhere when its session arrives", async () => {
     const api = new FakeAnvilApi().install();
     const events = new FakeSessionEvents();
-    renderApp("/", events);
+    renderApp("/sessions", events);
     expect(await screen.findByText("No sessions yet")).toBeInTheDocument();
 
     const session = api.addSession(api.addRepository("blog"), "Starting");
@@ -128,7 +130,7 @@ describe("SessionsPage", () => {
     const api = new FakeAnvilApi().install();
     const anvil = api.addRepository("anvil");
     const events = new FakeSessionEvents(false);
-    renderApp("/", events);
+    renderApp("/sessions", events);
     expect(await screen.findByText("No sessions yet")).toBeInTheDocument();
 
     api.addSession(anvil, "Running");
@@ -140,7 +142,7 @@ describe("SessionsPage", () => {
   it("stops a running session from the list", async () => {
     const api = new FakeAnvilApi().install();
     const session = api.addSession(api.addRepository("anvil"), "Running");
-    renderApp("/");
+    renderApp("/sessions");
     const user = userEvent.setup();
 
     const actions = await screen.findByRole("group", { name: `anvil ${shortSessionId(session.id)}` });
@@ -154,7 +156,7 @@ describe("SessionsPage", () => {
   it("starts a stopped session from the list", async () => {
     const api = new FakeAnvilApi().install();
     const session = api.addSession(api.addRepository("anvil"), "Stopped");
-    renderApp("/");
+    renderApp("/sessions");
     const user = userEvent.setup();
 
     const actions = await screen.findByRole("group", { name: `anvil ${shortSessionId(session.id)}` });
@@ -169,7 +171,7 @@ describe("SessionsPage", () => {
     const anvil = api.addRepository("anvil");
     const kept = api.addSession(anvil, "Running");
     const deleted = api.addSession(anvil, "Stopped");
-    renderApp("/");
+    renderApp("/sessions");
     const user = userEvent.setup();
 
     const actions = await screen.findByRole("group", { name: `anvil ${shortSessionId(deleted.id)}` });

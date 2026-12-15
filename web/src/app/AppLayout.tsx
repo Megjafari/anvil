@@ -4,12 +4,13 @@ import { NavLink, Outlet, useMatch } from "react-router";
 import { fetchCurrentUser } from "../api/currentUser";
 import { countNeedingAttention } from "../features/sessions/sessionLifecycle";
 import { useSessions } from "../features/sessions/sessionQueries";
-import { AnvilMark, MenuIcon, RepositoriesIcon, ServerIcon, SessionsIcon, SidebarIcon } from "../ui/icons";
+import { AnvilMark, DashboardIcon, MenuIcon, RepositoriesIcon, SessionsIcon, SettingsIcon, SidebarIcon } from "../ui/icons";
 
 const navigation = [
-  { to: "/", label: "Sessions", icon: <SessionsIcon /> },
+  { to: "/", label: "Dashboard", icon: <DashboardIcon /> },
+  { to: "/sessions", label: "Sessions", icon: <SessionsIcon /> },
   { to: "/repositories", label: "Repositories", icon: <RepositoriesIcon /> },
-  { to: "/server", label: "Server", icon: <ServerIcon /> },
+  { to: "/settings", label: "Settings", icon: <SettingsIcon /> },
 ] as const;
 
 const collapsedKey = "anvil.sidebarCollapsed";
@@ -49,7 +50,7 @@ export function AppLayout() {
   const [collapsed, toggleCollapsed] = useCollapsed();
   const [drawerOpen, setDrawerOpen] = useState(false);
   // A session fills the screen; on a phone it keeps its own header instead of the menu bar.
-  const inSession = useMatch("/sessions/*") !== null;
+  const inSession = useMatch("/sessions/:sessionId/*") !== null;
   useEffect(() => {
     if (!drawerOpen) {
       return undefined;
@@ -67,7 +68,7 @@ export function AppLayout() {
   return (
     <div className="flex min-h-dvh pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]">
       <aside
-        className={`sticky top-0 hidden h-dvh shrink-0 border-r border-line/70 bg-surface/60 transition-[width] duration-200 ease-out lg:flex ${collapsed ? "w-16" : "w-60"}`}
+        className={`sticky top-0 hidden h-dvh shrink-0 border-r border-line bg-sidebar transition-[width] duration-200 ease-out lg:flex ${collapsed ? "w-16" : "w-60"}`}
       >
         <Sidebar
           collapsed={collapsed}
@@ -81,7 +82,7 @@ export function AppLayout() {
       {drawerOpen && (
         <div className="fixed inset-0 z-30 lg:hidden">
           <div aria-hidden="true" className="absolute inset-0 bg-black/60" onClick={() => { setDrawerOpen(false); }} />
-          <div id="main-menu" className="relative flex h-full w-72 max-w-[85%] border-r border-line bg-surface shadow-2xl shadow-black/50">
+          <div id="main-menu" className="relative flex h-full w-72 max-w-[85%] border-r border-line bg-sidebar shadow-2xl shadow-black/50">
             <Sidebar
               collapsed={false}
               login={login}
@@ -103,7 +104,7 @@ export function AppLayout() {
               aria-expanded={drawerOpen}
               aria-controls="main-menu"
               onClick={() => { setDrawerOpen(true); }}
-              className="inline-flex size-11 items-center justify-center rounded-xl text-muted transition-colors hover:bg-raised hover:text-ink"
+              className="inline-flex size-11 items-center justify-center rounded-md text-muted transition-colors hover:bg-raised hover:text-ink"
             >
               <MenuIcon />
             </button>
@@ -142,7 +143,7 @@ function Sidebar({ collapsed, login, waiting, toggleLabel, onToggle, onNavigate 
           aria-label={toggleLabel}
           title={toggleLabel}
           onClick={onToggle}
-          className={`inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-muted transition-colors hover:bg-raised/60 hover:text-ink ${collapsed ? "mx-auto" : ""}`}
+          className={`inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-raised/60 hover:text-ink ${collapsed ? "mx-auto" : ""}`}
         >
           <SidebarIcon />
         </button>
@@ -156,21 +157,21 @@ function Sidebar({ collapsed, login, waiting, toggleLabel, onToggle, onNavigate 
             title={collapsed ? item.label : undefined}
             onClick={onNavigate}
             className={({ isActive }) =>
-              `flex min-h-11 items-center rounded-xl text-sm font-medium transition-colors ${collapsed ? "justify-center" : "gap-3 px-3"} ${isActive ? "bg-raised text-ink shadow-sm shadow-black/30" : "text-muted hover:bg-raised/60 hover:text-ink"}`
+              `flex min-h-11 items-center rounded-md text-sm font-medium transition-colors ${collapsed ? "justify-center" : "gap-3 px-3"} ${isActive ? "bg-raised text-ink" : "text-muted hover:bg-raised/60 hover:text-ink"}`
             }
           >
             <span className="relative shrink-0">
               {item.icon}
-              {item.to === "/" && waiting > 0 && collapsed && (
+              {item.to === "/sessions" && waiting > 0 && collapsed && (
                 <span aria-hidden="true" className="absolute -top-1 -right-1 size-2 rounded-full bg-attention" />
               )}
             </span>
             <span className={collapsed ? "sr-only" : "truncate"}>{item.label}</span>
-            {item.to === "/" && waiting > 0 && (
+            {item.to === "/sessions" && waiting > 0 && (
               <>
                 <span className="sr-only">{`, ${String(waiting)} need you`}</span>
                 {!collapsed && (
-                  <span aria-hidden="true" className="ml-auto rounded-full bg-attention/15 px-2 py-0.5 text-xs font-medium text-attention">
+                  <span aria-hidden="true" className="ml-auto rounded-full bg-attention/15 px-2 py-0.5 font-mono text-xs font-medium text-attention">
                     {waiting}
                   </span>
                 )}
@@ -188,11 +189,21 @@ function Sidebar({ collapsed, login, waiting, toggleLabel, onToggle, onNavigate 
   );
 }
 
+// A logo of your own, served at /brand/logo.png by the deployment, replaces the copper mark. It stays out of this repository.
+const customLogo = "/brand/logo.png";
+
 function Brand() {
+  const [hasCustomLogo, setHasCustomLogo] = useState(true);
   return (
-    <span className="flex min-w-0 items-center gap-2.5 pl-2 text-ink">
-      <AnvilMark className="size-7 shrink-0" />
-      <span className="truncate text-base font-semibold tracking-tight">Anvil</span>
+    <span className="flex min-w-0 items-center gap-2.5 pl-2 text-accent">
+      {hasCustomLogo ? (
+        <img src={customLogo} alt="Anvil" className="h-9 w-auto max-w-[100px] object-contain" onError={() => { setHasCustomLogo(false); }} />
+      ) : (
+        <>
+          <AnvilMark className="size-7 shrink-0" />
+          <span className="truncate font-mono text-base font-medium tracking-[0.18em]">ANVIL</span>
+        </>
+      )}
     </span>
   );
 }
