@@ -50,6 +50,10 @@ public sealed class RunnerClient(HttpClient http, IOptions<RunnerOptions> option
         await http.GetFromJsonAsync<RunnerServer>("/server", cancellationToken)
             ?? throw new InvalidOperationException("The runner sent no server figures.");
 
+    public async Task<IReadOnlyList<RunnerAgentImage>> GetAgentImagesAsync(CancellationToken cancellationToken) =>
+        await http.GetFromJsonAsync<List<RunnerAgentImage>>("/server/agent-images", cancellationToken)
+            ?? throw new InvalidOperationException("The runner sent no agent images.");
+
     public async Task<RunnerCredentials> GetCredentialsAsync(CancellationToken cancellationToken) =>
         await http.GetFromJsonAsync<RunnerCredentials>("/credentials", cancellationToken)
             ?? throw new InvalidOperationException("The runner sent no token status.");

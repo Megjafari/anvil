@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchCurrentUser } from "../../api/currentUser";
 import { PageHeading } from "../../ui/PageHeading";
 import { cardClasses, sectionLabelClasses } from "../../ui/styles";
+import { AboutSection } from "./AboutSection";
 import { CredentialsSection } from "./CredentialsSection";
 import { NotificationsSection } from "./NotificationsSection";
 import { SessionLimitsSection } from "./SessionLimitsSection";
@@ -33,6 +34,7 @@ export function SettingsPage() {
         <TelegramSection />
         <NotificationsSection />
         <SessionLimitsSection />
+        <AboutSection />
       </div>
     </>
   );

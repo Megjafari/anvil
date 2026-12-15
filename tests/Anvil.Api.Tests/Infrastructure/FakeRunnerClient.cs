@@ -104,6 +104,10 @@ internal sealed class FakeRunnerClient : IRunnerClient
 
     public RunnerServer? Server { get; set; }
 
+    public IReadOnlyList<RunnerAgentImage> AgentImages { get; set; } = [];
+
+    public Task<IReadOnlyList<RunnerAgentImage>> GetAgentImagesAsync(CancellationToken cancellationToken) => Task.FromResult(AgentImages);
+
     public bool CredentialsEditable { get; set; } = true;
 
     public ConcurrentDictionary<CredentialKind, string> Credentials { get; } = new();

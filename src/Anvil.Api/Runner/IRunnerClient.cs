@@ -24,6 +24,8 @@ public interface IRunnerClient
 
     Task<RunnerServer> GetServerAsync(CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<RunnerAgentImage>> GetAgentImagesAsync(CancellationToken cancellationToken);
+
     Task<RunnerCredentials> GetCredentialsAsync(CancellationToken cancellationToken);
 
     // Throws InvalidOperationException when the runner's tokens cannot be changed from the app.

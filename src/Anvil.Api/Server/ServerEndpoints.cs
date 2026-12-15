@@ -11,6 +11,7 @@ public static class ServerEndpoints
     {
         api.MapGet("/server", GetAsync);
         api.MapGet("/server/containers", ListContainersAsync);
+        api.MapGet("/server/agent-images", GetAgentImagesAsync);
         api.MapDelete("/server/containers/{sessionId:guid}", RemoveContainerAsync);
         return api;
     }
@@ -28,6 +29,20 @@ public static class ServerEndpoints
         {
             loggers.CreateLogger(nameof(ServerEndpoints)).LogWarning(exception, "Could not read the server's usage");
             return TypedResults.Problem("The runner could not read the server's usage.", statusCode: StatusCodes.Status502BadGateway);
+        }
+    }
+
+    private static async Task<Results<Ok<IReadOnlyList<RunnerAgentImage>>, ProblemHttpResult>> GetAgentImagesAsync(
+        IRunnerClient runner,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return TypedResults.Ok(await runner.GetAgentImagesAsync(cancellationToken));
+        }
+        catch (HttpRequestException)
+        {
+            return TypedResults.Problem("The runner could not check the agent images.", statusCode: StatusCodes.Status502BadGateway);
         }
     }
 

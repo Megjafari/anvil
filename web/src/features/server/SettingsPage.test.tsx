@@ -116,4 +116,19 @@ describe("SettingsPage", () => {
     });
     expect(await within(limits).findByText(/Restart a session to give it the new limits/)).toBeInTheDocument();
   });
+
+  it("says which agent images are behind and how to pull them", async () => {
+    const api = new FakeAnvilApi().install();
+    api.agentImages = [
+      { image: "ghcr.io/megjafari/anvil-agent:main", latestDigest: "sha256:aaaaaaaaaaaaffff", runningDigests: ["sha256:bbbbbbbbbbbbffff"], isBehind: true },
+      { image: "ghcr.io/megjafari/anvil-agent-dotnet:main", latestDigest: "sha256:cc", runningDigests: [], isBehind: false },
+    ];
+    renderApp("/settings");
+
+    const about = await screen.findByRole("region", { name: "About" });
+    expect(await within(about).findByText("Behind")).toBeInTheDocument();
+    expect(within(about).getByText(/runs bbbbbbbbbbbb, newest aaaaaaaaaaaa/)).toBeInTheDocument();
+    expect(within(about).getByText("No running session uses it")).toBeInTheDocument();
+    expect(within(about).getByText("sudo crictl pull ghcr.io/megjafari/anvil-agent:main")).toBeInTheDocument();
+  });
 });

@@ -9,6 +9,8 @@ public static class ServerEndpoints
     {
         server.MapGet("/", async Task<Ok<ServerUsage>> (ISessionRuntime runtime, CancellationToken cancellationToken) =>
             TypedResults.Ok(await ServerUsageReader.ReadAsync(runtime, cancellationToken)));
+        server.MapGet("/agent-images", async Task<Ok<IReadOnlyList<AgentImageStatus>>> (AgentImageCheck check, CancellationToken cancellationToken) =>
+            TypedResults.Ok(await check.CheckAsync(cancellationToken)));
         return server;
     }
 }
