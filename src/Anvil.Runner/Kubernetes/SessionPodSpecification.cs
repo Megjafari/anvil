@@ -30,8 +30,9 @@ public sealed class SessionPodSpecification(
 
     public string Namespace => _kubernetes.Namespace;
 
-    public V1Pod DescribeSession(SessionId id, string? image = null)
+    public V1Pod DescribeSession(SessionId id, string? image = null, SessionLimits? limits = null)
     {
+        var cpus = limits?.Cpus ?? _container.Cpus;
         var agent = new V1Container
         {
             Name = ContainerName,
@@ -42,6 +43,8 @@ public sealed class SessionPodSpecification(
         var spec = IsolatedPodSpec(
             "OnFailure",
             agent,
+            cpus,
+            limits?.MemoryBytes ?? _container.MemoryBytes,
             [
                 ClaimVolume(HomeVolume, SessionNaming.HomeVolumeName(id)),
                 ClaimVolume(WorkspaceVolume, SessionNaming.WorkspaceVolumeName(id)),
@@ -49,7 +52,7 @@ public sealed class SessionPodSpecification(
         spec.RuntimeClassName = string.IsNullOrWhiteSpace(_kubernetes.RuntimeClass) ? null : _kubernetes.RuntimeClass;
         if (_kubernetes.HasDocker)
         {
-            AddDocker(spec, agent);
+            AddDocker(spec, agent, cpus, limits?.DockerMemoryBytes ?? _kubernetes.DockerMemoryBytes, limits?.DockerStorageBytes ?? _kubernetes.DockerStorageBytes);
         }
 
         return new V1Pod
@@ -78,6 +81,8 @@ public sealed class SessionPodSpecification(
                     new V1VolumeMount { Name = TmpVolume, MountPath = "/tmp" },
                 ],
             },
+            _container.Cpus,
+            _container.MemoryBytes,
             [
                 ClaimVolume(MirrorsVolume, _kubernetes.MirrorClaim),
                 ClaimVolume(WorkspaceVolume, SessionNaming.WorkspaceVolumeName(id)),
@@ -101,7 +106,7 @@ public sealed class SessionPodSpecification(
     // It runs privileged, which RuntimeClass confines to the session's own VM. It mounts the session's volumes at the
     // same paths as the agent, so bind mounts such as `docker run -v ./src:/app` and Compose's `./data` find the
     // session's files, and ports it publishes are on the pod's localhost.
-    private void AddDocker(V1PodSpec spec, V1Container agent)
+    private void AddDocker(V1PodSpec spec, V1Container agent, double cpus, long memoryBytes, long storageBytes)
     {
         agent.Env.Add(new V1EnvVar { Name = "DOCKER_HOST", Value = DockerHost });
         agent.VolumeMounts.Add(new V1VolumeMount { Name = DockerSocketVolume, MountPath = DockerSocketDirectory });
@@ -119,7 +124,7 @@ public sealed class SessionPodSpecification(
                     new V1EnvVar
                     {
                         Name = "ANVIL_DOCKER_STORAGE_BYTES",
-                        Value = _kubernetes.DockerStorageBytes.ToString(CultureInfo.InvariantCulture),
+                        Value = storageBytes.ToString(CultureInfo.InvariantCulture),
                     },
                     new V1EnvVar { Name = "ANVIL_DOCKER_GROUP", Value = AgentUserId.ToString(CultureInfo.InvariantCulture) },
                 ],
@@ -137,8 +142,8 @@ public sealed class SessionPodSpecification(
                     Requests = new Dictionary<string, ResourceQuantity> { ["cpu"] = Cpu(0.1), ["memory"] = Bytes(512L * 1024 * 1024) },
                     Limits = new Dictionary<string, ResourceQuantity>
                     {
-                        ["cpu"] = Cpu(_container.Cpus),
-                        ["memory"] = Bytes(_kubernetes.DockerMemoryBytes),
+                        ["cpu"] = Cpu(cpus),
+                        ["memory"] = Bytes(memoryBytes),
                     },
                 },
                 StartupProbe = new V1Probe
@@ -165,13 +170,13 @@ public sealed class SessionPodSpecification(
         spec.Volumes.Add(new V1Volume
         {
             Name = DockerStorageVolume,
-            EmptyDir = new V1EmptyDirVolumeSource { SizeLimit = Bytes(_kubernetes.DockerStorageBytes) },
+            EmptyDir = new V1EmptyDirVolumeSource { SizeLimit = Bytes(storageBytes) },
         });
     }
 
-    private V1PodSpec IsolatedPodSpec(string restartPolicy, V1Container container, IList<V1Volume> volumes)
+    private V1PodSpec IsolatedPodSpec(string restartPolicy, V1Container container, double cpus, long memoryBytes, IList<V1Volume> volumes)
     {
-        container.Resources = Resources();
+        container.Resources = Resources(cpus, memoryBytes);
         container.SecurityContext = new V1SecurityContext
         {
             AllowPrivilegeEscalation = false,
@@ -207,17 +212,17 @@ public sealed class SessionPodSpecification(
         };
     }
 
-    private V1ResourceRequirements Resources()
+    private V1ResourceRequirements Resources(double cpus, long memoryBytes)
     {
-        var memory = Bytes(_container.MemoryBytes);
+        var memory = Bytes(memoryBytes);
         return new V1ResourceRequirements
         {
             Requests = new Dictionary<string, ResourceQuantity>
             {
-                ["cpu"] = Cpu(Math.Min(_kubernetes.CpuRequest, _container.Cpus)),
+                ["cpu"] = Cpu(Math.Min(_kubernetes.CpuRequest, cpus)),
                 ["memory"] = memory,
             },
-            Limits = new Dictionary<string, ResourceQuantity> { ["cpu"] = Cpu(_container.Cpus), ["memory"] = memory },
+            Limits = new Dictionary<string, ResourceQuantity> { ["cpu"] = Cpu(cpus), ["memory"] = memory },
         };
     }
 

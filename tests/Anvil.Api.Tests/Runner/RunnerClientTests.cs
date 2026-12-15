@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Anvil.Api.Runner;
+using Anvil.Api.Settings;
 using Microsoft.Extensions.Options;
 
 namespace Anvil.Api.Tests.Runner;
@@ -18,13 +19,14 @@ public sealed class RunnerClientTests
     {
         var handler = new RecordingHandler(new HttpResponseMessage(HttpStatusCode.OK));
 
-        await Client(handler).StartSessionAsync(SessionId, "https://github.com/example/anvil.git", Toolchain.Full, "make", null, Cancellation);
+        await Client(handler).StartSessionAsync(SessionId, "https://github.com/example/anvil.git", Toolchain.Full, "make", null, new SessionLimitSettings(2, null, null, null), Cancellation);
 
         Assert.Equal(HttpMethod.Put, handler.Method);
         Assert.Equal("/sessions/01a24152097d702e922c898b11260185", handler.Path);
         Assert.Equal("https://github.com/example/anvil.git", handler.Body?.GetProperty("cloneUrl").GetString());
         Assert.Equal("Full", handler.Body?.GetProperty("toolchain").GetString());
         Assert.Equal("make", handler.Body?.GetProperty("buildCommand").GetString());
+        Assert.Equal(2, handler.Body?.GetProperty("limits").GetProperty("cpus").GetDouble());
     }
 
     [Fact]
@@ -34,7 +36,7 @@ public sealed class RunnerClientTests
         var handler = new RecordingHandler(new HttpResponseMessage(HttpStatusCode.UnprocessableEntity) { Content = problem });
 
         var failure = await Assert.ThrowsAsync<SessionStartFailedException>(
-            () => Client(handler).StartSessionAsync(SessionId, "https://github.com/example/anvil.git", Toolchain.None, null, null, Cancellation));
+            () => Client(handler).StartSessionAsync(SessionId, "https://github.com/example/anvil.git", Toolchain.None, null, null, SessionLimitSettings.RunnerDefaults, Cancellation));
 
         Assert.Equal("Could not fetch it.", failure.Message);
     }
@@ -45,7 +47,7 @@ public sealed class RunnerClientTests
         var handler = new RecordingHandler(new HttpResponseMessage(HttpStatusCode.InternalServerError));
 
         await Assert.ThrowsAsync<HttpRequestException>(
-            () => Client(handler).StartSessionAsync(SessionId, "https://github.com/example/anvil.git", Toolchain.None, null, null, Cancellation));
+            () => Client(handler).StartSessionAsync(SessionId, "https://github.com/example/anvil.git", Toolchain.None, null, null, SessionLimitSettings.RunnerDefaults, Cancellation));
     }
 
     [Fact]

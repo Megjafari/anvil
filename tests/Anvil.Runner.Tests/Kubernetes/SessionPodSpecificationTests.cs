@@ -308,4 +308,30 @@ public sealed class SessionPodSpecificationTests
 
     private static V1Pod Describe(string kind) =>
         kind == "session" ? Specification().DescribeSession(Id) : Specification().DescribeCheckout(Id, Repository);
+
+    [Fact]
+    public void DescribeSession_LimitsChosenInTheAppWinOverTheOptions()
+    {
+        var limits = new SessionLimits(Cpus: 3, MemoryBytes: 6L * 1024 * 1024 * 1024, DockerMemoryBytes: 4L * 1024 * 1024 * 1024, DockerStorageBytes: 20L * 1024 * 1024 * 1024);
+
+        var pod = WithDocker().DescribeSession(Id, limits: limits);
+        var agent = AgentOf(pod).Resources;
+        var docker = Assert.Single(pod.Spec.InitContainers);
+        var storage = Assert.Single(pod.Spec.Volumes, volume => volume.Name == "docker-storage").EmptyDir;
+
+        Assert.Equal("3", agent.Limits["cpu"].ToString());
+        Assert.Equal((6L * 1024 * 1024 * 1024).ToString(), agent.Limits["memory"].ToString());
+        Assert.Equal((4L * 1024 * 1024 * 1024).ToString(), docker.Resources.Limits["memory"].ToString());
+        Assert.Equal((20L * 1024 * 1024 * 1024).ToString(), storage.SizeLimit.ToString());
+    }
+
+    [Fact]
+    public void DescribeSession_KeepsTheOptionsForWhatTheAppLeavesOpen()
+    {
+        var pod = WithDocker().DescribeSession(Id, limits: new SessionLimits(Cpus: 3));
+        var docker = Assert.Single(pod.Spec.InitContainers);
+
+        Assert.Equal((2L * 1024 * 1024 * 1024).ToString(), AgentOf(pod).Resources.Limits["memory"].ToString());
+        Assert.Equal((3L * 1024 * 1024 * 1024).ToString(), docker.Resources.Limits["memory"].ToString());
+    }
 }

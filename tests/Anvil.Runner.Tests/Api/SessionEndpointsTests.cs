@@ -243,4 +243,18 @@ public sealed class SessionEndpointsTests(RunnerApiFactory factory) : IClassFixt
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
+
+    [Fact]
+    public async Task Start_PassesTheLimitsOnAndRefusesTooSmallOnes()
+    {
+        var client = AuthorizedClient();
+        var limits = new SessionLimits(Cpus: 2, MemoryBytes: 4L * 1024 * 1024 * 1024);
+
+        var started = await client.PutAsJsonAsync($"/sessions/{Guid.NewGuid():N}", Repository with { Limits = limits }, Cancellation);
+        var refused = await client.PutAsJsonAsync($"/sessions/{Guid.NewGuid():N}", Repository with { Limits = new SessionLimits(Cpus: 0.1) }, Cancellation);
+
+        Assert.Equal(HttpStatusCode.OK, started.StatusCode);
+        Assert.Equal(limits, ((InMemorySessionRuntime)factory.Services.GetRequiredService<ISessionRuntime>()).LastLimits);
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+    }
 }

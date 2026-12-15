@@ -145,7 +145,7 @@ public sealed class DockerSessionRuntimeTests
         await using var session = DockerTestSession.CreateOrSkip();
 
         var failure = await Assert.ThrowsAsync<ImageUnavailableException>(
-            () => session.Runtime.StartAsync(session.Id, DockerTestSession.PublicRepository, "ghcr.io/megjafari/anvil-no-such-image:main", Cancellation));
+            () => session.Runtime.StartAsync(session.Id, DockerTestSession.PublicRepository, "ghcr.io/megjafari/anvil-no-such-image:main", SessionLimits.Default, Cancellation));
 
         Assert.Contains("anvil-no-such-image", failure.Message, StringComparison.Ordinal);
         Assert.Null(await session.Runtime.FindAsync(session.Id, Cancellation));
@@ -220,7 +220,7 @@ public sealed class DockerSessionRuntimeTests
         var missing = DockerTestSession.Repository("https://github.com/octocat/this-repository-does-not-exist-anvil.git");
 
         var failure = await Assert.ThrowsAsync<CheckoutFailedException>(
-            () => session.Runtime.StartAsync(session.Id, missing, session.Image, Cancellation));
+            () => session.Runtime.StartAsync(session.Id, missing, session.Image, SessionLimits.Default, Cancellation));
 
         Assert.StartsWith($"Could not fetch {missing}.", failure.Message, StringComparison.Ordinal);
         Assert.Null(await session.Runtime.FindAsync(session.Id, Cancellation));

@@ -3,7 +3,7 @@ namespace Anvil.Runner.Sessions;
 public interface ISessionRuntime
 {
     // The image only applies when the session's container or pod is created, not to one that is already running.
-    Task<Session> StartAsync(SessionId id, RepositoryUrl repository, string image, CancellationToken cancellationToken);
+    Task<Session> StartAsync(SessionId id, RepositoryUrl repository, string image, SessionLimits limits, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<Session>> ListAsync(CancellationToken cancellationToken);
 

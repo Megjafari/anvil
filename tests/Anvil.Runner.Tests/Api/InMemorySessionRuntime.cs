@@ -13,9 +13,12 @@ internal sealed class InMemorySessionRuntime : ISessionRuntime
 
     public Func<IList<string>, string>? CommandOutput { get; set; }
 
-    public Task<Session> StartAsync(SessionId id, RepositoryUrl repository, string image, CancellationToken cancellationToken)
+    public SessionLimits? LastLimits { get; private set; }
+
+    public Task<Session> StartAsync(SessionId id, RepositoryUrl repository, string image, SessionLimits limits, CancellationToken cancellationToken)
     {
         Images[id] = image;
+        LastLimits = limits;
         return repository.ToString() == UnreachableRepository
             ? Task.FromException<Session>(new CheckoutFailedException($"Could not fetch {repository}."))
             : Task.FromResult(_sessions.GetOrAdd(id, key => new Session(key, SessionState.Running, DateTimeOffset.UtcNow)));

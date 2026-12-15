@@ -137,6 +137,14 @@ public static class SessionEndpoints
             });
         }
 
+        if (request.Limits is { IsValid: false })
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                [nameof(StartSessionRequest.Limits)] = ["A session gets at least a quarter CPU, 512 MiB of memory and 1 GiB of Docker disk."],
+            });
+        }
+
         if (options.Value.ImageFor(request.Toolchain) is not { } image)
         {
             return TypedResults.Problem(
@@ -147,7 +155,7 @@ public static class SessionEndpoints
 
         try
         {
-            var session = await runtime.StartAsync(id, repository, image, cancellationToken);
+            var session = await runtime.StartAsync(id, repository, image, request.Limits ?? SessionLimits.Default, cancellationToken);
             try
             {
                 await runtime.WriteRunCommandsAsync(id, request.BuildCommand, request.TestCommand, cancellationToken);

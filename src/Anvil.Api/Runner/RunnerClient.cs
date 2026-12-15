@@ -4,6 +4,7 @@ using System.Net.WebSockets;
 using Anvil.Api.Credentials;
 using Anvil.Api.Repositories;
 using Anvil.Api.Sessions;
+using Anvil.Api.Settings;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 
@@ -23,11 +24,12 @@ public sealed class RunnerClient(HttpClient http, IOptions<RunnerOptions> option
         Toolchain toolchain,
         string? buildCommand,
         string? testCommand,
+        SessionLimitSettings limits,
         CancellationToken cancellationToken)
     {
         using var response = await http.PutAsJsonAsync(
             SessionPath(sessionId),
-            new { cloneUrl, toolchain = toolchain.ToString(), buildCommand, testCommand },
+            new { cloneUrl, toolchain = toolchain.ToString(), buildCommand, testCommand, limits },
             cancellationToken);
         if (response.StatusCode == HttpStatusCode.UnprocessableEntity)
         {

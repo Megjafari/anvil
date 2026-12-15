@@ -1,6 +1,7 @@
 using Anvil.Api.Persistence;
 using Anvil.Api.Repositories;
 using Anvil.Api.Runner;
+using Anvil.Api.Settings;
 using Microsoft.EntityFrameworkCore;
 
 namespace Anvil.Api.Sessions;
@@ -140,6 +141,7 @@ public sealed class SessionService(
                 repository.Toolchain,
                 repository.BuildCommand,
                 repository.TestCommand,
+                await db.ReadAsync<SessionLimitSettings>(SessionLimitSettings.Key, cancellationToken) ?? SessionLimitSettings.RunnerDefaults,
                 cancellationToken);
             return null;
         }

@@ -4,6 +4,7 @@ using Anvil.Api.Credentials;
 using Anvil.Api.Repositories;
 using Anvil.Api.Runner;
 using Anvil.Api.Sessions;
+using Anvil.Api.Settings;
 
 namespace Anvil.Api.Tests.Infrastructure;
 
@@ -47,9 +48,11 @@ internal sealed class FakeRunnerClient : IRunnerClient
         Toolchain toolchain,
         string? buildCommand,
         string? testCommand,
+        SessionLimitSettings limits,
         CancellationToken cancellationToken)
     {
         Calls.Enqueue(("start", sessionId));
+        Limits[sessionId] = limits;
         CloneUrls[sessionId] = cloneUrl;
         Toolchains[sessionId] = toolchain;
 
@@ -258,6 +261,8 @@ internal sealed class FakeRunnerClient : IRunnerClient
         GitHubFailure is { } failure
             ? Task.FromException<RunnerGitHubRepositoryList>(new GitHubUnavailableException(failure))
             : Task.FromResult(GitHubRepositories);
+
+    public ConcurrentDictionary<Guid, SessionLimitSettings> Limits { get; } = new();
 
     public RunnerTelegram Telegram { get; set; } = new(true, null, null);
 

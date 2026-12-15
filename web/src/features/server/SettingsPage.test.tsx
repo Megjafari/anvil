@@ -99,4 +99,21 @@ describe("SettingsPage", () => {
     expect(await screen.findByText(/set up in the API's environment/)).toBeInTheDocument();
     expect(screen.queryByLabelText("Bot token")).not.toBeInTheDocument();
   });
+
+  it("saves session limits in CPUs and GiB, and keeps an empty one as the runner's own", async () => {
+    const api = new FakeAnvilApi().install();
+    renderApp("/settings");
+    const user = userEvent.setup();
+    const limits = await screen.findByRole("region", { name: "Session limits" });
+
+    await user.type(await within(limits).findByLabelText(/^CPU/), "2");
+    await user.type(within(limits).getByLabelText(/^Memory/), "4");
+    await user.type(within(limits).getByLabelText(/^Docker disk/), "20");
+    await user.click(within(limits).getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(api.sessionLimits).toEqual({ cpus: 2, memoryBytes: 4 * 1024 ** 3, dockerMemoryBytes: null, dockerStorageBytes: 20 * 1024 ** 3 });
+    });
+    expect(await within(limits).findByText(/Restart a session to give it the new limits/)).toBeInTheDocument();
+  });
 });

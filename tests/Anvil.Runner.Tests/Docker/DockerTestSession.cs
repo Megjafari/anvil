@@ -66,7 +66,7 @@ internal sealed class DockerTestSession : IAsyncDisposable
     public static RepositoryUrl Repository(string text) =>
         RepositoryUrl.TryParse(text, out var url) ? url : throw new ArgumentException(text, nameof(text));
 
-    public Task<Session> StartAsync() => Runtime.StartAsync(Id, PublicRepository, Image, CancellationToken.None);
+    public Task<Session> StartAsync() => Runtime.StartAsync(Id, PublicRepository, Image, SessionLimits.Default, CancellationToken.None);
 
     public async Task<int> CheckoutContainerCountAsync()
     {

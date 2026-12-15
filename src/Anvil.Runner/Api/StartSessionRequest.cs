@@ -7,4 +7,5 @@ public sealed record StartSessionRequest(
     string? CloneUrl,
     Toolchain Toolchain = Toolchain.None,
     string? BuildCommand = null,
-    string? TestCommand = null);
+    string? TestCommand = null,
+    SessionLimits? Limits = null);
