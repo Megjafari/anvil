@@ -25,6 +25,13 @@ cp deploy/kubernetes/.env.anvil.example deploy/kubernetes/.env.anvil
 
 The variables in `.env.anvil` mean the same as [for Compose](../compose/README.md#start). The Claude Code and GitHub tokens are not in it: set them on the Settings page once Anvil runs. The runner keeps them in the Secret `anvil-credentials` in `anvil-sessions`, and new sessions get them.
 
+To show your own logo in the menu, put it in the ConfigMap `anvil-brand`; the web pod serves it at `/brand/logo.png`:
+
+```sh
+kubectl -n anvil create configmap anvil-brand --from-file=logo.png=<your logo>.png
+kubectl -n anvil rollout restart deployment/web
+```
+
 Set `ANVIL_ALLOWED_USERS` to your Tailscale login, `ANVIL_WEB_URL` to `https://anvil.<tailnet>.ts.net` and `ANVIL_PREVIEW_URL` to `https://anvil-preview.<tailnet>.ts.net`, where the second ingress publishes previews.
 
 ```bash
