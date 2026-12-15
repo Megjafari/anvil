@@ -4,7 +4,7 @@ ARG CLAUDE_CODE_VERSION=2.1.332
 
 RUN apt-get update \
     && apt-get upgrade -y \
-    && apt-get install -y --no-install-recommends ca-certificates git less procps ripgrep tini tmux \
+    && apt-get install -y --no-install-recommends ca-certificates curl git less procps ripgrep tini tmux \
     && rm -rf /var/lib/apt/lists/*
 
 # GitHub CLI from GitHub's own apt repository, so `apt-get upgrade` keeps it current
