@@ -12,6 +12,7 @@ import { cardClasses, sectionLabelClasses } from "../../ui/styles";
 import { useRepositories } from "../repositories/repositoryQueries";
 import { countNeedingAttention, hasEnded } from "../sessions/sessionLifecycle";
 import { ContributionsCard } from "./ContributionsCard";
+import { PullRequestsCard, RunsCard } from "./WorkCards";
 import { useSessions } from "../sessions/sessionQueries";
 import { useRepositoryNames } from "../sessions/useRepositoryNames";
 
@@ -92,6 +93,12 @@ export function DashboardPage() {
               )}
             </section>
           </>
+        )}
+        {sessions.data && (
+          <div className="grid gap-3 lg:grid-cols-2">
+            <PullRequestsCard sessions={sessions.data} nameOf={(session) => nameOf(session.id)} />
+            <RunsCard sessions={sessions.data} nameOf={(session) => nameOf(session.id)} now={new Date(sessions.dataUpdatedAt)} />
+          </div>
         )}
         <ContributionsCard />
         <section aria-labelledby="containers" className="flex flex-col gap-3">

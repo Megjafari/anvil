@@ -109,4 +109,26 @@ describe("DashboardPage", () => {
     expect(screen.getByTitle("2026-12-02: 7")).toBeInTheDocument();
     expect(screen.getByText("Dec")).toBeInTheDocument();
   });
+
+  it("lists pull requests from sessions and the latest runs with today's count", async () => {
+    const api = new FakeAnvilApi().install();
+    api.addSession(api.addRepository("anvil"), "Running", { name: "Theme" });
+    api.pullRequest = { number: 66, url: "https://github.com/meg/anvil/pull/66", title: "feat: workshop theme", state: "Open", checks: "Passing" };
+    const today = new Date().toISOString();
+    api.runs = [
+      { id: "b", name: "Test", command: "npm test", state: "Finished", exitCode: 1, startedAt: today, finishedAt: today },
+      { id: "a", name: "Build", command: "npm run build", state: "Finished", exitCode: 0, startedAt: today, finishedAt: today },
+    ];
+    renderApp("/");
+
+    const pullRequests = await screen.findByRole("region", { name: "Pull requests" });
+    expect(await within(pullRequests).findByRole("link", { name: /feat: workshop theme/ })).toHaveAttribute("href", "https://github.com/meg/anvil/pull/66");
+    expect(within(pullRequests).getByText("Passing")).toBeInTheDocument();
+    const runs = screen.getByRole("region", { name: "Latest runs" });
+    await waitFor(() => { expect(runs).toHaveTextContent("2 today · 1 passed · 1 failed"); });
+    expect(within(runs).getAllByRole("link").map((link) => link.textContent)).toEqual([
+      expect.stringMatching(/^Test · Theme.*failed/),
+      expect.stringMatching(/^Build · Theme.*passed/),
+    ]);
+  });
 });
