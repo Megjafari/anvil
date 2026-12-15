@@ -9,6 +9,7 @@ using Anvil.Api.Reviews;
 using Anvil.Api.Runner;
 using Anvil.Api.Server;
 using Anvil.Api.Sessions;
+using Anvil.Api.Settings;
 using Anvil.Api.Telegram;
 using Anvil.Api.Terminal;
 using Microsoft.EntityFrameworkCore;
@@ -45,6 +46,7 @@ builder.Services.AddSingleton<SessionEvents>();
 builder.Services.AddSingleton<ISessionObserver, SignalRSessionObserver>();
 builder.Services.AddHostedService<SessionLauncher>();
 builder.Services.AddHostedService<SessionStatusMonitor>();
+builder.Services.AddSingleton<NotificationSettingsStore>();
 builder.Services.AddOptions<TelegramOptions>()
     .BindConfiguration(TelegramOptions.SectionName)
     .Validate(options => options.IsComplete, "Set both the Telegram bot token and the Telegram user id, or neither.")
@@ -89,7 +91,9 @@ var app = builder.Build();
 
 await using (var scope = app.Services.CreateAsyncScope())
 {
-    await scope.ServiceProvider.GetRequiredService<AnvilDbContext>().Database.MigrateAsync();
+    var db = scope.ServiceProvider.GetRequiredService<AnvilDbContext>();
+    await db.Database.MigrateAsync();
+    await app.Services.GetRequiredService<NotificationSettingsStore>().LoadAsync(db, CancellationToken.None);
 }
 
 app.UseExceptionHandler();
@@ -116,7 +120,8 @@ app.MapGroup("/api")
     .MapTerminalEndpoints()
     .MapPreviewEndpoints()
     .MapServerEndpoints()
-    .MapCredentialEndpoints();
+    .MapCredentialEndpoints()
+    .MapSettingsEndpoints();
 app.MapHub<SessionHub>(SessionHub.Path);
 
 await app.RunAsync();

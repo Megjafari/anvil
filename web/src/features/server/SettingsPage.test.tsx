@@ -38,6 +38,38 @@ describe("SettingsPage", () => {
     renderApp("/settings");
 
     expect(await screen.findByText(/reads its tokens from its environment/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Tokens" })).queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
+  });
+
+  it("turns a notice off, changes the wait and sends a test", async () => {
+    const api = new FakeAnvilApi().install();
+    renderApp("/settings");
+    const user = userEvent.setup();
+    const notifications = await screen.findByRole("region", { name: "Notifications" });
+
+    await user.click(await within(notifications).findByRole("checkbox", { name: /Done/ }));
+    const wait = within(notifications).getByLabelText(/Wait before telling you/);
+    await user.clear(wait);
+    await user.type(wait, "10");
+    await user.click(within(notifications).getByRole("button", { name: "Save" }));
+    await user.click(within(notifications).getByRole("button", { name: "Send test" }));
+
+    await waitFor(() => { expect(api.notifications).toEqual({ needsYou: true, done: false, failed: true, delayMinutes: 10 }); });
+    expect(await within(notifications).findByText("Sent. Look in Telegram.")).toBeInTheDocument();
+    expect(api.testNotifications).toBe(1);
+  });
+
+  it("will not save a wait that is not a number of minutes", async () => {
+    new FakeAnvilApi().install();
+    renderApp("/settings");
+    const user = userEvent.setup();
+    const notifications = await screen.findByRole("region", { name: "Notifications" });
+
+    const wait = await within(notifications).findByLabelText(/Wait before telling you/);
+    await user.clear(wait);
+    await user.type(wait, "soon");
+
+    expect(within(notifications).getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(within(notifications).getByText("The wait is 0 to 1440 minutes.")).toBeInTheDocument();
   });
 });

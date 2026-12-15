@@ -1,9 +1,9 @@
 using Anvil.Api.Sessions;
-using Microsoft.Extensions.Options;
+using Anvil.Api.Settings;
 
 namespace Anvil.Api.Telegram;
 
-public sealed class TelegramNotifications(IOptions<TelegramOptions> options, TimeProvider time) : ISessionObserver
+public sealed class TelegramNotifications(NotificationSettingsStore settings, TimeProvider time) : ISessionObserver
 {
     private readonly Lock _gate = new();
     private readonly Dictionary<Guid, SessionResponse> _lastSeen = [];
@@ -16,7 +16,7 @@ public sealed class TelegramNotifications(IOptions<TelegramOptions> options, Tim
             var notice = SessionNotice.Between(_lastSeen.GetValueOrDefault(session.Id), session);
             _lastSeen[session.Id] = session;
             _pending.Remove(session.Id);
-            if (notice is not null)
+            if (notice is not null && settings.Current.Sends(notice.Kind))
             {
                 _pending[session.Id] = new PendingNotice(notice, time.GetUtcNow() + DelayFor(notice));
             }
@@ -52,7 +52,7 @@ public sealed class TelegramNotifications(IOptions<TelegramOptions> options, Tim
     }
 
     private TimeSpan DelayFor(SessionNotice notice) =>
-        notice.Kind == SessionNoticeKind.Failed ? TimeSpan.Zero : options.Value.NoticeDelay;
+        notice.Kind == SessionNoticeKind.Failed ? TimeSpan.Zero : settings.Current.Delay;
 
     private sealed record PendingNotice(SessionNotice Notice, DateTimeOffset DueAt);
 }
