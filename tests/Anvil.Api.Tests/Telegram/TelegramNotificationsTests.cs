@@ -1,4 +1,5 @@
 using Anvil.Api.Sessions;
+using Anvil.Api.Settings;
 using Anvil.Api.Telegram;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
@@ -14,7 +15,9 @@ public sealed class TelegramNotificationsTests
     private readonly Guid _sessionId = Guid.CreateVersion7();
 
     public TelegramNotificationsTests() =>
-        _notifications = new TelegramNotifications(Options.Create(new TelegramOptions { NoticeDelayMinutes = 5 }), _time);
+        _notifications = new TelegramNotifications(_settings, _time);
+
+    private readonly NotificationSettingsStore _settings = new(Options.Create(new TelegramOptions { NoticeDelayMinutes = 5 }));
 
     private Task ChangeAsync(SessionState state, SessionActivity? activity = null, string? failureReason = null) =>
         _notifications.SessionChangedAsync(
@@ -104,5 +107,29 @@ public sealed class TelegramNotificationsTests
         await _notifications.SessionDeletedAsync(_sessionId, Cancellation);
 
         Assert.Empty(_notifications.TakeDue());
+    }
+
+    [Fact]
+    public async Task AKindTurnedOff_IsNeverSent()
+    {
+        _settings.Use(new NotificationSettings(NeedsYou: true, Done: false, Failed: true, DelayMinutes: 5));
+
+        await ChangeAsync(SessionState.Running, SessionActivity.Working);
+        await ChangeAsync(SessionState.Running, SessionActivity.Idle);
+        _time.Advance(TimeSpan.FromHours(1));
+
+        Assert.Empty(_notifications.TakeDue());
+    }
+
+    [Fact]
+    public async Task TheChosenWait_AppliesToTheNextNotice()
+    {
+        _settings.Use(new NotificationSettings(NeedsYou: true, Done: true, Failed: true, DelayMinutes: 1));
+
+        await ChangeAsync(SessionState.Running, SessionActivity.Working);
+        await ChangeAsync(SessionState.Running, SessionActivity.WaitingForInput);
+        _time.Advance(TimeSpan.FromMinutes(1));
+
+        Assert.Equal(SessionNoticeKind.NeedsYou, Assert.Single(_notifications.TakeDue()).Kind);
     }
 }

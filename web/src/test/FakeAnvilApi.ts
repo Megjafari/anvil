@@ -3,6 +3,7 @@ import type { GitHubContributions, GitHubRepository, Repository, RepositoryChang
 import type { Checkpoint, CheckpointChanges } from "../api/checkpoints";
 import type { Preview } from "../api/preview";
 import type { Credentials } from "../api/credentials";
+import type { NotificationSettings } from "../api/settings";
 import type { ServerUsage, SessionContainer } from "../api/server";
 import type { PullRequest } from "../api/sessions";
 import type { ReviewComment } from "../api/review";
@@ -40,6 +41,8 @@ export class FakeAnvilApi {
   containers: SessionContainer[] = [];
   credentials: Credentials = { isEditable: true, hasClaudeCode: false, hasGitHub: false };
   readonly savedTokens: string[] = [];
+  notifications: NotificationSettings = { needsYou: true, done: true, failed: true, delayMinutes: 5 };
+  testNotifications = 0;
   server: ServerUsage = {
     cpuCount: 8,
     loadAverage: 2,
@@ -99,6 +102,13 @@ export class FakeAnvilApi {
     ["GET", /^\/api\/server$/, () => json(this.server)],
     ["GET", /^\/api\/server\/containers$/, () => json(this.containers)],
     ["GET", /^\/api\/credentials$/, () => json(this.credentials)],
+    ["GET", /^\/api\/settings\/notifications$/, () => json(this.notifications)],
+    [
+      "PUT",
+      /^\/api\/settings\/notifications$/,
+      async (request) => json((this.notifications = (await request.json()) as NotificationSettings)),
+    ],
+    ["POST", /^\/api\/settings\/notifications\/test$/, () => ((this.testNotifications += 1), new Response(null, { status: 204 }))],
     ["PUT", /^\/api\/credentials\/(\w+)$/, (request, match) => this.setCredential(request, match[1] ?? "")],
     [
       "DELETE",
