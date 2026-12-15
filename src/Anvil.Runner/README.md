@@ -35,6 +35,7 @@ With `Runner:Runtime` set to `Kubernetes`, the runner uses its in-cluster servic
 | `Kubernetes:HomeStorageBytes` | `Kubernetes__HomeStorageBytes` | Size of each session's home claim, at least 1 GiB |
 | `Kubernetes:WorkspaceStorageBytes` | `Kubernetes__WorkspaceStorageBytes` | Size of each session's workspace claim, at least 1 GiB |
 | `Kubernetes:CredentialsSecret` | `Kubernetes__CredentialsSecret` | Secret in the namespace with the keys `CLAUDE_CODE_OAUTH_TOKEN` and `GITHUB_TOKEN`. Pods read them from it, so the values never appear in a pod spec. Optional |
+| `Kubernetes:TelegramSecret` | `Kubernetes__TelegramSecret` | Secret in the namespace for the Telegram bot token and user id set in the app, apart from the one pods read. Without it the API uses its own environment. Optional |
 
 Each session is a pod named `anvil-session-<id>` with two claims, `anvil-session-<id>-home` and `anvil-session-<id>-workspace`. Pods run as the agent user with a read-only root filesystem, no capabilities, no privilege escalation, the `RuntimeDefault` seccomp profile and no service account token, so they pass the `restricted` Pod Security Standard. Requests equal limits. The pod restarts on failure, and one that ends cleanly is replaced on the next start. Terminals and activity reports go through `pods/exec`.
 
@@ -42,7 +43,7 @@ The service account needs, in that namespace only: `get`, `list`, `create` and `
 
 ## API
 
-Every `/sessions`, `/github`, `/server` and `/credentials` endpoint requires the `X-Anvil-Runner-Key` header. Session ids are GUIDs.
+Every `/sessions`, `/github`, `/server`, `/credentials` and `/telegram` endpoint requires the `X-Anvil-Runner-Key` header. Session ids are GUIDs.
 
 | Method | Path | Result |
 | --- | --- | --- |
@@ -68,6 +69,8 @@ Every `/sessions`, `/github`, `/server` and `/credentials` endpoint requires the
 | `GET` | `/server` | `{ cpuCount, loadAverage, memoryTotalBytes, memoryAvailableBytes, diskTotalBytes, diskFreeBytes, sessions }`: the server's one-minute load, memory and the disk the runner runs on, and for each running session `{ id, cpuPercent, memoryBytes }` from its cgroup, sampled over a second. `cpuPercent` is a share of one core, so it can pass 100. Sessions without cgroup v2 figures are left out |
 | `GET` | `/credentials` | `{ isEditable, hasClaudeCode, hasGitHub }`: which tokens are set, never their values. `isEditable` is `false` with the Docker runtime, whose tokens come from the environment |
 | `PUT` | `/credentials/{ClaudeCode\|GitHub}` | Body `{ value }`. Stores the token for new sessions and the runner's GitHub calls. `204`; `400` for an empty token; `409` with the Docker runtime |
+| `GET` | `/telegram` | `{ isEditable, botToken, userId }`: the Telegram settings kept in `Kubernetes:TelegramSecret`, `null` when none are. The token goes only to the API, whose bot uses it |
+| `PUT` | `/telegram` | Body `{ botToken, userId }`. `204`; `400` without both; `409` with the Docker runtime or without the secret |
 
 Stopping keeps the home and workspace volumes, so starting the same id again resumes the conversation and skips the checkout.
 

@@ -16,10 +16,10 @@ rules:
   - apiGroups: [""]
     resources: [pods/exec]
     verbs: [get, create]
-  # The Claude Code and GitHub tokens, set in the app. Create cannot be limited to one name.
+  # The Claude Code and GitHub tokens, and the Telegram bot, set in the app. Create cannot be limited to one name.
   - apiGroups: [""]
     resources: [secrets]
-    resourceNames: [anvil-credentials]
+    resourceNames: [anvil-credentials, anvil-telegram]
     verbs: [get, patch]
   - apiGroups: [""]
     resources: [secrets]

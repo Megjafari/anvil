@@ -4,6 +4,7 @@ import { PageHeading } from "../../ui/PageHeading";
 import { cardClasses, sectionLabelClasses } from "../../ui/styles";
 import { CredentialsSection } from "./CredentialsSection";
 import { NotificationsSection } from "./NotificationsSection";
+import { TelegramSection } from "./TelegramSection";
 
 export function SettingsPage() {
   const currentUser = useQuery({
@@ -28,6 +29,7 @@ export function SettingsPage() {
           </section>
         )}
         <CredentialsSection />
+        <TelegramSection />
         <NotificationsSection />
       </div>
     </>

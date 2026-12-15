@@ -259,6 +259,21 @@ internal sealed class FakeRunnerClient : IRunnerClient
             ? Task.FromException<RunnerGitHubRepositoryList>(new GitHubUnavailableException(failure))
             : Task.FromResult(GitHubRepositories);
 
+    public RunnerTelegram Telegram { get; set; } = new(true, null, null);
+
+    public Task<RunnerTelegram> GetTelegramAsync(CancellationToken cancellationToken) => Task.FromResult(Telegram);
+
+    public Task SetTelegramAsync(string botToken, long userId, CancellationToken cancellationToken)
+    {
+        if (!Telegram.IsEditable)
+        {
+            throw new InvalidOperationException("This runner cannot keep Telegram settings.");
+        }
+
+        Telegram = new RunnerTelegram(true, botToken, userId);
+        return Task.CompletedTask;
+    }
+
     public RunnerGitHubContributions GitHubContributions { get; set; } = new(false, 0, []);
 
     public Task<RunnerGitHubContributions> GetGitHubContributionsAsync(CancellationToken cancellationToken) =>

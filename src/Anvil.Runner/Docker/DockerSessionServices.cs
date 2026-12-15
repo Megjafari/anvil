@@ -1,6 +1,7 @@
 using Anvil.Runner.Credentials;
 using Anvil.Runner.Ports;
 using Anvil.Runner.Sessions;
+using Anvil.Runner.Telegram;
 using Anvil.Runner.Terminal;
 using Docker.DotNet;
 
@@ -20,6 +21,7 @@ public static class DockerSessionServices
         services.AddSingleton<ITerminalAttacher, DockerTerminalAttacher>();
         services.AddSingleton<ISessionPorts, DockerSessionPorts>();
         services.AddSingleton<ICredentialStore, OptionsCredentialStore>();
+        services.AddSingleton<ITelegramStore, NoTelegramStore>();
         return services;
     }
 }

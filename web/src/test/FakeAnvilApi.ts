@@ -3,7 +3,7 @@ import type { GitHubContributions, GitHubRepository, Repository, RepositoryChang
 import type { Checkpoint, CheckpointChanges } from "../api/checkpoints";
 import type { Preview } from "../api/preview";
 import type { Credentials } from "../api/credentials";
-import type { NotificationSettings } from "../api/settings";
+import type { NotificationSettings, TelegramSettings } from "../api/settings";
 import type { ServerUsage, SessionContainer } from "../api/server";
 import type { PullRequest } from "../api/sessions";
 import type { ReviewComment } from "../api/review";
@@ -43,6 +43,8 @@ export class FakeAnvilApi {
   readonly savedTokens: string[] = [];
   notifications: NotificationSettings = { needsYou: true, done: true, failed: true, delayMinutes: 5 };
   testNotifications = 0;
+  telegram: TelegramSettings = { isEditable: true, hasBotToken: false, userId: null };
+  readonly savedTelegram: { botToken: string; userId: number }[] = [];
   server: ServerUsage = {
     cpuCount: 8,
     loadAverage: 2,
@@ -107,6 +109,16 @@ export class FakeAnvilApi {
       "PUT",
       /^\/api\/settings\/notifications$/,
       async (request) => json((this.notifications = (await request.json()) as NotificationSettings)),
+    ],
+    ["GET", /^\/api\/settings\/telegram$/, () => json(this.telegram)],
+    [
+      "PUT",
+      /^\/api\/settings\/telegram$/,
+      async (request) => {
+        const body = (await request.json()) as { botToken: string; userId: number };
+        this.savedTelegram.push(body);
+        return json((this.telegram = { isEditable: true, hasBotToken: true, userId: body.userId }));
+      },
     ],
     ["POST", /^\/api\/settings\/notifications\/test$/, () => ((this.testNotifications += 1), new Response(null, { status: 204 }))],
     ["PUT", /^\/api\/credentials\/(\w+)$/, (request, match) => this.setCredential(request, match[1] ?? "")],

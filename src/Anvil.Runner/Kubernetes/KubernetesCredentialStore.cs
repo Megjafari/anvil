@@ -1,9 +1,5 @@
-using System.Text;
-using System.Text.Json;
 using Anvil.Runner.Credentials;
 using k8s;
-using k8s.Autorest;
-using k8s.Models;
 using Microsoft.Extensions.Options;
 
 namespace Anvil.Runner.Kubernetes;
@@ -35,42 +31,12 @@ public sealed class KubernetesCredentialStore(IKubernetes kubernetes, IOptions<K
             values.ContainsKey(KeyOf(CredentialKind.GitHub)));
     }
 
-    public async Task SetAsync(CredentialKind kind, string value, CancellationToken cancellationToken)
+    public Task SetAsync(CredentialKind kind, string value, CancellationToken cancellationToken)
     {
         var name = SecretName ?? throw new InvalidOperationException("The runner has no Kubernetes:CredentialsSecret to keep tokens in.");
-        var data = new Dictionary<string, byte[]> { [KeyOf(kind)] = Encoding.UTF8.GetBytes(value) };
-        try
-        {
-            var patch = JsonSerializer.Serialize(new { data = data.ToDictionary(entry => entry.Key, entry => Convert.ToBase64String(entry.Value)) });
-            await kubernetes.CoreV1.PatchNamespacedSecretAsync(
-                new V1Patch(patch, V1Patch.PatchType.MergePatch), name, Namespace, cancellationToken: cancellationToken);
-        }
-        catch (HttpOperationException exception) when (KubernetesErrors.IsNotFound(exception))
-        {
-            await kubernetes.CoreV1.CreateNamespacedSecretAsync(
-                new V1Secret { Metadata = new V1ObjectMeta { Name = name }, Data = data },
-                Namespace,
-                cancellationToken: cancellationToken);
-        }
+        return KubernetesSecrets.WriteAsync(kubernetes, name, Namespace, new Dictionary<string, string> { [KeyOf(kind)] = value }, cancellationToken);
     }
 
-    private async Task<Dictionary<string, string>> ReadAsync(CancellationToken cancellationToken)
-    {
-        if (SecretName is not { } name)
-        {
-            return [];
-        }
-
-        try
-        {
-            var secret = await kubernetes.CoreV1.ReadNamespacedSecretAsync(name, Namespace, cancellationToken: cancellationToken);
-            return (secret.Data ?? new Dictionary<string, byte[]>())
-                .Where(entry => entry.Value is { Length: > 0 })
-                .ToDictionary(entry => entry.Key, entry => Encoding.UTF8.GetString(entry.Value));
-        }
-        catch (HttpOperationException exception) when (KubernetesErrors.IsNotFound(exception))
-        {
-            return [];
-        }
-    }
+    private Task<Dictionary<string, string>> ReadAsync(CancellationToken cancellationToken) =>
+        SecretName is { } name ? KubernetesSecrets.ReadAsync(kubernetes, name, Namespace, cancellationToken) : Task.FromResult(new Dictionary<string, string>());
 }

@@ -55,6 +55,9 @@ app.MapGroup("/github")
 app.MapGroup("/credentials")
     .AddEndpointFilter<ApiKeyEndpointFilter>()
     .MapCredentialEndpoints();
+app.MapGroup("/telegram")
+    .AddEndpointFilter<ApiKeyEndpointFilter>()
+    .MapTelegramEndpoints();
 app.MapGroup("/server")
     .AddEndpointFilter<ApiKeyEndpointFilter>()
     .MapServerEndpoints();

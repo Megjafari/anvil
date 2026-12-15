@@ -23,6 +23,9 @@ public sealed class KubernetesSessionOptions : IValidatableObject
 
     public string? CredentialsSecret { get; init; }
 
+    // Where the Telegram bot token and user id set in the app are kept. Without it they come from the API's environment.
+    public string? TelegramSecret { get; init; }
+
     // What the scheduler reserves; a session may still use up to SessionContainers:Cpus when the node has room.
     [Range(0.01, double.MaxValue)]
     public double CpuRequest { get; init; } = 0.5;

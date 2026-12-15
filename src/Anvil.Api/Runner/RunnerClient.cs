@@ -63,6 +63,21 @@ public sealed class RunnerClient(HttpClient http, IOptions<RunnerOptions> option
         response.EnsureSuccessStatusCode();
     }
 
+    public async Task<RunnerTelegram> GetTelegramAsync(CancellationToken cancellationToken) =>
+        await http.GetFromJsonAsync<RunnerTelegram>("/telegram", cancellationToken)
+            ?? throw new InvalidOperationException("The runner sent no Telegram settings.");
+
+    public async Task SetTelegramAsync(string botToken, long userId, CancellationToken cancellationToken)
+    {
+        using var response = await http.PutAsJsonAsync("/telegram", new { botToken, userId }, cancellationToken);
+        if (response.StatusCode == HttpStatusCode.Conflict)
+        {
+            throw new InvalidOperationException(await response.Content.ReadFromJsonAsync<string>(cancellationToken));
+        }
+
+        response.EnsureSuccessStatusCode();
+    }
+
     public async Task<RunnerGitHubRepositoryList> ListGitHubRepositoriesAsync(CancellationToken cancellationToken)
     {
         using var response = await http.GetAsync("/github/repositories", cancellationToken);

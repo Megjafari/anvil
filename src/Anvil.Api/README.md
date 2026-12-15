@@ -10,9 +10,9 @@ The backend the web app talks to. It stores repositories and sessions in Postgre
 | `Runner:BaseUrl` | `Runner__BaseUrl` | Address of `anvil-runner`. Required |
 | `Runner:ApiKey` | `Runner__ApiKey` | Same key as the runner's `Runner:ApiKey`. Required, at least 32 characters |
 | `Access:AllowedUsers` | `Access__AllowedUsers` | Comma-separated Tailscale logins allowed to use the API. Empty leaves it open |
-| `Telegram:BotToken` | `Telegram__BotToken` | Bot token from BotFather. The bot is off without it |
+| `Telegram:BotToken` | `Telegram__BotToken` | Bot token from BotFather. A token set on the Settings page wins over it; the bot is off without either |
 | `Telegram:UserId` | `Telegram__UserId` | The only Telegram user the bot answers and notifies. Required with the token |
-| `Telegram:NoticeDelayMinutes` | `Telegram__NoticeDelayMinutes` | How long a session waits for you, or stays done, before the bot tells you. Default 5 |
+| `Telegram:NoticeDelayMinutes` | `Telegram__NoticeDelayMinutes` | How long a session waits for you, or stays done, before the bot tells you, until it is changed on the Settings page. Default 5 |
 | `Telegram:WebUrl` | `Telegram__WebUrl` | Address of the web app, for links in messages. Optional |
 
 The API refuses to start when a required setting is missing, and applies pending database migrations on start.
@@ -44,12 +44,17 @@ The API refuses to start when a required setting is missing, and applies pending
 | `POST` | `/api/sessions/{id}/stop` | Stops the container and keeps its volumes |
 | `DELETE` | `/api/sessions/{id}` | Removes the container and its volumes |
 | `GET` | `/api/sessions/{id}/terminal?columns=&rows=` | WebSocket relayed to the runner, or `409` when the session is not running |
+| `GET` | `/api/settings/notifications` | `{ needsYou, done, failed, delayMinutes }`: which Telegram notices are sent, and how long to wait first |
+| `PUT` | `/api/settings/notifications` | Same body. Kept in the database. `400` for a wait outside 0 to 1440 minutes |
+| `POST` | `/api/settings/notifications/test` | Sends a test message. `204`; `409` when Telegram is not set up; `502` when Telegram refuses |
+| `GET` | `/api/settings/telegram` | `{ isEditable, hasBotToken, userId }`, never the token |
+| `PUT` | `/api/settings/telegram` | Body `{ botToken, userId }`; an empty token keeps the one set. The runner keeps them and the bot starts again with them. `400`, or `409` when the runner cannot keep them |
 
 Session states are `Starting`, `Running`, `Stopped` and `Failed`. Both start endpoints answer at once with the session in `Starting`; a background service asks the runner for the container, with the repository's toolchain. When the runner cannot start it, the session becomes `Failed` with the reason in `failureReason`.
 
 A running session also has an `activity`, `Idle`, `Working` or `WaitingForInput`, and `activityChangedAt`. A background service reads them from the runner every three seconds and stops sessions whose container has exited or is gone. When such a container comes back, for example after Docker restarted, the session is running again. Containers of sessions the API does not know are logged once. `GET /api/server/containers` lists every container the runner keeps with `isKnown`, and `DELETE /api/server/containers/{sessionId}` removes one with its volumes, only when Anvil does not know its session (`409` otherwise).
 
-With a bot token and user id set, a Telegram bot tells that user when Claude has finished a turn or waited for their answer for the notice delay, or a session failed to start, and answers `/sessions` and `/status <id>`.
+With a bot token and user id set, on the Settings page or in the environment, a Telegram bot tells that user when Claude has finished a turn or waited for their answer for the notice delay, or a session failed to start, and answers `/sessions` and `/status <id>`.
 
 The SignalR hub at `/api/hubs/sessions` sends `SessionChanged` with the whole session after every change, and `SessionDeleted` with the session id. Enums are sent as strings, as in the HTTP API.
 

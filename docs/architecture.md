@@ -148,11 +148,11 @@ The browser updates its cached sessions from these events instead of polling. Wh
 
 The bot is a small conversational interface to Anvil, not a second terminal. It lives in `anvil-api` and calls the same session services as the HTTP endpoints, so it has no extra access of its own.
 
-- It sends a message when a session has waited for your answer for a while, five minutes by default. Answering in time cancels it, so it only reaches you when you are away. A session that fails to start is reported at once. A session that is merely done is not reported.
+- It sends a message when a session has waited for your answer for a while, five minutes by default. Answering in time cancels it, so it only reaches you when you are away. A session that fails to start is reported at once. A session that has finished and is idle is reported after the same wait. Each kind of notice can be turned off, and the wait changed, on the Settings page.
 - `/sessions` lists running sessions, those that need you first, and `/status <id>` describes one.
 - `/send <id> <text>` answers a running session, as if the text were typed in its terminal. The runner pastes it into the session's tmux and presses Enter, so a line break stays inside the message.
 
-It only answers the one Telegram user id it is configured for, in a private chat, and ignores every other chat. It reads messages by long polling, so nothing has to reach `anvil-api` from outside; the API joins a network with outbound access for this. The bot token and the user id are settings on `anvil-api`, and without them the bot is off.
+It only answers the one Telegram user id it is configured for, in a private chat, and ignores every other chat. It reads messages by long polling, so nothing has to reach `anvil-api` from outside; the API joins a network with outbound access for this. The bot token and the user id are set on the Settings page; the runner keeps them in the secret `anvil-telegram`, apart from the one session pods read, and the bot starts again with them. Without them it falls back to settings on `anvil-api`, and without either the bot is off.
 
 ## Access
 
@@ -218,7 +218,7 @@ The runner can run sessions as pods instead of Docker containers; the rest of An
 | GitHub fine-grained PAT | Checkout containers for fetch, session containers for push, the runner to list repositories | Environment variable on the runner, scoped to selected repositories. A git credential helper in the agent image hands it only to `https://github.com`, so it never ends up in a URL or `.git/config`. The runner sends it only in request headers to GitHub |
 | Runner API key | `anvil-api` to `anvil-runner` | Environment variable on both |
 | Database credentials | `anvil-api` | Environment variable |
-| Telegram bot token | `anvil-api` | Environment variable |
+| Telegram bot token | `anvil-runner`, read by `anvil-api` | Secret `anvil-telegram`, or an environment variable on `anvil-api` |
 
 The API never sees the Claude or GitHub tokens.
 
