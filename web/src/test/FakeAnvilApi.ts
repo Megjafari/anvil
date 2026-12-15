@@ -4,7 +4,7 @@ import type { Checkpoint, CheckpointChanges } from "../api/checkpoints";
 import type { Preview } from "../api/preview";
 import type { Credentials } from "../api/credentials";
 import type { NotificationSettings, SessionLimits, TelegramSettings } from "../api/settings";
-import type { ServerUsage, SessionContainer } from "../api/server";
+import type { AgentImage, ServerUsage, SessionContainer } from "../api/server";
 import type { PullRequest } from "../api/sessions";
 import type { ReviewComment } from "../api/review";
 import type { Run, RunKind } from "../api/runs";
@@ -39,6 +39,7 @@ export class FakeAnvilApi {
   readonly restoredCheckpoints: string[] = [];
   pullRequest: PullRequest | null = null;
   containers: SessionContainer[] = [];
+  agentImages: AgentImage[] = [];
   credentials: Credentials = { isEditable: true, hasClaudeCode: false, hasGitHub: false };
   readonly savedTokens: string[] = [];
   notifications: NotificationSettings = { needsYou: true, done: true, failed: true, delayMinutes: 5 };
@@ -104,6 +105,7 @@ export class FakeAnvilApi {
     ["GET", /^\/api\/preview$/, () => json(this.preview)],
     ["GET", /^\/api\/server$/, () => json(this.server)],
     ["GET", /^\/api\/server\/containers$/, () => json(this.containers)],
+    ["GET", /^\/api\/server\/agent-images$/, () => json(this.agentImages)],
     ["GET", /^\/api\/credentials$/, () => json(this.credentials)],
     ["GET", /^\/api\/settings\/notifications$/, () => json(this.notifications)],
     [

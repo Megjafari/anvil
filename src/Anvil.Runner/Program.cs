@@ -31,6 +31,8 @@ else
 }
 
 builder.Services.AddSingleton<TerminalBridge>();
+builder.Services.AddHttpClient<RegistryDigests>(http => http.Timeout = RegistryDigests.Timeout);
+builder.Services.AddSingleton<AgentImageCheck>();
 builder.Services.AddHttpClient<IGitHubRepositorySource, GitHubRepositorySource>(http =>
 {
     http.Timeout = GitHubRepositorySource.Timeout;

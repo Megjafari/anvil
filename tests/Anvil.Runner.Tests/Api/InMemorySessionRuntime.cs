@@ -13,6 +13,8 @@ internal sealed class InMemorySessionRuntime : ISessionRuntime
 
     public Func<IList<string>, string>? CommandOutput { get; set; }
 
+    public void Add(Session session) => _sessions[session.Id] = session;
+
     public SessionLimits? LastLimits { get; private set; }
 
     public Task<Session> StartAsync(SessionId id, RepositoryUrl repository, string image, SessionLimits limits, CancellationToken cancellationToken)

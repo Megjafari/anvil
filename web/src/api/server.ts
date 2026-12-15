@@ -37,3 +37,16 @@ export function listContainers(signal?: AbortSignal): Promise<SessionContainer[]
 export function removeContainer(sessionId: string): Promise<void> {
   return requestWithoutContent(`/api/server/containers/${encodeURIComponent(sessionId)}`, { method: "DELETE" });
 }
+
+// isBehind: a running session runs an older build than the tag points to now, so the server should pull it.
+// runningDigests is empty when no running session uses the image.
+export interface AgentImage {
+  readonly image: string;
+  readonly latestDigest: string | null;
+  readonly runningDigests: readonly string[];
+  readonly isBehind: boolean;
+}
+
+export function fetchAgentImages(signal?: AbortSignal): Promise<AgentImage[]> {
+  return requestJson<AgentImage[]>("/api/server/agent-images", { signal });
+}

@@ -47,4 +47,16 @@ public sealed class ServerEndpointsTests(ApiFactory factory) : IClassFixture<Api
         Assert.DoesNotContain(("delete", session.Id), factory.Runner.Calls);
     }
 
+
+    [Fact]
+    public async Task AgentImages_PassesOnWhichImagesAreBehind()
+    {
+        factory.Runner.AgentImages = [new RunnerAgentImage("ghcr.io/megjafari/anvil-agent:main", "sha256:new", ["sha256:old"], true)];
+
+        var images = await _api.Http.GetFromJsonAsync<List<RunnerAgentImage>>("/api/server/agent-images", Cancellation);
+
+        var image = Assert.Single(images!);
+        Assert.True(image.IsBehind);
+        Assert.Equal(["sha256:old"], image.RunningDigests);
+    }
 }

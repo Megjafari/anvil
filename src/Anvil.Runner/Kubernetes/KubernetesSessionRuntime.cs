@@ -123,6 +123,7 @@ public sealed class KubernetesSessionRuntime(
             new DateTimeOffset(pod.Metadata.CreationTimestamp?.ToUniversalTime()
                 ?? throw new InvalidOperationException($"Pod {pod.Metadata.Name} has no creation time.")),
             activity,
-            title);
+            title,
+            pod.Status?.ContainerStatuses?.FirstOrDefault(status => status.Name == SessionPodSpecification.ContainerName)?.ImageID);
     }
 }
