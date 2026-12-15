@@ -12,7 +12,7 @@ export function createTerminal(element: HTMLElement): MountedTerminal {
     fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace',
     fontSize: 14,
     scrollback: 5000,
-    theme: { background: "#0a0a0a", foreground: "#e6e6e6", cursor: "#ededed", selectionBackground: "#3a3a3a" },
+    theme: { background: "#0a0a0a", foreground: "#ece7e0", cursor: "#c8783f", selectionBackground: "#3a342e" },
   });
   const fit = new FitAddon();
   terminal.loadAddon(fit);

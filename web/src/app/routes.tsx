@@ -1,5 +1,6 @@
-import type { RouteObject } from "react-router";
-import { ServerPage } from "../features/server/ServerPage";
+import { Navigate, type RouteObject } from "react-router";
+import { DashboardPage } from "../features/server/DashboardPage";
+import { SettingsPage } from "../features/server/SettingsPage";
 import { RepositoriesPage } from "../features/repositories/RepositoriesPage";
 import { SessionPage } from "../features/sessions/SessionPage";
 import { SessionsPage } from "../features/sessions/SessionsPage";
@@ -10,9 +11,12 @@ export const routes: RouteObject[] = [
   {
     element: <AppLayout />,
     children: [
-      { index: true, element: <SessionsPage /> },
+      { index: true, element: <DashboardPage /> },
+      { path: "sessions", element: <SessionsPage /> },
       { path: "repositories", element: <RepositoriesPage /> },
-      { path: "server", element: <ServerPage /> },
+      { path: "settings", element: <SettingsPage /> },
+      // The dashboard took the server page's place.
+      { path: "server", element: <Navigate to="/" replace /> },
       { path: "sessions/:sessionId", element: <SessionPage view="terminal" /> },
       { path: "sessions/:sessionId/changes", element: <SessionPage view="changes" /> },
       { path: "sessions/:sessionId/runs", element: <SessionPage view="runs" /> },

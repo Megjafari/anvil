@@ -40,7 +40,7 @@ describe("SessionPage", () => {
     renderApp(`/sessions/${session.id}`);
 
     expect(await screen.findByText(`Terminal for ${session.id}`)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Back to sessions" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Back to sessions" })).toHaveAttribute("href", "/sessions");
     expect(screen.getByText("Running")).toBeInTheDocument();
     expect(within(screen.getByRole("banner")).getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual(["Rename session"]);
   });

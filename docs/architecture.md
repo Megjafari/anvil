@@ -205,7 +205,7 @@ The same goes for Go libraries built into Docker's own binaries: the buildx and 
 The runner can run sessions as pods instead of Docker containers; the rest of Anvil does not know the difference. The text above describes Docker. In Kubernetes:
 
 - Anvil runs in one namespace and sessions in another. The runner has no Docker socket and no root, only a role to manage pods and claims and to exec into pods in the session namespace, and to keep the one secret with the tokens. It cannot read other secrets.
-- Session volumes are persistent volume claims. The Claude Code and GitHub tokens are set on the Server page; the runner keeps them in the secret `anvil-credentials` in the session namespace, and new sessions read them from it.
+- Session volumes are persistent volume claims. The Claude Code and GitHub tokens are set on the Settings page; the runner keeps them in the secret `anvil-credentials` in the session namespace, and new sessions read them from it.
 - A NetworkPolicy replaces the separate session network. Sessions reach DNS and public addresses only, so unlike in Docker they cannot reach the local network or the tailnet either.
 - Both namespaces enforce the `restricted` Pod Security Standard.
 - Pods restart on failure, as the containers do.
@@ -229,7 +229,7 @@ Commits in sessions are made under the git name and email set on the runner, pas
 - Session containers have Docker's `on-failure` restart policy. A container that was killed, because Docker or the host restarted, comes back when Docker starts again. Leaving Claude Code with `/exit` ends the container cleanly, so it stays stopped. Stopping a session from Anvil removes the container, so nothing brings it back.
 - A container that comes back has no tmux session, but its clone and state volumes are intact. The entrypoint starts `claude --continue` to resume the last conversation.
 - The API compares its sessions with the runner's containers every few seconds. A running session whose container has exited or is gone becomes `Stopped`. A session that became `Stopped` that way becomes `Running` again when its container is back; one stopped after the API last asked the runner is left alone. Sessions still `Starting` when the API starts are queued again.
-- Containers labelled `anvil.session=<id>` for a session the API does not know are logged once and left for the user to decide. The Server page lists them, and removing one there deletes it and its volumes; the API refuses to remove a container whose session it knows.
+- Containers labelled `anvil.session=<id>` for a session the API does not know are logged once and left for the user to decide. The dashboard lists them, and removing one there deletes it and its volumes; the API refuses to remove a container whose session it knows.
 - The Compose services restart unless they were stopped, so the whole stack comes back with Docker.
 - A lost WebSocket is handled by the browser: it reconnects with backoff and attaches again.
 

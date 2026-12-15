@@ -3,9 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { FakeAnvilApi } from "../../test/FakeAnvilApi";
 import { renderApp } from "../../test/renderApp";
-import { formatBytes } from "./ServerPage";
+import { formatBytes } from "./DashboardPage";
 
-describe("ServerPage", () => {
+describe("DashboardPage", () => {
   it("shows how full the server is and what each running session uses", async () => {
     const api = new FakeAnvilApi().install();
     const anvil = api.addRepository("anvil");
@@ -18,7 +18,7 @@ describe("ServerPage", () => {
         { id: big.id, cpuPercent: 150.4, memoryBytes: 2.5e9 },
       ],
     };
-    renderApp("/server");
+    renderApp("/");
 
     expect(await screen.findByRole("meter", { name: "CPU" })).toHaveAttribute("aria-valuenow", "25");
     expect(screen.getByRole("meter", { name: "Memory" })).toHaveAttribute("aria-valuetext", "12.0 GB of 16.0 GB");
@@ -30,7 +30,7 @@ describe("ServerPage", () => {
 
   it("says when no session is running", async () => {
     new FakeAnvilApi().install();
-    renderApp("/server");
+    renderApp("/");
 
     expect(await screen.findByText("No session is running")).toBeInTheDocument();
   });
@@ -43,7 +43,7 @@ describe("ServerPage", () => {
       { sessionId: session.id, state: "Stopped", createdAt: "2026-12-04T11:00:00Z", isKnown: true },
       { sessionId: orphan, state: "Running", createdAt: null, isKnown: false },
     ];
-    renderApp("/server");
+    renderApp("/");
     const user = userEvent.setup();
 
     const containers = await screen.findByRole("region", { name: "Containers" });
@@ -64,39 +64,21 @@ describe("ServerPage", () => {
     expect(formatBytes(1.25e9)).toBe("1.3 GB");
   });
 
-  it("saves a token without ever showing it, and says which tokens are set", async () => {
-    const api = new FakeAnvilApi().install();
-    renderApp("/server");
-    const user = userEvent.setup();
-
-    const field = await screen.findByLabelText("GitHub token");
-    expect(field).toHaveAttribute("type", "password");
-    await user.type(field, "ghp_secret");
-    await user.click(within(field.closest("li") as HTMLElement).getByRole("button", { name: "Save" }));
-
-    await waitFor(() => { expect(field).toHaveValue(""); });
-    expect(api.savedTokens).toEqual(["GitHub=ghp_secret"]);
-    expect(within(field.closest("li") as HTMLElement).getByText("Set")).toBeInTheDocument();
-    expect(within(screen.getByLabelText("Claude Code token").closest("li") as HTMLElement).getByText("Not set")).toBeInTheDocument();
-  });
-
-  it("shows why a token was refused", async () => {
+  it("sends the old server page to the dashboard", async () => {
     new FakeAnvilApi().install();
     renderApp("/server");
-    const user = userEvent.setup();
 
-    await user.type(await screen.findByLabelText("Claude Code token"), "two words");
-    await user.click(within(screen.getByLabelText("Claude Code token").closest("li") as HTMLElement).getByRole("button", { name: "Save" }));
-
-    expect(await screen.findByText("A token has no spaces or line breaks.")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
   });
 
-  it("only says where the tokens come from when the runner reads them from its environment", async () => {
+  it("counts the sessions that need you", async () => {
     const api = new FakeAnvilApi().install();
-    api.credentials = { isEditable: false, hasClaudeCode: true, hasGitHub: true };
-    renderApp("/server");
+    const anvil = api.addRepository("anvil");
+    api.addSession(anvil, "Running", { activity: "WaitingForInput" });
+    api.addSession(anvil, "Running");
+    renderApp("/");
 
-    expect(await screen.findByText(/reads its tokens from its environment/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: /Needs you\s*1/ })).toHaveAttribute("href", "/sessions");
+    expect(screen.getByRole("link", { name: /Running\s*2/ })).toBeInTheDocument();
   });
 });
