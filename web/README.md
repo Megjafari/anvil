@@ -4,7 +4,7 @@ The dashboard: repositories, sessions and a terminal for each session. Built wit
 
 | Path | Page |
 | --- | --- |
-| `/` | Dashboard: how many sessions need you, run or have stopped, the server's CPU, memory and disk, what each running session uses, pull requests from the newest sessions with their checks, the latest builds and tests in running sessions with today's count, your GitHub contributions of the last year as a glowing copper plate, and the runner's containers |
+| `/` | Dashboard: how many sessions need you, run or have stopped, the server's CPU, memory and disk, what each running session uses, pull requests from the newest sessions with their checks, the latest builds and tests in running sessions with today's count, your GitHub contributions of the last year as a glowing copper plate, with this week, streaks, the best day and the busiest weekday beside it, and the runner's containers |
 | `/sessions` | Sessions, the one to continue on top, then those that need you and the newest, each with start, stop and delete, and a form to start one for a repository |
 | `/settings` | The GitHub login you are signed in with, the Claude Code and GitHub tokens, the Telegram bot token and your user id, which notices Telegram sends after how long, with a test message, and the CPU, memory, Docker memory and Docker disk each session gets, and which agent images are behind the registry, with the command to pull them |
 | `/repositories` | Your GitHub repositories to add with one tap, marked private or read only, a form to add any other by URL, and the registered ones to remove |

@@ -39,8 +39,7 @@ export function ContributionsCard() {
   const days = data?.days ?? [];
   const offset = days[0] ? weekday(days[0]) : 0;
   const weeks = Math.ceil((days.length + offset) / 7);
-  const columns = `repeat(${String(weeks)}, minmax(14px, 1fr))`;
-  const thisWeek = days.slice(-7).reduce((sum, day) => sum + day.count, 0);
+  const columns = `repeat(${String(weeks)}, 16px)`;
   const monthStarts = days.flatMap((day, index) =>
     day.date.endsWith("-01") ? [{ label: months[Number(day.date.slice(5, 7)) - 1] ?? "", week: Math.floor((index + offset) / 7) }] : [],
   );
@@ -63,8 +62,7 @@ export function ContributionsCard() {
         </h2>
         {data?.hasToken && (
           <p className="font-mono text-xs text-muted">
-            <span className="text-ink">{data.total.toLocaleString("en")}</span> contributions ·{" "}
-            <span className="text-ink">{thisWeek}</span> this week
+            <span className="text-ink">{data.total.toLocaleString("en")}</span> contributions
           </p>
         )}
       </div>
@@ -79,43 +77,129 @@ export function ContributionsCard() {
         </p>
       )}
       {data?.hasToken && (
-        <div className="overflow-x-auto">
-          {/* The weeks share the card's width, and scroll sideways once each would be narrower than a hole. */}
-          <div className="flex w-full min-w-max flex-col gap-1.5">
-            <div
-              aria-hidden="true"
-              className="grid font-mono text-[11px] text-muted"
-              style={{ gridTemplateColumns: columns, columnGap: "4px" }}
-            >
-              {monthStarts.map((month) => (
-                <span key={`${month.label}-${String(month.week)}`} style={{ gridColumnStart: month.week + 1, gridRowStart: 1 }}>
-                  {month.label}
-                </span>
-              ))}
-            </div>
-            <div
-              role="img"
-              aria-label={`${data.total.toLocaleString("en")} contributions in the last year`}
-              className="grid grid-flow-col grid-rows-[repeat(7,auto)] gap-1"
-              style={{ gridTemplateColumns: columns }}
-            >
-              {days.map((day, index) => (
-                <span
-                  key={day.date}
-                  title={`${day.date}: ${String(day.count)}`}
-                  className="flex aspect-square items-center justify-center"
-                  style={index === 0 ? { gridRowStart: offset + 1 } : undefined}
-                >
+        <div className="flex flex-col gap-6 xl:flex-row xl:items-center">
+          <div className="min-w-0 overflow-x-auto">
+            <div className="flex w-max flex-col gap-1.5">
+              <div
+                aria-hidden="true"
+                className="grid font-mono text-[11px] text-muted"
+                style={{ gridTemplateColumns: columns, columnGap: "4px" }}
+              >
+                {monthStarts.map((month) => (
+                  <span key={`${month.label}-${String(month.week)}`} style={{ gridColumnStart: month.week + 1, gridRowStart: 1 }}>
+                    {month.label}
+                  </span>
+                ))}
+              </div>
+              <div
+                role="img"
+                aria-label={`${data.total.toLocaleString("en")} contributions in the last year`}
+                className="grid grid-flow-col grid-rows-[repeat(7,14px)] gap-x-1 gap-y-[3px]"
+                style={{ gridAutoColumns: "16px" }}
+              >
+                {days.map((day, index) => (
                   <span
-                    className={`size-[70%] rounded-full ${day.level > 0 ? "heat" : ""}`}
-                    style={holeStyle(day.level, Math.floor((index + offset) / 7))}
-                  />
-                </span>
-              ))}
+                    key={day.date}
+                    title={`${day.date}: ${String(day.count)}`}
+                    className="flex items-center justify-center"
+                    style={index === 0 ? { gridRowStart: offset + 1 } : undefined}
+                  >
+                    <span
+                      className={`size-[11px] rounded-full ${day.level > 0 ? "heat" : ""}`}
+                      style={holeStyle(day.level, Math.floor((index + offset) / 7))}
+                    />
+                  </span>
+                ))}
+              </div>
             </div>
           </div>
+          <ContributionStats days={days} />
         </div>
       )}
     </section>
+  );
+}
+
+const weekdays = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"];
+
+function streaks(days: readonly ContributionDay[]): {
+  readonly current: number;
+  readonly longest: number;
+} {
+  let longest = 0;
+  let run = 0;
+  for (const day of days) {
+    run = day.count > 0 ? run + 1 : 0;
+    longest = Math.max(longest, run);
+  }
+
+  // Today without contributions yet does not end the streak.
+  const last = days.at(-1);
+  const current = last && last.count === 0 ? streakEndingAt(days, days.length - 2) : run;
+  return { current, longest };
+}
+
+function streakEndingAt(days: readonly ContributionDay[], index: number): number {
+  let count = 0;
+  for (let at = index; at >= 0 && (days[at]?.count ?? 0) > 0; at -= 1) {
+    count += 1;
+  }
+
+  return count;
+}
+
+export function contributionStats(days: readonly ContributionDay[]) {
+  const best = days.reduce<ContributionDay | undefined>((top, day) => (!top || day.count > top.count ? day : top), undefined);
+  const byWeekday = [0, 0, 0, 0, 0, 0, 0];
+  for (const day of days) {
+    byWeekday[weekday(day)] = (byWeekday[weekday(day)] ?? 0) + day.count;
+  }
+
+  const busiest = byWeekday.indexOf(Math.max(...byWeekday));
+  return {
+    best,
+    busiest: weekdays[busiest] ?? "",
+    ...streaks(days),
+    thisWeek: days.slice(-7).reduce((sum, day) => sum + day.count, 0),
+  };
+}
+
+function dayLabel(date: string): string {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+// Fills the plate's free width on wide screens; below the plate otherwise.
+function ContributionStats({ days }: { readonly days: readonly ContributionDay[] }) {
+  const stats = contributionStats(days);
+  const rows = [
+    { label: "This week", value: String(stats.thisWeek) },
+    {
+      label: "Current streak",
+      value: `${String(stats.current)} ${stats.current === 1 ? "day" : "days"}`,
+    },
+    {
+      label: "Longest streak",
+      value: `${String(stats.longest)} ${stats.longest === 1 ? "day" : "days"}`,
+    },
+    {
+      label: "Best day",
+      value: stats.best && stats.best.count > 0 ? `${String(stats.best.count)} on ${dayLabel(stats.best.date)}` : "–",
+    },
+    { label: "Busiest on", value: stats.busiest },
+  ];
+
+  return (
+    <dl className="grid flex-1 grid-cols-2 gap-x-6 gap-y-3 border-line/70 sm:grid-cols-3 xl:grid-cols-2 xl:border-l xl:pl-6">
+      {rows.map((row) => (
+        <div key={row.label} className="flex flex-col gap-0.5">
+          <dt className="font-mono text-[10px] tracking-[0.14em] text-muted uppercase">{row.label}</dt>
+          <dd className="font-mono text-sm text-ink">{row.value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
