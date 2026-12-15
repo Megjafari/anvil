@@ -46,7 +46,7 @@ export function DashboardPage() {
         <ErrorMessage error={usage.error} />
         {server && (
           <>
-            <ul className="grid gap-3 md:grid-cols-3">
+            <ul className="grid grid-cols-3 gap-2 sm:gap-3">
               <Gauge
                 label="CPU"
                 used={server.loadAverage}
@@ -95,7 +95,7 @@ export function DashboardPage() {
           </>
         )}
         {sessions.data && (
-          <div className="grid gap-3 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <PullRequestsCard sessions={sessions.data} nameOf={(session) => nameOf(session.id)} />
             <RunsCard sessions={sessions.data} nameOf={(session) => nameOf(session.id)} now={new Date(sessions.dataUpdatedAt)} />
           </div>
@@ -178,12 +178,12 @@ function SessionCounts({ sessions }: { readonly sessions: readonly Session[] }) 
   ];
 
   return (
-    <ul className="grid gap-3 sm:grid-cols-3">
+    <ul className="grid grid-cols-3 gap-2 sm:gap-3">
       {counts.map((count) => (
         <li key={count.label}>
-          <Link to="/sessions" className={`${cardClasses} flex flex-col gap-2 p-5 transition-colors hover:border-muted/60`}>
-            <span className={sectionLabelClasses}>{count.label}</span>
-            <span className={`font-mono text-3xl font-medium tabular-nums ${count.highlight ? "text-accent" : ""}`}>{count.value}</span>
+          <Link to="/sessions" className={`${cardClasses} flex h-full flex-col gap-2 p-3 transition-colors hover:border-muted/60 sm:p-5`}>
+            <span className={`${sectionLabelClasses} text-[10px] sm:text-[11px]`}>{count.label}</span>
+            <span className={`font-mono text-2xl font-medium tabular-nums sm:text-3xl ${count.highlight ? "text-accent" : ""}`}>{count.value}</span>
           </Link>
         </li>
       ))}
@@ -203,10 +203,10 @@ function Gauge({ label, used, total, detail }: GaugeProps) {
   const tone = percent >= 85 ? "bg-danger" : percent >= 70 ? "bg-accent" : "bg-ink";
 
   return (
-    <li className={`${cardClasses} flex flex-col gap-3 p-5`}>
-      <div className="flex items-baseline justify-between gap-2">
-        <p className={sectionLabelClasses}>{label}</p>
-        <p className="font-mono text-2xl font-medium tabular-nums">
+    <li className={`${cardClasses} flex flex-col gap-2 p-3 sm:gap-3 sm:p-5`}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+        <p className={`${sectionLabelClasses} text-[10px] sm:text-[11px]`}>{label}</p>
+        <p className="font-mono text-lg font-medium tabular-nums sm:text-2xl">
           {percent}
           <span className="text-sm text-muted">%</span>
         </p>
@@ -222,7 +222,7 @@ function Gauge({ label, used, total, detail }: GaugeProps) {
       >
         <div className={`h-full rounded-full ${tone}`} style={{ width: `${String(percent)}%` }} />
       </div>
-      <p className="font-mono text-xs text-muted tabular-nums">{detail}</p>
+      <p className="font-mono text-[10px] text-muted tabular-nums sm:text-xs">{detail}</p>
     </li>
   );
 }

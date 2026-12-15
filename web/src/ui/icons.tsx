@@ -100,8 +100,8 @@ export function PencilIcon() {
 
 export function AnvilMark({ className = "size-6" }: { readonly className?: string }) {
   return (
-    <svg aria-hidden="true" viewBox="0.5 1.25 22 22" className={className} fill="currentColor">
-      <path d="M1 7.5C3 6.6 5 6 7 6H22V9.5H17C16.4 10.6 16 11.8 16 13L19 16.3V18.5H14.5Q12 15.5 9.5 18.5H5V16.3L8 13C8 11.8 7.8 11 7.6 10.4C5 10.4 2.6 9.2 1 7.5Z" />
+    <svg aria-hidden="true" viewBox="1 1.5 30 29" className={className} fill="currentColor">
+      <path d="M1.5 10.5 10 8h20.5v5H23l-2.5 5 4.5 3v3.5H17.5L16 22l-1.5 2.5H7V21l4.5-3L9 13.5Z" />
     </svg>
   );
 }
@@ -137,8 +137,8 @@ export function DashboardIcon() {
 export function SettingsIcon() {
   return (
     <Icon className="size-5">
-      <circle cx="10" cy="10" r="2.5" />
-      <path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4" />
+      <path d="M16.05 7.92 L18.10 8.72 L18.10 11.28 L16.05 12.08 L15.75 12.81 L16.63 14.82 L14.82 16.63 L12.81 15.75 L12.08 16.05 L11.28 18.10 L8.72 18.10 L7.92 16.05 L7.19 15.75 L5.18 16.63 L3.37 14.82 L4.25 12.81 L3.95 12.08 L1.90 11.28 L1.90 8.72 L3.95 7.92 L4.25 7.19 L3.37 5.18 L5.18 3.37 L7.19 4.25 L7.92 3.95 L8.72 1.90 L11.28 1.90 L12.08 3.95 L12.81 4.25 L14.82 3.37 L16.63 5.18 L15.75 7.19Z" />
+      <circle cx="10" cy="10" r="2.6" />
     </Icon>
   );
 }

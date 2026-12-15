@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { fetchGitHubContributions, type ContributionDay } from "../../api/repositories";
@@ -29,6 +29,30 @@ function weekday(day: ContributionDay): number {
   return new Date(`${day.date}T00:00:00Z`).getUTCDay();
 }
 
+const weekWidth = 20;
+const statsWidth = 320;
+
+// How many 16px weeks with their 4px gap fit beside the figures on wide screens, or across the card otherwise.
+// Null until measured, which shows the whole year.
+function useWeeksThatFit(area: RefObject<HTMLDivElement | null>, shown: boolean): number | null {
+  const [fit, setFit] = useState<number | null>(null);
+  useEffect(() => {
+    const element = area.current;
+    if (!element || typeof ResizeObserver === "undefined") {
+      return;
+    }
+
+    const wide = window.matchMedia("(min-width: 80rem)");
+    const observer = new ResizeObserver(([entry]) => {
+      const width = (entry?.contentRect.width ?? 0) - (wide.matches ? statsWidth : 0);
+      setFit(width > 0 ? Math.max(4, Math.floor((width + 4) / weekWidth)) : null);
+    });
+    observer.observe(element);
+    return () => { observer.disconnect(); };
+  }, [area, shown]);
+  return fit;
+}
+
 export function ContributionsCard() {
   const contributions = useQuery({
     queryKey: ["github", "contributions"],
@@ -37,10 +61,17 @@ export function ContributionsCard() {
   });
   const data = contributions.data;
   const days = data?.days ?? [];
-  const offset = days[0] ? weekday(days[0]) : 0;
-  const weeks = Math.ceil((days.length + offset) / 7);
+  const area = useRef<HTMLDivElement>(null);
+  const fit = useWeeksThatFit(area, data?.hasToken === true);
+  // A narrow screen shows the newest weeks that fit, instead of a plate to scroll sideways.
+  const yearOffset = days[0] ? weekday(days[0]) : 0;
+  const yearWeeks = Math.ceil((days.length + yearOffset) / 7);
+  const firstWeek = fit === null ? 0 : Math.max(0, yearWeeks - fit);
+  const shown = days.filter((_, index) => Math.floor((index + yearOffset) / 7) >= firstWeek);
+  const offset = shown[0] ? weekday(shown[0]) : 0;
+  const weeks = Math.ceil((shown.length + offset) / 7);
   const columns = `repeat(${String(weeks)}, 16px)`;
-  const monthStarts = days.flatMap((day, index) =>
+  const monthStarts = shown.flatMap((day, index) =>
     day.date.endsWith("-01") ? [{ label: months[Number(day.date.slice(5, 7)) - 1] ?? "", week: Math.floor((index + offset) / 7) }] : [],
   );
 
@@ -77,7 +108,7 @@ export function ContributionsCard() {
         </p>
       )}
       {data?.hasToken && (
-        <div className="flex flex-col gap-6 xl:flex-row xl:items-center">
+        <div ref={area} className="flex flex-col gap-6 xl:flex-row xl:items-center">
           <div className="min-w-0 overflow-x-auto">
             <div className="flex w-max flex-col gap-1.5">
               <div
@@ -97,7 +128,7 @@ export function ContributionsCard() {
                 className="grid grid-flow-col grid-rows-[repeat(7,14px)] gap-x-1 gap-y-[3px]"
                 style={{ gridAutoColumns: "16px" }}
               >
-                {days.map((day, index) => (
+                {shown.map((day, index) => (
                   <span
                     key={day.date}
                     title={`${day.date}: ${String(day.count)}`}

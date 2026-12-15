@@ -97,7 +97,7 @@ export function AppLayout() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {!inSession && (
-          <header className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b border-line/70 bg-canvas/80 px-2 backdrop-blur-md lg:hidden">
+          <header className="sticky top-0 z-10 flex h-14 items-center border-b border-line/70 bg-canvas/80 px-2 backdrop-blur-md lg:hidden">
             <button
               type="button"
               aria-label="Open menu"
@@ -108,7 +108,9 @@ export function AppLayout() {
             >
               <MenuIcon />
             </button>
-            <Brand />
+            <span className="absolute left-1/2 -translate-x-1/2 [&>span]:pl-0">
+              <Brand />
+            </span>
           </header>
         )}
         {inSession ? (
