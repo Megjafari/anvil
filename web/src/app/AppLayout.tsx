@@ -192,12 +192,19 @@ function Sidebar({ collapsed, login, waiting, toggleLabel, onToggle, onNavigate 
 // A logo of your own, served at /brand/logo.png by the deployment, replaces the copper mark. It stays out of this repository.
 const customLogo = "/brand/logo.png";
 
+// Once the logo has loaded, the tab shows it too instead of the copper mark.
+function showCustomFavicon() {
+  const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+  icon?.setAttribute("type", "image/png");
+  icon?.setAttribute("href", customLogo);
+}
+
 function Brand() {
   const [hasCustomLogo, setHasCustomLogo] = useState(true);
   return (
     <span className="flex min-w-0 items-center gap-2.5 pl-2 text-accent">
       {hasCustomLogo ? (
-        <img src={customLogo} alt="Anvil" className="h-9 w-auto max-w-[100px] object-contain" onError={() => { setHasCustomLogo(false); }} />
+        <img src={customLogo} alt="Anvil" className="h-9 w-auto max-w-[100px] object-contain" onLoad={showCustomFavicon} onError={() => { setHasCustomLogo(false); }} />
       ) : (
         <>
           <AnvilMark className="size-7 shrink-0" />
