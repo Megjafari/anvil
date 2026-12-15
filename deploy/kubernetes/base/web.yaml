@@ -66,6 +66,14 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            # Your own logo at /brand/logo.png, kept out of the repository. Without it the app draws its own mark.
+            - name: brand
+              mountPath: /usr/share/nginx/html/brand
+              readOnly: true
       volumes:
         - name: tmp
           emptyDir: {}
+        - name: brand
+          configMap:
+            name: anvil-brand
+            optional: true
