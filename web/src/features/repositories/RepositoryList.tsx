@@ -20,9 +20,15 @@ export function RepositoryList({ repositories }: RepositoryListProps) {
   }
 
   return (
-    <section className="flex flex-col gap-2">
-      <h2 className={`${sectionLabelClasses} px-1`}>Added</h2>
-      <ul className={`${cardClasses} flex flex-col divide-y divide-line/70 overflow-hidden`}>
+    <section className={`${cardClasses} flex flex-col overflow-hidden`}>
+      {/* Inside the card, like From GitHub beside it, so both cards start at the same height. */}
+      <div className="flex items-baseline justify-between gap-3 px-4 pt-4 pb-3">
+        <h2 className={sectionLabelClasses}>Added</h2>
+        <span className="text-xs text-muted">
+          {repositories.length} {repositories.length === 1 ? "repository" : "repositories"}
+        </span>
+      </div>
+      <ul className="flex flex-col divide-y divide-line/70 border-t border-line/70">
         {repositories.map((repository) => (
           <RepositoryItem key={repository.id} repository={repository} />
         ))}
