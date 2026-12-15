@@ -69,6 +69,23 @@ export function listGitHubRepositories(signal?: AbortSignal): Promise<GitHubRepo
   return requestJson<GitHubRepositories>(`${repositoriesPath}/github`, { signal });
 }
 
+export interface ContributionDay {
+  readonly date: string;
+  readonly count: number;
+  // GitHub's own level for the day, 0 to 4.
+  readonly level: number;
+}
+
+export interface GitHubContributions {
+  readonly hasToken: boolean;
+  readonly total: number;
+  readonly days: readonly ContributionDay[];
+}
+
+export function fetchGitHubContributions(signal?: AbortSignal): Promise<GitHubContributions> {
+  return requestJson<GitHubContributions>(`${repositoriesPath}/github/contributions`, { signal });
+}
+
 export function registerRepository(definition: RepositoryDefinition): Promise<Repository> {
   return requestJson<Repository>(repositoriesPath, postJson(definition));
 }

@@ -26,6 +26,24 @@ public sealed class GitHubEndpointsTests(RunnerApiFactory factory) : IClassFixtu
     }
 
     [Fact]
+    public async Task Contributions_ReturnsTheCalendar()
+    {
+        factory.GitHub.Contributions = new GitHubContributions(true, 3, [new ContributionDay(new DateOnly(2026, 12, 15), 3, 2)]);
+        try
+        {
+            var contributions = await AuthorizedClient().GetFromJsonAsync<GitHubContributions>("/github/contributions", Cancellation);
+
+            Assert.NotNull(contributions);
+            Assert.Equal(3, contributions.Total);
+            Assert.Equal(2, Assert.Single(contributions.Days).Level);
+        }
+        finally
+        {
+            factory.GitHub.Contributions = GitHubContributions.WithoutToken;
+        }
+    }
+
+    [Fact]
     public async Task Repositories_ReturnsTheList()
     {
         factory.GitHub.List = new GitHubRepositoryList(true, [new GitHubRepository("meg/api", "https://github.com/meg/api.git", null, true, true, null)]);

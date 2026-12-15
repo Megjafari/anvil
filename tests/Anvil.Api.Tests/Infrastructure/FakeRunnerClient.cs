@@ -259,6 +259,13 @@ internal sealed class FakeRunnerClient : IRunnerClient
             ? Task.FromException<RunnerGitHubRepositoryList>(new GitHubUnavailableException(failure))
             : Task.FromResult(GitHubRepositories);
 
+    public RunnerGitHubContributions GitHubContributions { get; set; } = new(false, 0, []);
+
+    public Task<RunnerGitHubContributions> GetGitHubContributionsAsync(CancellationToken cancellationToken) =>
+        GitHubFailure is { } failure
+            ? Task.FromException<RunnerGitHubContributions>(new GitHubUnavailableException(failure))
+            : Task.FromResult(GitHubContributions);
+
     public Task<WebSocket> ConnectTerminalAsync(Guid sessionId, int columns, int rows, CancellationToken cancellationToken) =>
         TerminalFactory is { } factory
             ? factory(sessionId, columns, rows, cancellationToken)

@@ -77,6 +77,20 @@ public sealed class RunnerClient(HttpClient http, IOptions<RunnerOptions> option
             ?? throw new GitHubUnavailableException("The runner sent no repositories.");
     }
 
+    public async Task<RunnerGitHubContributions> GetGitHubContributionsAsync(CancellationToken cancellationToken)
+    {
+        using var response = await http.GetAsync("/github/contributions", cancellationToken);
+        if (response.StatusCode == HttpStatusCode.BadGateway)
+        {
+            var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(cancellationToken);
+            throw new GitHubUnavailableException(problem?.Detail ?? "GitHub could not be reached.");
+        }
+
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<RunnerGitHubContributions>(cancellationToken)
+            ?? throw new GitHubUnavailableException("The runner sent no contributions.");
+    }
+
     public Task<RunnerDiff?> FindDiffAsync(Guid sessionId, CancellationToken cancellationToken) =>
         GetOrNullAsync<RunnerDiff>($"{SessionPath(sessionId)}/diff", cancellationToken);
 

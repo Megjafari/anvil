@@ -20,6 +20,47 @@ public sealed class GitHubRepositorySourceTests
         new(new HttpClient(_gitHub), new OptionsCredentialStore(Options.Create(new SessionContainerOptions { GitHubToken = token })));
 
     [Fact]
+    public async Task Contributions_ReadsTheCalendarWithGitHubsLevels()
+    {
+        _gitHub.Pages[GitHubRepositorySource.GraphQl.AbsoluteUri] = """
+            {"data":{"viewer":{"contributionsCollection":{"contributionCalendar":{"totalContributions":7,"weeks":[
+              {"contributionDays":[{"date":"2026-12-13","contributionCount":0,"contributionLevel":"NONE"},
+                                   {"date":"2026-12-14","contributionCount":5,"contributionLevel":"THIRD_QUARTILE"}]},
+              {"contributionDays":[{"date":"2026-12-15","contributionCount":2,"contributionLevel":"FIRST_QUARTILE"}]}]}}}}}
+            """;
+
+        var contributions = await Source().ContributionsAsync(Cancellation);
+
+        Assert.True(contributions.HasToken);
+        Assert.Equal(7, contributions.Total);
+        Assert.Equal(
+            [new ContributionDay(new DateOnly(2026, 12, 13), 0, 0), new ContributionDay(new DateOnly(2026, 12, 14), 5, 3), new ContributionDay(new DateOnly(2026, 12, 15), 2, 1)],
+            contributions.Days);
+        var request = Assert.Single(_gitHub.Requests);
+        Assert.Equal(HttpMethod.Post, request.Method);
+        Assert.Equal(Token, request.Headers.Authorization?.Parameter);
+    }
+
+    [Fact]
+    public async Task Contributions_WithoutAToken_AsksGitHubNothing()
+    {
+        var contributions = await Source(token: null).ContributionsAsync(Cancellation);
+
+        Assert.False(contributions.HasToken);
+        Assert.Empty(_gitHub.Requests);
+    }
+
+    [Fact]
+    public async Task Contributions_SaysWhenGitHubRefuses()
+    {
+        _gitHub.ListingStatus = HttpStatusCode.Unauthorized;
+
+        var failure = await Assert.ThrowsAsync<GitHubUnavailableException>(() => Source().ContributionsAsync(Cancellation));
+
+        Assert.Contains("401", failure.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task List_WithoutAToken_AsksGitHubNothing()
     {
         var list = await Source(token: null).ListAsync(Cancellation);

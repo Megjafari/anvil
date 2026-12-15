@@ -11,6 +11,7 @@ public static class RepositoryEndpoints
 
         repositories.MapGet("/", ListAsync);
         repositories.MapGet("/github", ListOnGitHubAsync);
+        repositories.MapGet("/github/contributions", ContributionsAsync);
         repositories.MapPost("/", RegisterAsync);
         repositories.MapPatch("/{id:guid}", UpdateAsync);
         repositories.MapDelete("/{id:guid}", RemoveAsync);
@@ -24,6 +25,24 @@ public static class RepositoryEndpoints
     {
         var all = await repositories.ListAsync(cancellationToken);
         return TypedResults.Ok(all.Select(RepositoryResponse.From).ToList());
+    }
+
+    private static async Task<Results<Ok<RunnerGitHubContributions>, ProblemHttpResult>> ContributionsAsync(
+        IRunnerClient runner,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return TypedResults.Ok(await runner.GetGitHubContributionsAsync(cancellationToken));
+        }
+        catch (GitHubUnavailableException exception)
+        {
+            return TypedResults.Problem(exception.Message, statusCode: StatusCodes.Status502BadGateway);
+        }
+        catch (HttpRequestException)
+        {
+            return TypedResults.Problem("The runner could not be reached.", statusCode: StatusCodes.Status502BadGateway);
+        }
     }
 
     private static async Task<Results<Ok<GitHubRepositoriesResponse>, ProblemHttpResult>> ListOnGitHubAsync(
