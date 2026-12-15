@@ -40,6 +40,24 @@ public sealed class GitHubRepositoryEndpointsTests(ApiFactory factory) : IClassF
     }
 
     [Fact]
+    public async Task Contributions_PassesOnTheCalendar()
+    {
+        factory.Runner.GitHubContributions = new RunnerGitHubContributions(true, 5, [new RunnerContributionDay(new DateOnly(2026, 12, 15), 5, 3)]);
+        try
+        {
+            var contributions = await _api.Http.GetFromJsonAsync<RunnerGitHubContributions>("/api/repositories/github/contributions", Cancellation);
+
+            Assert.NotNull(contributions);
+            Assert.Equal(5, contributions.Total);
+            Assert.Equal(new RunnerContributionDay(new DateOnly(2026, 12, 15), 5, 3), Assert.Single(contributions.Days));
+        }
+        finally
+        {
+            factory.Runner.GitHubContributions = new RunnerGitHubContributions(false, 0, []);
+        }
+    }
+
+    [Fact]
     public async Task GitHub_SaysWhenThereIsNoToken()
     {
         factory.Runner.GitHubRepositories = new RunnerGitHubRepositoryList(false, []);

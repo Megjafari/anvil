@@ -21,4 +21,9 @@ internal sealed class FakeGitHubRepositorySource : IGitHubRepositorySource
         AskedFor = (repository, branch);
         return Failure is { } failure ? Task.FromException<GitHubPullRequest?>(failure) : Task.FromResult(PullRequest);
     }
+
+    public GitHubContributions Contributions { get; set; } = GitHubContributions.WithoutToken;
+
+    public Task<GitHubContributions> ContributionsAsync(CancellationToken cancellationToken) =>
+        Failure is { } failure ? Task.FromException<GitHubContributions>(failure) : Task.FromResult(Contributions);
 }

@@ -61,6 +61,9 @@ public interface IRunnerClient
 
     Task<RunnerGitHubRepositoryList> ListGitHubRepositoriesAsync(CancellationToken cancellationToken);
 
+    // The GitHub token owner's contribution calendar. Throws GitHubUnavailableException when GitHub refuses.
+    Task<RunnerGitHubContributions> GetGitHubContributionsAsync(CancellationToken cancellationToken);
+
     Task<WebSocket> ConnectTerminalAsync(Guid sessionId, int columns, int rows, CancellationToken cancellationToken);
 
     // One TCP connection to the port inside the session, as raw bytes over a WebSocket.

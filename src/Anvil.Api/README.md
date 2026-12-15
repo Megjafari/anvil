@@ -27,6 +27,7 @@ The API refuses to start when a required setting is missing, and applies pending
 | `POST` | `/api/repositories` | Registers `{ "name", "cloneUrl", "toolchain" }`. The URL must be https without credentials, names are unique. `toolchain` is `None`, `DotNet`, `Node` or `Full`, `None` when left out. Optional `buildCommand` and `testCommand`, one line each |
 | `PATCH` | `/api/repositories/{id}` | Changes `{ "name", "toolchain", "buildCommand", "testCommand" }`; a field left out keeps its value, an empty command removes it. A new toolchain applies to sessions started afterwards. `400` for an empty or taken name |
 | `GET` | `/api/repositories/github` | The runner's list of GitHub repositories, each with `repositoryId` when it is already registered. `502` with the reason when GitHub cannot be listed |
+| `GET` | `/api/repositories/github/contributions` | The runner's GitHub contribution calendar, `{ hasToken, total, days }`. `502` with the reason when GitHub refuses |
 | `DELETE` | `/api/repositories/{id}` | Removes a repository, or `409` while it has sessions |
 | `GET` | `/api/sessions` | All sessions |
 | `GET` | `/api/sessions/{id}` | One session, or `404` |

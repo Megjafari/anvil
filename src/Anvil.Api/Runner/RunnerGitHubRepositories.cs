@@ -9,3 +9,7 @@ public sealed record RunnerGitHubRepository(
     DateTimeOffset? PushedAt);
 
 public sealed record RunnerGitHubRepositoryList(bool HasToken, IReadOnlyList<RunnerGitHubRepository> Repositories);
+
+public sealed record RunnerContributionDay(DateOnly Date, int Count, int Level);
+
+public sealed record RunnerGitHubContributions(bool HasToken, int Total, IReadOnlyList<RunnerContributionDay> Days);

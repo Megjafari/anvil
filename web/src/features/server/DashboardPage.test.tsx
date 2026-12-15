@@ -81,4 +81,32 @@ describe("DashboardPage", () => {
     expect(await screen.findByRole("link", { name: /Needs you\s*1/ })).toHaveAttribute("href", "/sessions");
     expect(screen.getByRole("link", { name: /Running\s*2/ })).toBeInTheDocument();
   });
+
+  it("shows the GitHub contributions of the last year, or where to set the token", async () => {
+    new FakeAnvilApi().install();
+    renderApp("/");
+
+    expect(await screen.findByText(/to see your contributions here/)).toBeInTheDocument();
+    const card = screen.getByRole("region", { name: "Contributions · last 12 months" });
+    expect(within(card).getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings");
+  });
+
+  it("draws a hole for each day of the year", async () => {
+    const api = new FakeAnvilApi().install();
+    api.contributions = {
+      hasToken: true,
+      total: 12,
+      days: [
+        { date: "2026-11-30", count: 0, level: 0 },
+        { date: "2026-12-01", count: 5, level: 3 },
+        { date: "2026-12-02", count: 7, level: 4 },
+      ],
+    };
+    renderApp("/");
+
+    const plate = await screen.findByRole("img", { name: "12 contributions in the last year" });
+    expect(plate.children).toHaveLength(3);
+    expect(screen.getByTitle("2026-12-02: 7")).toBeInTheDocument();
+    expect(screen.getByText("Dec")).toBeInTheDocument();
+  });
 });

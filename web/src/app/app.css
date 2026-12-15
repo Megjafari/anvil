@@ -39,6 +39,30 @@
   }
 }
 
+/* A slow wave of heat runs through the contribution plate, week by week, left to right. */
+@keyframes heat-sweep {
+  0%,
+  14%,
+  100% {
+    filter: brightness(1);
+  }
+  5% {
+    filter: brightness(1.75) saturate(1.15);
+  }
+}
+
+@layer components {
+  .heat {
+    animation: heat-sweep 6s ease-in-out infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heat {
+    animation: none;
+  }
+}
+
 /* Syntax colours for highlight.js in the changes view, tuned to the dark theme. */
 @layer components {
   .hljs-keyword,

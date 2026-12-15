@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import type { GitHubRepository, Repository, RepositoryChanges, RepositoryDefinition } from "../api/repositories";
+import type { GitHubContributions, GitHubRepository, Repository, RepositoryChanges, RepositoryDefinition } from "../api/repositories";
 import type { Checkpoint, CheckpointChanges } from "../api/checkpoints";
 import type { Preview } from "../api/preview";
 import type { Credentials } from "../api/credentials";
@@ -57,11 +57,13 @@ export class FakeAnvilApi {
   readonly commitMessages: string[] = [];
   readonly fileChanges: string[] = [];
   readonly gitHub: Omit<GitHubRepository, "repositoryId">[] = [];
+  contributions: GitHubContributions = { hasToken: false, total: 0, days: [] };
   private nextId = 1;
   private readonly routes: readonly (readonly [string, RegExp, Handler])[] = [
     ["GET", /^\/api\/me$/, () => json({ login: this.login })],
     ["GET", /^\/api\/repositories$/, () => json(this.repositories)],
     ["GET", /^\/api\/repositories\/github$/, () => this.listGitHub()],
+    ["GET", /^\/api\/repositories\/github\/contributions$/, () => json(this.contributions)],
     ["POST", /^\/api\/repositories$/, (request) => this.registerRepository(request)],
     ["PATCH", new RegExp(`^/api/repositories/${guid}$`), (request, match) => this.updateRepository(request, match[1] ?? "")],
     ["DELETE", new RegExp(`^/api/repositories/${guid}$`), (_, match) => this.removeRepository(match[1] ?? "")],

@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Anvil.Runner.Credentials;
 using Anvil.Runner.Sessions;
@@ -14,6 +15,13 @@ public sealed partial class GitHubRepositorySource(HttpClient http, ICredentialS
 {
     public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
     public static readonly Uri FirstPage = new("https://api.github.com/user/repos?per_page=100&sort=pushed");
+    public static readonly Uri GraphQl = new("https://api.github.com/graphql");
+
+    private const string ContributionsQuery =
+        "query { viewer { contributionsCollection { contributionCalendar { totalContributions " +
+        "weeks { contributionDays { date contributionCount contributionLevel } } } } } }";
+
+    private static readonly string[] Levels = ["NONE", "FIRST_QUARTILE", "SECOND_QUARTILE", "THIRD_QUARTILE", "FOURTH_QUARTILE"];
 
     private const int MaxPages = 10;
     private const int ParallelPushChecks = 6;
@@ -48,6 +56,36 @@ public sealed partial class GitHubRepositorySource(HttpClient http, ICredentialS
                     repository.PushedAt);
             });
         return new GitHubRepositoryList(true, repositories);
+    }
+
+    public async Task<GitHubContributions> ContributionsAsync(CancellationToken cancellationToken)
+    {
+        var token = await credentials.GetAsync(CredentialKind.GitHub, cancellationToken);
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            return GitHubContributions.WithoutToken;
+        }
+
+        using var request = ApiRequest(GraphQl, token);
+        request.Method = HttpMethod.Post;
+        request.Content = JsonContent.Create(new { query = ContributionsQuery });
+        using var response = await http.SendAsync(request, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new GitHubUnavailableException(
+                $"GitHub answered {(int)response.StatusCode} when reading contributions. Check that the GitHub token is valid.");
+        }
+
+        var calendar = (await response.Content.ReadFromJsonAsync<ContributionsAnswer>(Json, cancellationToken))
+            ?.Data?.Viewer?.ContributionsCollection?.ContributionCalendar
+            ?? throw new GitHubUnavailableException("GitHub sent no contribution calendar.");
+        return new GitHubContributions(
+            true,
+            calendar.TotalContributions,
+            [.. (calendar.Weeks ?? []).SelectMany(week => week.ContributionDays ?? []).Select(day => new ContributionDay(
+                day.Date,
+                day.ContributionCount,
+                Math.Max(0, Array.IndexOf(Levels, day.ContributionLevel))))]);
     }
 
     private async Task<List<ListedRepository>> ListReadableAsync(string token, CancellationToken cancellationToken)
@@ -205,4 +243,26 @@ public sealed partial class GitHubRepositorySource(HttpClient http, ICredentialS
     private sealed record CheckRun(string Status, string? Conclusion);
 
     private sealed record WorkflowRunList(List<CheckRun>? WorkflowRuns);
+
+    // GraphQL names its fields in camel case, unlike the REST answers above.
+    private sealed record ContributionsAnswer([property: JsonPropertyName("data")] ContributionsData? Data);
+
+    private sealed record ContributionsData([property: JsonPropertyName("viewer")] ContributionsViewer? Viewer);
+
+    private sealed record ContributionsViewer(
+        [property: JsonPropertyName("contributionsCollection")] ContributionsCollection? ContributionsCollection);
+
+    private sealed record ContributionsCollection(
+        [property: JsonPropertyName("contributionCalendar")] ContributionCalendar? ContributionCalendar);
+
+    private sealed record ContributionCalendar(
+        [property: JsonPropertyName("totalContributions")] int TotalContributions,
+        [property: JsonPropertyName("weeks")] List<ContributionWeek>? Weeks);
+
+    private sealed record ContributionWeek([property: JsonPropertyName("contributionDays")] List<CalendarDay>? ContributionDays);
+
+    private sealed record CalendarDay(
+        [property: JsonPropertyName("date")] DateOnly Date,
+        [property: JsonPropertyName("contributionCount")] int ContributionCount,
+        [property: JsonPropertyName("contributionLevel")] string? ContributionLevel);
 }

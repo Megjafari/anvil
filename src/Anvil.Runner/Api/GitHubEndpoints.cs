@@ -10,6 +10,7 @@ public static class GitHubEndpoints
     {
         github.MapGet("/repositories", ListRepositoriesAsync);
         github.MapGet("/pull-requests/{id}", FindPullRequestAsync);
+        github.MapGet("/contributions", ContributionsAsync);
         return github;
     }
 
@@ -25,6 +26,23 @@ public static class GitHubEndpoints
         catch (Exception exception) when (exception is GitHubUnavailableException or HttpRequestException)
         {
             loggers.CreateLogger(nameof(GitHubEndpoints)).LogWarning(exception, "Could not list GitHub repositories");
+            var detail = exception is GitHubUnavailableException ? exception.Message : "GitHub could not be reached.";
+            return TypedResults.Problem(detail, statusCode: StatusCodes.Status502BadGateway);
+        }
+    }
+
+    private static async Task<Results<Ok<GitHubContributions>, ProblemHttpResult>> ContributionsAsync(
+        IGitHubRepositorySource source,
+        ILoggerFactory loggers,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return TypedResults.Ok(await source.ContributionsAsync(cancellationToken));
+        }
+        catch (Exception exception) when (exception is GitHubUnavailableException or HttpRequestException)
+        {
+            loggers.CreateLogger(nameof(GitHubEndpoints)).LogWarning(exception, "Could not read GitHub contributions");
             var detail = exception is GitHubUnavailableException ? exception.Message : "GitHub could not be reached.";
             return TypedResults.Problem(detail, statusCode: StatusCodes.Status502BadGateway);
         }

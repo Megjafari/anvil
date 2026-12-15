@@ -11,6 +11,7 @@ import { PageHeading } from "../../ui/PageHeading";
 import { cardClasses, sectionLabelClasses } from "../../ui/styles";
 import { useRepositories } from "../repositories/repositoryQueries";
 import { countNeedingAttention, hasEnded } from "../sessions/sessionLifecycle";
+import { ContributionsCard } from "./ContributionsCard";
 import { useSessions } from "../sessions/sessionQueries";
 import { useRepositoryNames } from "../sessions/useRepositoryNames";
 
@@ -92,6 +93,7 @@ export function DashboardPage() {
             </section>
           </>
         )}
+        <ContributionsCard />
         <section aria-labelledby="containers" className="flex flex-col gap-3">
           <h2 id="containers" className="font-mono text-[11px] font-medium tracking-[0.14em] text-muted uppercase">
             Containers
