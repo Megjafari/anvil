@@ -16,6 +16,9 @@ internal sealed class FakeGitHub : HttpMessageHandler
 
     public HttpStatusCode ListingStatus { get; set; } = HttpStatusCode.OK;
 
+    // Pages that answer with this status instead, such as check runs a token may not read.
+    public Dictionary<string, HttpStatusCode> Refused { get; } = [];
+
     public static string Repository(string fullName, bool isPrivate = false) =>
         $$"""{"full_name":"{{fullName}}","clone_url":"https://github.com/{{fullName}}.git","description":"About {{fullName}}","private":{{(isPrivate ? "true" : "false")}},"pushed_at":"2026-12-04T10:00:00Z"}""";
 
@@ -31,6 +34,11 @@ internal sealed class FakeGitHub : HttpMessageHandler
         if (ListingStatus != HttpStatusCode.OK)
         {
             return new HttpResponseMessage(ListingStatus);
+        }
+
+        if (Refused.TryGetValue(uri.AbsoluteUri, out var refused))
+        {
+            return new HttpResponseMessage(refused);
         }
 
         var response = new HttpResponseMessage(HttpStatusCode.OK)
