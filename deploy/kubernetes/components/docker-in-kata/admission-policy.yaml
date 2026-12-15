@@ -35,6 +35,12 @@ spec:
         variables.kata || (has(object.spec.securityContext) && has(object.spec.securityContext.runAsNonRoot)
           && object.spec.securityContext.runAsNonRoot)
       message: "Pods outside Kata in anvil-sessions must set runAsNonRoot."
+    # A container's own settings override the pod's, so none may undo runAsNonRoot or ask for root.
+    - expression: >-
+        variables.kata || variables.containers.all(c, !has(c.securityContext)
+          || (!(has(c.securityContext.runAsNonRoot) && !c.securityContext.runAsNonRoot)
+            && !(has(c.securityContext.runAsUser) && c.securityContext.runAsUser == 0)))
+      message: "Containers outside Kata in anvil-sessions may not run as root."
     - expression: >-
         !(has(object.spec.hostNetwork) && object.spec.hostNetwork)
         && !(has(object.spec.hostPID) && object.spec.hostPID)

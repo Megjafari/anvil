@@ -11,7 +11,7 @@ set -eu
 image=/var/lib/anvil-docker/docker.img
 
 if [ ! -f "$image" ]; then
-    truncate -s "${ANVIL_DOCKER_STORAGE_BYTES:-21474836480}" "$image"
+    truncate -s "${ANVIL_DOCKER_STORAGE_BYTES:-10737418240}" "$image"
     mkfs.ext4 -q "$image"
 fi
 

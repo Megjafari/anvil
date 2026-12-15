@@ -73,7 +73,7 @@ Only Anvil's own Tailscale proxy can reach the web app, since anything else coul
 
 The component `components/docker-in-kata` sets `Kubernetes__RuntimeClass` and `Kubernetes__DockerImage` for the runner, lowers Pod Security in `anvil-sessions` from `restricted` to `privileged`, and adds an admission policy in its place: privileged or root containers only in Kata, and no node namespaces or host paths at all. How the daemon is set up is in [docker/README.md](../../docker/README.md).
 
-Each session then also reserves 512 MiB for the daemon, may use up to `Kubernetes__DockerMemoryBytes` (4 GiB) for it and the containers it runs, and keeps images on a sparse disk image of `Kubernetes__DockerStorageBytes` (20 GiB) on the node's disk. Images are pulled again after a session is stopped and started.
+Each session then also reserves 512 MiB for the daemon, may use up to `Kubernetes__DockerMemoryBytes` (2 GiB) for it and the containers it runs, and keeps images on a sparse disk image of `Kubernetes__DockerStorageBytes` (10 GiB) on the node's disk. Images are pulled again after a session is stopped and started.
 
 ## Several nodes
 
