@@ -108,21 +108,32 @@ public sealed partial class GitHubRepositorySource(HttpClient http, ICredentialS
         return new GitHubPullRequest(pull.Number, pull.HtmlUrl, pull.Title, state, await ChecksAsync(name, pull.Head.Sha, token, cancellationToken));
     }
 
-    // shortcut: reads check runs (GitHub Actions and apps) only, not the older commit statuses; add those if a repository
-    // reports CI through statuses.
+    // Check runs cover GitHub Actions and apps, but a fine-grained token cannot be given the Checks permission, so then
+    // GitHub Actions' own workflow runs, which Actions (read) allows.
+    // shortcut: not the older commit statuses; add those if a repository reports CI through statuses.
     private async Task<ChecksState> ChecksAsync(string name, string sha, string? token, CancellationToken cancellationToken)
     {
-        using var request = ApiRequest(
-            new Uri($"https://api.github.com/repos/{name}/commits/{Uri.EscapeDataString(sha)}/check-runs?per_page=100"),
-            token);
-        using var response = await http.SendAsync(request, cancellationToken);
-        if (!response.IsSuccessStatusCode)
+        var commit = Uri.EscapeDataString(sha);
+        var checkRuns = await GetOrNullAsync<CheckRunList>(
+            new Uri($"https://api.github.com/repos/{name}/commits/{commit}/check-runs?per_page=100"), token, cancellationToken);
+        if (checkRuns is not null)
         {
-            return ChecksState.Unknown;
+            return SummarizeChecks((checkRuns.CheckRuns ?? []).Select(run => (run.Status, run.Conclusion)));
         }
 
-        var runs = (await response.Content.ReadFromJsonAsync<CheckRunList>(Json, cancellationToken))?.CheckRuns ?? [];
-        return SummarizeChecks(runs.Select(run => (run.Status, run.Conclusion)));
+        var workflowRuns = await GetOrNullAsync<WorkflowRunList>(
+            new Uri($"https://api.github.com/repos/{name}/actions/runs?head_sha={commit}&per_page=100"), token, cancellationToken);
+        return workflowRuns is null
+            ? ChecksState.Unknown
+            : SummarizeChecks((workflowRuns.WorkflowRuns ?? []).Select(run => (run.Status, run.Conclusion)));
+    }
+
+    private async Task<T?> GetOrNullAsync<T>(Uri uri, string? token, CancellationToken cancellationToken)
+        where T : class
+    {
+        using var request = ApiRequest(uri, token);
+        using var response = await http.SendAsync(request, cancellationToken);
+        return response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<T>(Json, cancellationToken) : null;
     }
 
     internal static ChecksState SummarizeChecks(IEnumerable<(string Status, string? Conclusion)> runs)
@@ -192,4 +203,6 @@ public sealed partial class GitHubRepositorySource(HttpClient http, ICredentialS
     private sealed record CheckRunList(List<CheckRun>? CheckRuns);
 
     private sealed record CheckRun(string Status, string? Conclusion);
+
+    private sealed record WorkflowRunList(List<CheckRun>? WorkflowRuns);
 }

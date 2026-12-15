@@ -95,6 +95,8 @@ public sealed class GitHubRepositorySourceTests
     private const string PullsPage = "https://api.github.com/repos/meg/anvil/pulls?state=all&per_page=1&head=meg:anvil%2Fabc";
     private const string ChecksPage = "https://api.github.com/repos/meg/anvil/commits/f00d/check-runs?per_page=100";
 
+    private const string WorkflowRunsPage = "https://api.github.com/repos/meg/anvil/actions/runs?head_sha=f00d&per_page=100";
+
     private static RepositoryUrl Url(string text) =>
         RepositoryUrl.TryParse(text, out var url) ? url : throw new ArgumentException("Not a repository URL.", nameof(text));
 
@@ -111,6 +113,30 @@ public sealed class GitHubRepositorySourceTests
 
         Assert.Equal(new GitHubPullRequest(7, "https://github.com/meg/anvil/pull/7", "Fix it", PullRequestState.Open, ChecksState.Pending), pullRequest);
         Assert.All(_gitHub.Requests, request => Assert.Equal("Bearer", request.Headers.Authorization?.Scheme));
+    }
+
+    [Fact]
+    public async Task FindPullRequest_ReadsActionsWhenTheTokenMayNotReadCheckRuns()
+    {
+        _gitHub.Pages[PullsPage] = Pull();
+        _gitHub.Refused[ChecksPage] = HttpStatusCode.Forbidden;
+        _gitHub.Pages[WorkflowRunsPage] = """{"workflow_runs":[{"status":"completed","conclusion":"success"},{"status":"completed","conclusion":"failure"}]}""";
+
+        var pullRequest = await Source().FindPullRequestAsync(Url("https://github.com/meg/anvil.git"), "anvil/abc", Cancellation);
+
+        Assert.Equal(ChecksState.Failing, pullRequest?.Checks);
+    }
+
+    [Fact]
+    public async Task FindPullRequest_ChecksAreUnknownWhenGitHubAnswersNeither()
+    {
+        _gitHub.Pages[PullsPage] = Pull();
+        _gitHub.Refused[ChecksPage] = HttpStatusCode.Forbidden;
+        _gitHub.Refused[WorkflowRunsPage] = HttpStatusCode.Forbidden;
+
+        var pullRequest = await Source().FindPullRequestAsync(Url("https://github.com/meg/anvil.git"), "anvil/abc", Cancellation);
+
+        Assert.Equal(ChecksState.Unknown, pullRequest?.Checks);
     }
 
     [Fact]
