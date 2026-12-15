@@ -80,6 +80,25 @@ internal static class WorkspaceRuns
         echo {{Started}}
         """;
 
+    // Read by Claude's run_build and run_test tools (agent/mcp.mjs). An empty file means no command.
+    private const string CommandsScript = """
+        mkdir -p "$HOME/.anvil/commands" && cd "$HOME/.anvil/commands" && printf '%s' "$1" > build && printf '%s' "$2" > test && echo ok
+        """;
+
+    public static async Task WriteRunCommandsAsync(
+        this ISessionRuntime runtime,
+        SessionId id,
+        string? build,
+        string? test,
+        CancellationToken cancellationToken)
+    {
+        if (await runtime.ReadCommandOutputAsync(id, ["sh", "-c", CommandsScript, "sh", build ?? "", test ?? ""], 64, Timeout, cancellationToken) is not { } output
+            || output.Trim() != Started)
+        {
+            throw new InvalidOperationException("The run commands could not be written to the session.");
+        }
+    }
+
     public static bool IsValidText(string? text, int maximumLength) =>
         !string.IsNullOrWhiteSpace(text) && text.Length <= maximumLength && !text.Any(char.IsControl);
 

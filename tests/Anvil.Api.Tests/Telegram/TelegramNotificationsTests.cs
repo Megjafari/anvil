@@ -65,13 +65,20 @@ public sealed class TelegramNotificationsTests
     }
 
     [Fact]
-    public async Task Done_IsNeverSent()
+    public async Task Done_IsSentAfterTheDelayUnlessClaudeStartsAgain()
     {
         await ChangeAsync(SessionState.Running, SessionActivity.Working);
         await ChangeAsync(SessionState.Running, SessionActivity.Idle);
+        _time.Advance(TimeSpan.FromMinutes(4));
+        await ChangeAsync(SessionState.Running, SessionActivity.Working);
         _time.Advance(TimeSpan.FromHours(1));
 
         Assert.Empty(_notifications.TakeDue());
+
+        await ChangeAsync(SessionState.Running, SessionActivity.Idle);
+        _time.Advance(TimeSpan.FromMinutes(5));
+
+        Assert.Equal(SessionNoticeKind.Done, Assert.Single(_notifications.TakeDue()).Kind);
     }
 
     [Fact]

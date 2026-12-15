@@ -33,6 +33,7 @@ public sealed class TelegramMessages(IOptions<TelegramOptions> options, TimeProv
         var headline = notice.Kind switch
         {
             SessionNoticeKind.NeedsYou => $"{name} needs you.",
+            SessionNoticeKind.Done => $"{name} is done.",
             _ => $"{name} failed: {notice.Session.FailureReason ?? "no reason given"}",
         };
         return WithLink(new StringBuilder(headline), notice.Session.Id).ToString();

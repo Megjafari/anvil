@@ -189,6 +189,39 @@ public sealed class SessionEndpointsTests(RunnerApiFactory factory) : IClassFixt
     }
 
     [Fact]
+    public async Task StartSession_WritesTheRunCommandsToTheSession()
+    {
+        using var runner = new RunnerApiFactory();
+        var commands = new List<IList<string>>();
+        ((InMemorySessionRuntime)runner.Services.GetRequiredService<ISessionRuntime>()).CommandOutput = command =>
+        {
+            commands.Add(command);
+            return "ok\n";
+        };
+        var client = runner.CreateClient();
+        client.DefaultRequestHeaders.Add(ApiKeyEndpointFilter.HeaderName, RunnerApiFactory.ApiKey);
+
+        var response = await client.PutAsJsonAsync(
+            $"/sessions/{Guid.NewGuid():N}",
+            new StartSessionRequest("https://github.com/example/anvil.git", BuildCommand: "make", TestCommand: null),
+            Cancellation);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(["make", ""], commands.Single().TakeLast(2));
+    }
+
+    [Fact]
+    public async Task StartSession_RejectsACommandOnMoreThanOneLine()
+    {
+        var response = await AuthorizedClient().PutAsJsonAsync(
+            $"/sessions/{Guid.NewGuid():N}",
+            new StartSessionRequest("https://github.com/example/anvil.git", TestCommand: "make\nrm -rf /"),
+            Cancellation);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
     public async Task StartSession_ReportsAFailedCheckoutAsUnprocessable()
     {
         var response = await AuthorizedClient().PutAsJsonAsync(

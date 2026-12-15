@@ -38,6 +38,8 @@ RUN userdel --remove node \
 COPY tmux.conf /etc/tmux.conf
 COPY gitconfig /etc/gitconfig
 COPY managed-settings.json /etc/claude-code/managed-settings.json
+COPY managed-mcp.json /etc/claude-code/managed-mcp.json
+COPY --chmod=755 mcp.mjs /usr/local/bin/anvil-mcp
 COPY --chmod=755 activity.sh /usr/local/bin/anvil-activity
 COPY --chmod=755 checkpoint.sh /usr/local/bin/anvil-checkpoint
 COPY --chmod=755 entrypoint.sh /usr/local/bin/anvil-entrypoint

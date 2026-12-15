@@ -17,11 +17,17 @@ public sealed class RunnerClient(HttpClient http, IOptions<RunnerOptions> option
 
     private readonly RunnerOptions _options = options.Value;
 
-    public async Task StartSessionAsync(Guid sessionId, string cloneUrl, Toolchain toolchain, CancellationToken cancellationToken)
+    public async Task StartSessionAsync(
+        Guid sessionId,
+        string cloneUrl,
+        Toolchain toolchain,
+        string? buildCommand,
+        string? testCommand,
+        CancellationToken cancellationToken)
     {
         using var response = await http.PutAsJsonAsync(
             SessionPath(sessionId),
-            new { cloneUrl, toolchain = toolchain.ToString() },
+            new { cloneUrl, toolchain = toolchain.ToString(), buildCommand, testCommand },
             cancellationToken);
         if (response.StatusCode == HttpStatusCode.UnprocessableEntity)
         {

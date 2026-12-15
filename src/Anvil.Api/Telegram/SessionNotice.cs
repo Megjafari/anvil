@@ -5,6 +5,7 @@ namespace Anvil.Api.Telegram;
 public enum SessionNoticeKind
 {
     NeedsYou,
+    Done,
     Failed,
 }
 
@@ -17,9 +18,16 @@ public sealed record SessionNotice(SessionNoticeKind Kind, SessionResponse Sessi
             return previous?.State == SessionState.Failed ? null : new SessionNotice(SessionNoticeKind.Failed, current);
         }
 
-        return current is { State: SessionState.Running, Activity: SessionActivity.WaitingForInput }
-            && previous?.Activity != SessionActivity.WaitingForInput
-                ? new SessionNotice(SessionNoticeKind.NeedsYou, current)
-                : null;
+        if (current is not { State: SessionState.Running } || previous?.Activity == current.Activity)
+        {
+            return null;
+        }
+
+        return current.Activity switch
+        {
+            SessionActivity.WaitingForInput => new SessionNotice(SessionNoticeKind.NeedsYou, current),
+            SessionActivity.Idle when previous?.Activity == SessionActivity.Working => new SessionNotice(SessionNoticeKind.Done, current),
+            _ => null,
+        };
     }
 }

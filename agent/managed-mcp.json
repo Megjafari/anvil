@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "anvil": {
+      "type": "stdio",
+      "command": "anvil-mcp"
+    }
+  }
+}

@@ -1,6 +1,7 @@
 {
   "attribution": { "commit": "", "pr": "", "sessionUrl": false },
   "wheelScrollAccelerationEnabled": false,
+  "permissions": { "allow": ["mcp__anvil__run_build", "mcp__anvil__run_test"] },
   "hooks": {
     "SessionStart": [{ "hooks": [{ "type": "command", "command": "anvil-activity Idle" }] }],
     "UserPromptSubmit": [
