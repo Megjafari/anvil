@@ -21,6 +21,11 @@ public interface IRunnerClient
     // Throws InvalidOperationException when the runner's tokens cannot be changed from the app.
     Task SetCredentialAsync(CredentialKind kind, string value, CancellationToken cancellationToken);
 
+    Task<RunnerTelegram> GetTelegramAsync(CancellationToken cancellationToken);
+
+    // Throws InvalidOperationException when the runner cannot keep Telegram settings.
+    Task SetTelegramAsync(string botToken, long userId, CancellationToken cancellationToken);
+
     Task<RunnerDiff?> FindDiffAsync(Guid sessionId, CancellationToken cancellationToken);
 
     Task<RunnerGitResult?> ChangeFilesAsync(Guid sessionId, FileAction action, IReadOnlyList<string> paths, CancellationToken cancellationToken);

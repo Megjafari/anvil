@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace Anvil.Api.Telegram;
 
-public sealed class TelegramBotApiClient(HttpClient http) : ITelegramClient
+public sealed class TelegramBotApiClient(HttpClient http, TelegramSetupSource setup) : ITelegramClient
 {
     public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
 
@@ -12,7 +12,6 @@ public sealed class TelegramBotApiClient(HttpClient http) : ITelegramClient
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
     };
 
-    public static Uri BaseAddress(string botToken) => new($"https://api.telegram.org/bot{botToken}/");
 
     public async Task<IReadOnlyList<TelegramUpdate>> GetUpdatesAsync(long offset, TimeSpan wait, CancellationToken cancellationToken) =>
         await CallAsync<TelegramUpdate[]>(
@@ -28,7 +27,8 @@ public sealed class TelegramBotApiClient(HttpClient http) : ITelegramClient
 
     private async Task<T> CallAsync<T>(string method, object request, CancellationToken cancellationToken)
     {
-        using var response = await http.PostAsJsonAsync(method, request, Json, cancellationToken);
+        var botToken = setup.Current?.BotToken ?? throw new InvalidOperationException("Telegram is not set up.");
+        using var response = await http.PostAsJsonAsync($"https://api.telegram.org/bot{botToken}/{method}", request, Json, cancellationToken);
         var reply = await response.Content.ReadFromJsonAsync<TelegramReply<T>>(Json, cancellationToken);
         return reply is { Ok: true, Result: { } result }
             ? result

@@ -1,6 +1,7 @@
 using Anvil.Runner.Credentials;
 using Anvil.Runner.Ports;
 using Anvil.Runner.Sessions;
+using Anvil.Runner.Telegram;
 using Anvil.Runner.Terminal;
 using k8s;
 
@@ -25,6 +26,7 @@ public static class KubernetesSessionServices
         services.AddSingleton<ITerminalAttacher, KubernetesTerminalAttacher>();
         services.AddSingleton<ISessionPorts, KubernetesSessionPorts>();
         services.AddSingleton<ICredentialStore, KubernetesCredentialStore>();
+        services.AddSingleton<ITelegramStore, KubernetesTelegramStore>();
         return services;
     }
 }

@@ -54,21 +54,15 @@ builder.Services.AddOptions<TelegramOptions>()
     .Validate(options => options.NoticeDelayMinutes >= 0, "The Telegram notice delay cannot be negative.")
     .ValidateOnStart();
 
-var telegram = builder.Configuration.GetSection(TelegramOptions.SectionName).Get<TelegramOptions>();
-if (telegram is { IsEnabled: true, BotToken: { } botToken })
-{
-    builder.Services.AddHttpClient<ITelegramClient, TelegramBotApiClient>(http =>
-        {
-            http.BaseAddress = TelegramBotApiClient.BaseAddress(botToken);
-            http.Timeout = TelegramBotApiClient.Timeout;
-        })
-        .RemoveAllLoggers();
-    builder.Services.AddSingleton<TelegramNotifications>();
-    builder.Services.AddSingleton<ISessionObserver>(services => services.GetRequiredService<TelegramNotifications>());
-    builder.Services.AddSingleton<TelegramMessages>();
-    builder.Services.AddScoped<TelegramCommands>();
-    builder.Services.AddHostedService<TelegramBot>();
-}
+// The bot always runs; it waits while Telegram is not set up. The client logs nothing, since its URLs hold the token.
+builder.Services.AddSingleton<TelegramSetupSource>();
+builder.Services.AddHttpClient<ITelegramClient, TelegramBotApiClient>(http => http.Timeout = TelegramBotApiClient.Timeout)
+    .RemoveAllLoggers();
+builder.Services.AddSingleton<TelegramNotifications>();
+builder.Services.AddSingleton<ISessionObserver>(services => services.GetRequiredService<TelegramNotifications>());
+builder.Services.AddSingleton<TelegramMessages>();
+builder.Services.AddScoped<TelegramCommands>();
+builder.Services.AddHostedService<TelegramBot>();
 
 var access = builder.Configuration.GetSection(AccessOptions.SectionName).Get<AccessOptions>() ?? new AccessOptions();
 builder.Services.AddTailscaleAccess(access);

@@ -21,3 +21,21 @@ export function saveNotificationSettings(settings: NotificationSettings): Promis
 export function sendTestNotification(): Promise<void> {
   return requestWithoutContent(`${notificationsPath}/test`, postJson());
 }
+
+// Whether a bot token is set, never the token itself.
+export interface TelegramSettings {
+  readonly isEditable: boolean;
+  readonly hasBotToken: boolean;
+  readonly userId: number | null;
+}
+
+const telegramPath = "/api/settings/telegram";
+
+export function fetchTelegramSettings(signal?: AbortSignal): Promise<TelegramSettings> {
+  return requestJson<TelegramSettings>(telegramPath, { signal });
+}
+
+// An empty bot token keeps the one that is set.
+export function saveTelegramSettings(botToken: string, userId: number): Promise<TelegramSettings> {
+  return requestJson<TelegramSettings>(telegramPath, { ...postJson({ botToken, userId }), method: "PUT" });
+}

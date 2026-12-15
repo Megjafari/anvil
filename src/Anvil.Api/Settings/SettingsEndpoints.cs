@@ -1,11 +1,17 @@
+using System.Text.RegularExpressions;
 using Anvil.Api.Persistence;
 using Anvil.Api.Telegram;
 using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.Extensions.Options;
 
 namespace Anvil.Api.Settings;
 
-public static class SettingsEndpoints
+// The bot token is never sent back, only whether one is set.
+public sealed record TelegramSettingsResponse(bool IsEditable, bool HasBotToken, long? UserId);
+
+// Leave BotToken empty to keep the one that is set and change only the user id.
+public sealed record TelegramSettingsRequest(string? BotToken, long? UserId);
+
+public static partial class SettingsEndpoints
 {
     public static RouteGroupBuilder MapSettingsEndpoints(this RouteGroupBuilder api)
     {
@@ -13,6 +19,8 @@ public static class SettingsEndpoints
         settings.MapGet("/notifications", GetNotifications);
         settings.MapPut("/notifications", SaveNotificationsAsync);
         settings.MapPost("/notifications/test", SendTestAsync);
+        settings.MapGet("/telegram", GetTelegramAsync);
+        settings.MapPut("/telegram", SaveTelegramAsync);
         return api;
     }
 
@@ -36,12 +44,67 @@ public static class SettingsEndpoints
         return TypedResults.Ok(store.Current);
     }
 
-    private static async Task<Results<NoContent, ProblemHttpResult>> SendTestAsync(
-        IServiceProvider services,
-        IOptions<TelegramOptions> telegram,
+    private static async Task<Results<Ok<TelegramSettingsResponse>, ProblemHttpResult>> GetTelegramAsync(
+        TelegramSetupSource setup,
         CancellationToken cancellationToken)
     {
-        if (services.GetService<ITelegramClient>() is not { } client || telegram.Value.UserId is not { } userId)
+        try
+        {
+            await setup.LoadAsync(cancellationToken);
+            return TypedResults.Ok(new TelegramSettingsResponse(setup.IsEditable, setup.Current is not null, setup.Current?.UserId));
+        }
+        catch (HttpRequestException)
+        {
+            return TypedResults.Problem("The runner could not say how Telegram is set up.", statusCode: StatusCodes.Status502BadGateway);
+        }
+    }
+
+    // A bot token is digits, a colon and the secret, as BotFather gives it.
+    private static async Task<Results<Ok<TelegramSettingsResponse>, ValidationProblem, Conflict<string>, ProblemHttpResult>> SaveTelegramAsync(
+        TelegramSettingsRequest request,
+        TelegramSetupSource setup,
+        ILoggerFactory loggers,
+        CancellationToken cancellationToken)
+    {
+        var token = string.IsNullOrWhiteSpace(request.BotToken) ? setup.Current?.BotToken : request.BotToken.Trim();
+        var errors = new Dictionary<string, string[]>();
+        if (token is null || !BotTokenPattern().IsMatch(token))
+        {
+            errors[nameof(TelegramSettingsRequest.BotToken)] = ["Paste the token BotFather gave you, like 123456:ABC-xyz."];
+        }
+
+        if (request.UserId is not > 0)
+        {
+            errors[nameof(TelegramSettingsRequest.UserId)] = ["Enter your Telegram user id, a number."];
+        }
+
+        if (errors.Count > 0)
+        {
+            return TypedResults.ValidationProblem(errors);
+        }
+
+        try
+        {
+            await setup.SaveAsync(new TelegramSetup(token!, request.UserId!.Value), cancellationToken);
+            return TypedResults.Ok(new TelegramSettingsResponse(setup.IsEditable, true, request.UserId));
+        }
+        catch (InvalidOperationException exception)
+        {
+            return TypedResults.Conflict(exception.Message);
+        }
+        catch (HttpRequestException exception)
+        {
+            loggers.CreateLogger(nameof(SettingsEndpoints)).LogWarning(exception, "Could not save the Telegram settings");
+            return TypedResults.Problem("The runner could not save the Telegram settings.", statusCode: StatusCodes.Status502BadGateway);
+        }
+    }
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> SendTestAsync(
+        ITelegramClient client,
+        TelegramSetupSource setup,
+        CancellationToken cancellationToken)
+    {
+        if (setup.Current is not { UserId: var userId })
         {
             return TypedResults.Problem("Telegram is not set up.", statusCode: StatusCodes.Status409Conflict);
         }
@@ -56,4 +119,7 @@ public static class SettingsEndpoints
             return TypedResults.Problem("Telegram did not take the message. Check the bot token and your user id.", statusCode: StatusCodes.Status502BadGateway);
         }
     }
+
+    [GeneratedRegex(@"^\d+:[A-Za-z0-9_-]+$")]
+    private static partial Regex BotTokenPattern();
 }

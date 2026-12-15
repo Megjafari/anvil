@@ -72,4 +72,31 @@ describe("SettingsPage", () => {
     expect(within(notifications).getByRole("button", { name: "Save" })).toBeDisabled();
     expect(within(notifications).getByText("The wait is 0 to 1440 minutes.")).toBeInTheDocument();
   });
+
+  it("saves the Telegram bot without ever showing its token", async () => {
+    const api = new FakeAnvilApi().install();
+    renderApp("/settings");
+    const user = userEvent.setup();
+    const telegram = await screen.findByRole("region", { name: "Telegram" });
+
+    const token = await within(telegram).findByLabelText("Bot token");
+    expect(token).toHaveAttribute("type", "password");
+    await user.type(token, "123456:ABC-xyz");
+    await user.type(within(telegram).getByLabelText("Your user id"), "42");
+    await user.click(within(telegram).getByRole("button", { name: "Save" }));
+
+    expect(await within(telegram).findByText("Set")).toBeInTheDocument();
+    expect(api.savedTelegram).toEqual([{ botToken: "123456:ABC-xyz", userId: 42 }]);
+    expect(within(telegram).getByLabelText("Bot token")).toHaveValue("");
+    expect(within(telegram).getByLabelText("Your user id")).toHaveValue("42");
+  });
+
+  it("says where Telegram is set when the runner cannot keep it", async () => {
+    const api = new FakeAnvilApi().install();
+    api.telegram = { isEditable: false, hasBotToken: true, userId: 42 };
+    renderApp("/settings");
+
+    expect(await screen.findByText(/set up in the API's environment/)).toBeInTheDocument();
+    expect(screen.queryByLabelText("Bot token")).not.toBeInTheDocument();
+  });
 });

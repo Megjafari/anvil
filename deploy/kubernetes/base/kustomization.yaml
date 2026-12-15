@@ -20,6 +20,7 @@ configMapGenerator:
       - Kubernetes__Namespace=anvil-sessions
       - Kubernetes__MirrorClaim=anvil-mirrors
       - Kubernetes__CredentialsSecret=anvil-credentials
+      - Kubernetes__TelegramSecret=anvil-telegram
       - Kubernetes__HomeStorageBytes=5368709120
       - Kubernetes__WorkspaceStorageBytes=10737418240
       - SessionContainers__Image=ghcr.io/megjafari/anvil-agent:main

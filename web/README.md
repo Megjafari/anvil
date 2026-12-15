@@ -6,7 +6,7 @@ The dashboard: repositories, sessions and a terminal for each session. Built wit
 | --- | --- |
 | `/` | Dashboard: how many sessions need you, run or have stopped, the server's CPU, memory and disk, what each running session uses, pull requests from the newest sessions with their checks, the latest builds and tests in running sessions with today's count, your GitHub contributions of the last year as a glowing copper plate, and the runner's containers |
 | `/sessions` | Sessions, the one to continue on top, then those that need you and the newest, each with start, stop and delete, and a form to start one for a repository |
-| `/settings` | The GitHub login you are signed in with, and the Claude Code and GitHub tokens |
+| `/settings` | The GitHub login you are signed in with, the Claude Code and GitHub tokens, the Telegram bot token and your user id, and which notices Telegram sends after how long, with a test message |
 | `/repositories` | Your GitHub repositories to add with one tap, marked private or read only, a form to add any other by URL, and the registered ones to remove |
 | `/sessions/{id}` | Full-screen terminal for a running session, with only its name, its state and the way back. A stopped or failed session can be started again here |
 | `/sessions/{id}/changes` | What a running session has changed, file by file. Commits and pushes it to the session's branch, with a link to open a pull request |
